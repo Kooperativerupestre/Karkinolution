@@ -19,11 +19,11 @@
 using namespace KApp;
 
 int main() {
-	KApp::app_logger.log<LogLevel::INFO>("App is initializing");
+	KApp::app_logger.log<LogLevel::Info>("App is initializing");
 
 	KApp::Presets::Screen screen_preset{.width = 800, .height = 450};
 
-	KApp::app_logger.log<LogLevel::INFO>(
+	KApp::app_logger.log<LogLevel::Info>(
 		std::format("The width of screen is {} and the height is {}", screen_preset.width, screen_preset.height));
 
 	KApp::Window::init_before_loop(screen_preset);
@@ -34,7 +34,7 @@ int main() {
 	KApp::Synchronizer synchronizer{panel};
 
 
-	app_logger.log<LogLevel::DEBUG>("The windows is initializing");
+	app_logger.log<LogLevel::Debug>("The windows is initializing");
 	while (!KApp::Window::should_window_close()) {
 
 		KApp::Window::init_inside_loop();
