@@ -17,7 +17,7 @@
 
 namespace Karkinolution::Networking::ServerSide::Server {
 	void Server::stop() {
-		std::cout << "Stopping server...\n";
+		logger.log<LogLevel::INFO>("Stopping server...");
 
 		acceptor_.close();
 		for (auto &connection : connections) {

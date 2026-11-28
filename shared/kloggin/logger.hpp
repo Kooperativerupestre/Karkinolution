@@ -19,7 +19,7 @@ namespace KShared {
 
 				template <Level L> std::string make_message(const std::string &message) {
 					std::ostringstream stream;
-					stream << '[' << level_to_string<L>() << "] - " << message << '\n';
+					stream << '[' << level_to_string<L>() << "] - " << message;
 					return stream.str();
 				}
 
@@ -52,7 +52,7 @@ namespace KShared {
 				template <Level L> void log(const std::string &message) {
 					std::lock_guard lock{mutex};
 					if (is_showing_unlocked_<L>()) {
-						sink.write(message);
+						sink.write(make_message<L>(message));
 					}
 				}
 		};
