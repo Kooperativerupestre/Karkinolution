@@ -69,8 +69,7 @@ namespace Opsiamethystos {
 																		   GreaterThanZeroValue<int>        font_size) {
 									constexpr double horizontal_padding = 20.0;
 									constexpr double vertical_padding   = 12.0;
-									const auto       measured =
-										Gui::Components::Drivers::Font::measure_text(label, font_size.value());
+									const auto       measured = Drivers::Font::measure_text(label, font_size.value());
 									return {bounds.position,
 											Math::Geometry::Width{
 												std::max(bounds.width.value(), measured.width + horizontal_padding)},

@@ -10,7 +10,7 @@ using KShared::Colors::Presets::White;
 
 namespace {
 	// Ten units of width per character: "abcd" measures 40 and "ab" measures 20.
-	Components::Drivers::Font::TextMeasurement ten_per_character(const std::string_view text, const int32_t) {
+	Opsiamethystos::Drivers::Font::TextMeasurement ten_per_character(const std::string_view text, const int32_t) {
 		return {static_cast<float>(text.size()) * 10.0F, 10.0F};
 	}
 

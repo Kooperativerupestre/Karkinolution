@@ -13,7 +13,7 @@
 namespace Layout     = Opsiamethystos::Gui::Panel::Layout;
 namespace Geometry   = Opsiamethystos::Math::Geometry;
 namespace Components = Opsiamethystos::Gui::Components;
-namespace Drivers    = Components::Drivers;
+namespace Drivers    = Opsiamethystos::Drivers;
 namespace LowLevel   = Components::LowLevel;
 using KShared::Colors::Presets::White;
 

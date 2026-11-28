@@ -8,12 +8,11 @@
 
 namespace Opsiamethystos::Graphics::Panel::Components {
 
-	LowLevel::Text::Text(
-		const Opsiamethystos::Math::Geometry::Rectangle                                          &slot,
-		std::string                                                                               text,
-		const KShared::Colors::Color                                                             &color,
-		GreaterThanZeroValue<int>                                                                 font_size,
-		std::function<Gui::Components::Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure)
+	LowLevel::Text::Text(const Opsiamethystos::Math::Geometry::Rectangle                         &slot,
+						 std::string                                                              text,
+						 const KShared::Colors::Color                                            &color,
+						 GreaterThanZeroValue<int>                                                font_size,
+						 std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure)
 		: slot_(slot)
 		, current_bound_(slot)
 		, text_()

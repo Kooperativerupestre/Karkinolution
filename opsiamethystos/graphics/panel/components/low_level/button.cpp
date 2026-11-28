@@ -30,10 +30,9 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		// with the translated rendering without mutating layout state.
 		const auto                      bounds = rectangle_component_.get_bounds();
 		const Math::Geometry::Rectangle screen_bounds{bounds.position + origin, bounds.width, bounds.height};
-		const bool                      hovered = Gui::Components::Drivers::Mouse::is_cursor_inside(screen_bounds);
-		const bool                      pressed =
-			hovered && Gui::Components::Drivers::Mouse::is_pressed(Gui::Components::Drivers::Mouse::Buttons::LEFT);
-		if (Gui::Components::Drivers::Mouse::was_pressed(Gui::Components::Drivers::Mouse::Buttons::LEFT)) {
+		const bool                      hovered = Drivers::Mouse::is_cursor_inside(screen_bounds);
+		const bool                      pressed = hovered && Drivers::Mouse::is_pressed(Drivers::Mouse::Buttons::LEFT);
+		if (Drivers::Mouse::was_pressed(Drivers::Mouse::Buttons::LEFT)) {
 			press_started_inside_ = hovered;
 		}
 
@@ -42,7 +41,7 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 						   : LowLevel::Button::ButtonStates::IDLE,
 			 origin);
 
-		if (Gui::Components::Drivers::Mouse::was_released(Gui::Components::Drivers::Mouse::Buttons::LEFT)) {
+		if (Drivers::Mouse::was_released(Drivers::Mouse::Buttons::LEFT)) {
 			const bool clicked    = hovered && press_started_inside_;
 			press_started_inside_ = false;
 			if (clicked) {

@@ -33,8 +33,7 @@ namespace Opsiamethystos {
 							// Measurement is injectable so layout and rollback tests can use a
 							// deterministic provider without creating a Raylib window. Production
 							// callers use the Raylib-backed driver by default.
-							std::function<Gui::Components::Drivers::Font::TextMeasurement(std::string_view, int32_t)>
-								measure_;
+							std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure_;
 
 							// The size of `text` centered on `center`. Throws when the text cannot be
 							// measured as a non-empty extent, before any state has changed.
@@ -49,13 +48,12 @@ namespace Opsiamethystos {
 
 							// The provider must use the same width/height convention as draw().
 							// It is called whenever text is assigned or a panel proposes a new slot.
-							Text(const Math::Geometry::Rectangle                                        &slot,
-								 std::string                                                             text,
-								 const KShared::Colors::Color                                           &color,
-								 GreaterThanZeroValue<int>                                               font_size,
-								 std::function<Gui::Components::Drivers::Font::TextMeasurement(std::string_view,
-																							   int32_t)> measure =
-									 Gui::Components::Drivers::Font::measure_text);
+							Text(const Math::Geometry::Rectangle                                         &slot,
+								 std::string                                                              text,
+								 const KShared::Colors::Color                                            &color,
+								 GreaterThanZeroValue<int>                                                font_size,
+								 std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure =
+									 Drivers::Font::measure_text);
 
 							[[nodiscard]]
 							Math::Geometry::Rectangle get_bounds() const {
