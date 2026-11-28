@@ -17,7 +17,7 @@
 
 namespace Karkinolution::Networking::ServerSide::Server {
 	void Server::stop() {
-		logger.log<LogLevel::INFO>("Stopping server...");
+		logger.log<LogLevel::Info>("Stopping server...");
 
 		acceptor_.close();
 		for (auto &connection : connections) {
@@ -35,33 +35,33 @@ namespace Karkinolution::Networking::ServerSide::Server {
 		, io_context(io_context)
 		, acceptor_(io_context)
 		, signals_(io_context, SIGINT, SIGTERM) {
-		logger.log<LogLevel::INFO>("Karkinolution server is initializing 🦀");
-		logger.log<LogLevel::INFO>(std::format("Port: {}", port));
+		logger.log<LogLevel::Info>("Karkinolution server is initializing 🦀");
+		logger.log<LogLevel::Info>(std::format("Port: {}", port));
 
-		logger.log<LogLevel::DEBUG>("Opening protocol tcp v4");
+		logger.log<LogLevel::Debug>("Opening protocol tcp v4");
 		acceptor_.open(asio::ip::tcp::v4());
 
 		const auto reuse_address = true;
 
 		if (reuse_address) {
-			logger.log<LogLevel::INFO>("Reuse address: true");
+			logger.log<LogLevel::Info>("Reuse address: true");
 		} else {
-			logger.log<LogLevel::INFO>("Reuse address: false");
+			logger.log<LogLevel::Info>("Reuse address: false");
 		}
 		acceptor_.set_option(asio::socket_base::reuse_address(true));
 
 
-		logger.log<LogLevel::DEBUG>("Binding acceptor...");
+		logger.log<LogLevel::Debug>("Binding acceptor...");
 		acceptor_.bind(asio::ip::tcp::endpoint(asio::ip::tcp::v4(), port));
 
-		logger.log<LogLevel::DEBUG>("Listening...");
+		logger.log<LogLevel::Debug>("Listening...");
 		acceptor_.listen();
 		signals_.async_wait([this](const AsioErrorCode &error, int signal) {
 			if (error) {
 				return;
 			}
 
-			logger.log<LogLevel::INFO>(std::format("\nReceived signal {}.", signal));
+			logger.log<LogLevel::Info>(std::format("\nReceived signal {}.", signal));
 
 			stop();
 		});
@@ -77,7 +77,7 @@ namespace Karkinolution::Networking::ServerSide::Server {
 							   });
 
 		if (it != connections.end()) {
-			logger.log<LogLevel::INFO>(
+			logger.log<LogLevel::Info>(
 				std::format("Connection with id = {} has been removed", dead_connection.get_id()));
 			connections.erase(it);
 		}
@@ -89,11 +89,11 @@ namespace Karkinolution::Networking::ServerSide::Server {
 				return;
 			}
 
-			logger.log<LogLevel::INFO>("Accepted new connection");
+			logger.log<LogLevel::Info>("Accepted new connection");
 
 			auto connection = std::make_unique<Connection::Connection>(std::move(socket), simulation_);
 
-			logger.log<LogLevel::INFO>(std::format("Connection created with id = {}", connection->get_id()));
+			logger.log<LogLevel::Info>(std::format("Connection created with id = {}", connection->get_id()));
 
 			connection->on_closed = [this](Connection::Connection &connection) {
 				asio::post(acceptor_.get_executor(), [this, &connection] {
@@ -110,6 +110,6 @@ namespace Karkinolution::Networking::ServerSide::Server {
 	}
 
 	Server::~Server() {
-		logger.log<LogLevel::INFO>("Server was killed🦀");
+		logger.log<LogLevel::Info>("Server was killed🦀");
 	}
 } // namespace Karkinolution::Networking::ServerSide::Server

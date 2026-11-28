@@ -37,7 +37,7 @@ namespace KShared {
 					, sink(std::move(sink)) {}
 
 				Logger(T &&sink)
-					: treshold(Level::INFO)
+					: treshold(Level::Info)
 					, sink(std::move(sink)) {}
 
 				template <Level L> bool is_showing() const {

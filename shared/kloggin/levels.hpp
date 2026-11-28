@@ -6,26 +6,32 @@
 
 namespace KShared {
 	namespace KLoggin {
-
+		// The names in this class must not be uppercase because they collided with MSVC compiler macros.
+		// Further details:
+		// Environment: CI
+		// Compiler: MSVC
+		// Language standard: C++23
+		// The commit that introduced the failure was 483b2b5 (the errors likely existed since the commit
+		// that introduced logging into the system, 34fc071).
 		enum class Level : uint8_t {
-			TRACE   = 0,
-			DEBUG   = 1,
-			INFO    = 2,
-			WARNING = 3,
-			ERROR   = 4
+			Trace   = 0,
+			Debug   = 1,
+			Info    = 2,
+			Warning = 3,
+			Error   = 4
 		};
 
 		template <Level L> std::string level_to_string() {
 			switch (L) {
-				case Level::TRACE:
+				case Level::Trace:
 					return "TRACE";
-				case Level::DEBUG:
+				case Level::Debug:
 					return "DEBUG";
-				case Level::ERROR:
+				case Level::Error:
 					return "ERROR";
-				case Level::WARNING:
+				case Level::Warning:
 					return "WARNING";
-				case Level::INFO:
+				case Level::Info:
 					return "INFO";
 				default:
 					std::unreachable();
