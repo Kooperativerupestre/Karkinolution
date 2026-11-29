@@ -55,9 +55,11 @@ namespace Opsiamethystos {
 
 					std::visit(
 						[&origin](auto &visible_component) {
-							using T = std::remove_cvref_t<decltype(visible_component)>;
-
-							if constexpr (std::is_same_v<T, Components::LowLevel::Button::RectangleButton>) {
+							// An interactive component reads its own input in run(), which draws
+							// as well. Any component that has run() is dispatched that way, so a
+							// new interactive component does not need a case here. The others
+							// only draw.
+							if constexpr (requires { visible_component.run(origin); }) {
 								visible_component.run(origin);
 							} else if constexpr (requires { visible_component.draw(origin); }) {
 								visible_component.draw(origin);
