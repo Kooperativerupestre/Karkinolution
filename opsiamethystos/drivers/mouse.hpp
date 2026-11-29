@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <opsiamethystos/math/geometry/geometry.hpp>
 
 namespace Opsiamethystos {
@@ -35,6 +36,24 @@ namespace Opsiamethystos {
 			bool was_pressed(Buttons button);
 
 			ButtonEvents get_button_event(Buttons button);
+
+			// Mouse input that tests can replace, for the components whose logic depends on
+			// it, such as the focus of a text box. The free functions above call Raylib
+			// directly and stay as they are for the components that already use them; see
+			// Keyboard::Source for why an injectable source exists at all. Every function
+			// must be set before use.
+			struct Source {
+					// Where the cursor is, in screen coordinates.
+					std::function<Math::Geometry::Position()> cursor_position;
+
+					// Whether `button` went down in this frame: true once per click, not while
+					// the button is held. Like every Raylib call it has the same answer for every
+					// caller in the same frame.
+					std::function<bool(Buttons)> was_pressed;
+			};
+
+			// The real mouse, read through Raylib. Needs the window to be open.
+			[[nodiscard]] Source raylib_source();
 
 		}; // namespace Mouse
 	} // namespace Drivers

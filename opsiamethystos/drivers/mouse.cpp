@@ -63,6 +63,10 @@ namespace Opsiamethystos {
 			return IsMouseButtonPressed(button_mouse_to_raylib(button));
 		}
 
+		Mouse::Source Mouse::raylib_source() {
+			return Source{.cursor_position = get_cursor_position, .was_pressed = was_pressed};
+		}
+
 		Mouse::ButtonEvents Mouse::get_button_event(KMouseButton button) {
 			if (was_released(button)) {
 				return ButtonEvents::WAS_RELEASED;
