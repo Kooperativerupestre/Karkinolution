@@ -11,7 +11,7 @@ namespace Opsiamethystos {
 		namespace Panel {
 			namespace Components {
 				namespace MediumLevel {
-					class Grid : public Gui::Components::BaseComponent<Gui::Components::ComponentType::GRID> {
+					class Grid : public Components::BaseComponent<Components::ComponentType::GRID> {
 						private:
 
 							Math::Geometry::Rectangle       bounds_;

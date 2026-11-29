@@ -15,7 +15,7 @@ namespace Opsiamethystos {
 			namespace Components {
 				namespace LowLevel {
 					class RectangleLabel
-						: public Gui::Components::BaseComponent<Gui::Components::ComponentType::RECTANGLE_LABEL> {
+						: public Components::BaseComponent<Components::ComponentType::RECTANGLE_LABEL> {
 						private:
 
 							Rectangle rectangle_;

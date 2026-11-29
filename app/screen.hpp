@@ -7,8 +7,6 @@
 #include <memory>
 
 namespace KarkinolutionView {
-	namespace Gui = Opsiamethystos::Gui;
-
 	namespace Screen {
 		class State {
 			public:
@@ -19,9 +17,9 @@ namespace KarkinolutionView {
 		class StateView {
 			private:
 
-				const State                                                &state_;
-				std::shared_ptr<Opsiamethystos::Gui::Components::Component> component_;
-				Gui::Components::LowLevel::Text                             fallback_status_{
+				const State                                                            &state_;
+				std::shared_ptr<Opsiamethystos::Graphics::Panel::Components::Component> component_;
+				Opsiamethystos::Graphics::Panel::Components::LowLevel::Text             fallback_status_{
                     Opsiamethystos::Math::Geometry::Rectangle{Opsiamethystos::Math::Geometry::Position{110, 320},
                                                               Opsiamethystos::Math::Geometry::Width{140},
                                                               Opsiamethystos::Math::Geometry::Height{40}},
@@ -32,9 +30,9 @@ namespace KarkinolutionView {
 			public:
 
 				explicit StateView(const State &state);
-				StateView(const State &state, Opsiamethystos::Gui::Panel::Panel &panel);
+				StateView(const State &state, Opsiamethystos::Graphics::Panel::Panel &panel);
 
-				void register_panel(Opsiamethystos::Gui::Panel::Panel &panel);
+				void register_panel(Opsiamethystos::Graphics::Panel::Panel &panel);
 				void sync();
 				void draw();
 		};

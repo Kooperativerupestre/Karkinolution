@@ -42,7 +42,7 @@ int main() {
 
 		const auto layout = panel.update();
 		if (!layout) {
-			throw std::runtime_error(std::string{Opsiamethystos::Gui::Panel::to_string(layout.error().code)});
+			throw std::runtime_error(std::string{Opsiamethystos::Graphics::Panel::to_string(layout.error().code)});
 		}
 		assert(!layout->overflowed);
 

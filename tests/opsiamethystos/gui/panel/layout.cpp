@@ -2,10 +2,10 @@
 #include <memory>
 #include <opsiamethystos/graphics/panel/layout/layout.hpp>
 
-namespace Layout   = Opsiamethystos::Gui::Panel::Layout;
+namespace Layout   = Opsiamethystos::Graphics::Panel::Layout;
 namespace Geometry = Opsiamethystos::Math::Geometry;
-using Opsiamethystos::Gui::Components::ComponentType;
-using Opsiamethystos::Gui::Components::gen_id;
+using Opsiamethystos::Graphics::Panel::Components::ComponentType;
+using Opsiamethystos::Graphics::Panel::Components::gen_id;
 
 namespace {
 	Layout::Node leaf(const Layout::Measure &measure = {}) {

@@ -6,7 +6,7 @@
 #include <string_view>
 
 namespace Opsiamethystos {
-	namespace Gui {
+	namespace Graphics {
 		namespace Panel {
 			// Reasons a layout pass cannot be committed. Each code is a recoverable runtime
 			// condition. Invalid layout declarations are programming errors and throw instead.
@@ -44,5 +44,5 @@ namespace Opsiamethystos {
 				return "unknown layout error";
 			}
 		} // namespace Panel
-	} // namespace Gui
+	} // namespace Graphics
 } // namespace Opsiamethystos

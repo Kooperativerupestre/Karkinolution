@@ -11,10 +11,10 @@
 
 namespace {
 	namespace Geometry   = Opsiamethystos::Math::Geometry;
-	namespace Components = Opsiamethystos::Gui::Components;
+	namespace Components = Opsiamethystos::Graphics::Panel::Components;
 	namespace Drivers    = Opsiamethystos::Drivers;
 	namespace LowLevel   = Components::LowLevel;
-	namespace Panel      = Opsiamethystos::Gui::Panel;
+	namespace Panel      = Opsiamethystos::Graphics::Panel;
 	using KShared::Colors::Presets::White;
 
 	Geometry::Rectangle rectangle(float x, float y, double width = 10.0, double height = 10.0) {

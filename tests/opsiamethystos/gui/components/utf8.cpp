@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace Utf8 = Opsiamethystos::Gui::Components::Utf8;
+namespace Utf8 = Opsiamethystos::Graphics::Panel::Components::Utf8;
 
 namespace {
 	// "a", "ã" (2 bytes), "€" (3 bytes), a grinning face (4 bytes), "b".

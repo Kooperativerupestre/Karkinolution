@@ -6,33 +6,34 @@
 #include "shared/core/color.hpp"
 
 namespace Opsiamethystos {
-	namespace Gui {
-		namespace Components {
-			namespace LowLevel = Graphics::Panel::Components::LowLevel;
+	namespace Graphics {
+		namespace Panel {
+			namespace Components {
 
-			class Panel {
-				private:
+				class Panel {
+					private:
 
-					const LowLevel::Rectangle form_;
+						const LowLevel::Rectangle form_;
 
-				public:
+					public:
 
-					explicit Panel(const LowLevel::Rectangle &form)
-						: form_(form) {}
+						explicit Panel(const LowLevel::Rectangle &form)
+							: form_(form) {}
 
-					[[nodiscard]]
-					bool can_contain(const LowLevel::Rectangle &component) const {
-						return Math::Geometry::can_contain(form_.get_bounds(), component.get_bounds());
-					}
+						[[nodiscard]]
+						bool can_contain(const LowLevel::Rectangle &component) const {
+							return Math::Geometry::can_contain(form_.get_bounds(), component.get_bounds());
+						}
 
-					[[nodiscard]]
-					bool can_contain(const LowLevel::Circle &component) const {
-						return Math::Geometry::can_contain(form_.get_bounds(), component.get_bounds());
-					}
+						[[nodiscard]]
+						bool can_contain(const LowLevel::Circle &component) const {
+							return Math::Geometry::can_contain(form_.get_bounds(), component.get_bounds());
+						}
 
-					void draw_bounds(Math::Geometry::Thickness thickness) const;
-					void fill_background(const KShared::Colors::Color &color) const;
-			};
-		} // namespace Components
-	} // namespace Gui
+						void draw_bounds(Math::Geometry::Thickness thickness) const;
+						void fill_background(const KShared::Colors::Color &color) const;
+				};
+			} // namespace Components
+		} // namespace Panel
+	} // namespace Graphics
 } // namespace Opsiamethystos

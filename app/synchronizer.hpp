@@ -126,7 +126,7 @@ namespace KApp {
 
 				update_components();
 
-				namespace Layout = Opsiamethystos::Gui::Panel::Layout;
+				namespace Layout = Opsiamethystos::Graphics::Panel::Layout;
 				namespace Font   = Opsiamethystos::Drivers::Font;
 
 				// The status text switches between "Connected" and "Disconnected". Reserving the width of

@@ -7,7 +7,7 @@
 #include <unordered_set>
 
 namespace Opsiamethystos {
-	namespace Gui {
+	namespace Graphics {
 		namespace Panel {
 			namespace Layout {
 				namespace {
@@ -354,5 +354,5 @@ namespace Opsiamethystos {
 				}
 			} // namespace Layout
 		} // namespace Panel
-	} // namespace Gui
+	} // namespace Graphics
 } // namespace Opsiamethystos

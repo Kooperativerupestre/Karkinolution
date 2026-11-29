@@ -60,8 +60,7 @@ namespace Opsiamethystos {
 								}
 						};
 
-						class RectangleButton
-							: public Gui::Components::BaseComponent<Gui::Components::ComponentType::BUTTON> {
+						class RectangleButton : public Components::BaseComponent<Components::ComponentType::BUTTON> {
 							private:
 
 								static Math::Geometry::Rectangle fit_label(const Math::Geometry::Rectangle &bounds,

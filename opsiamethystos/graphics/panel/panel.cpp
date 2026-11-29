@@ -5,7 +5,7 @@
 #include <utility>
 
 namespace Opsiamethystos {
-	namespace Gui {
+	namespace Graphics {
 		namespace Panel {
 			// Add is deliberately a two-phase ownership operation: the spatial index
 			// must accept the component before the map claims ownership. If map insertion
@@ -364,5 +364,5 @@ namespace Opsiamethystos {
 				return find_one_collision_in_area(to_local(area));
 			}
 		} // namespace Panel
-	} // namespace Gui
+	} // namespace Graphics
 } // namespace Opsiamethystos

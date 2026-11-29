@@ -4,7 +4,7 @@
 #include <string_view>
 
 namespace Geometry   = Opsiamethystos::Math::Geometry;
-namespace Components = Opsiamethystos::Gui::Components;
+namespace Components = Opsiamethystos::Graphics::Panel::Components;
 namespace LowLevel   = Opsiamethystos::Graphics::Panel::Components::LowLevel;
 using KShared::Colors::Presets::White;
 

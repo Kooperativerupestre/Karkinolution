@@ -14,8 +14,7 @@ namespace Opsiamethystos {
 		namespace Panel {
 			namespace Components {
 				namespace LowLevel {
-					class CircleLabel
-						: public Gui::Components::BaseComponent<Gui::Components::ComponentType::CIRCLE_LABEL> {
+					class CircleLabel : public Components::BaseComponent<Components::ComponentType::CIRCLE_LABEL> {
 						private:
 
 							Circle circle_;

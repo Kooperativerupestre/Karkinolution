@@ -13,8 +13,7 @@
 #include <variant>
 #include <vector>
 
-namespace Opsiamethystos::Gui::Components {
-	namespace LowLevel = Graphics::Panel::Components::LowLevel;
+namespace Opsiamethystos::Graphics::Panel::Components {
 
 	// Board is a free-positioning drawing surface. It owns primitive draw
 	// commands rather than layout components and never exposes the renderer in
@@ -72,4 +71,4 @@ namespace Opsiamethystos::Gui::Components {
 			// Drawing follows insertion order; later primitives appear above earlier ones.
 			void draw(const Math::Geometry::Position &origin = {0, 0}) const;
 	};
-} // namespace Opsiamethystos::Gui::Components
+} // namespace Opsiamethystos::Graphics::Panel::Components

@@ -15,7 +15,7 @@ namespace Opsiamethystos {
 				class ComponentsStorage {
 					private:
 
-						std::vector<std::shared_ptr<Gui::Components::Component>> components;
+						std::vector<std::shared_ptr<Components::Component>> components;
 
 						bool is_one_taken_by_panel() const {
 							for (size_t i = 0; i < components.size(); i++) {
@@ -68,7 +68,7 @@ namespace Opsiamethystos {
 							return components.at(index) != nullptr;
 						}
 
-						bool emplace(std::size_t index, Gui::Components::Component &&component) {
+						bool emplace(std::size_t index, Components::Component &&component) {
 							if (!has(index)) {
 								return false;
 							}
@@ -77,7 +77,7 @@ namespace Opsiamethystos {
 								return false;
 							}
 
-							components[index] = std::make_shared<Gui::Components::Component>(std::move(component));
+							components[index] = std::make_shared<Components::Component>(std::move(component));
 							return true;
 						}
 
@@ -104,7 +104,7 @@ namespace Opsiamethystos {
 							return non_emplaced_indexes;
 						}
 
-						std::optional<std::shared_ptr<Gui::Components::Component>> share(std::size_t index) {
+						std::optional<std::shared_ptr<Components::Component>> share(std::size_t index) {
 							if (!has(index)) {
 								return std::nullopt;
 							}

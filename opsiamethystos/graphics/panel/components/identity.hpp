@@ -5,40 +5,43 @@
 #include <functional>
 
 namespace Opsiamethystos {
-	namespace Gui {
-		namespace Components {
-			enum class ComponentType : uint8_t {
-				BUTTON,
-				BOARD,
-				GRID,
-				CIRCLE,
-				LINE,
-				RECTANGLE,
-				TEXT,
-				RECTANGLE_LABEL,
-				CIRCLE_LABEL
-			};
+	namespace Graphics {
+		namespace Panel {
+			namespace Components {
+				enum class ComponentType : uint8_t {
+					BUTTON,
+					BOARD,
+					GRID,
+					CIRCLE,
+					LINE,
+					RECTANGLE,
+					TEXT,
+					RECTANGLE_LABEL,
+					CIRCLE_LABEL
+				};
 
-			struct ComponentId {
-					KShared::Core::Id::BaseIdType id;
-					ComponentType                 type;
-					bool                          operator==(const ComponentId &) const noexcept = default;
-			};
+				struct ComponentId {
+						KShared::Core::Id::BaseIdType id;
+						ComponentType                 type;
+						bool                          operator==(const ComponentId &) const noexcept = default;
+				};
 
-			inline ComponentId gen_id(ComponentType type) {
-				return {KShared::Core::Id::gen_id(), type};
-			}
-		} // namespace Components
-	} // namespace Gui
+				inline ComponentId gen_id(ComponentType type) {
+					return {KShared::Core::Id::gen_id(), type};
+				}
+			} // namespace Components
+		} // namespace Panel
+	} // namespace Graphics
 } // namespace Opsiamethystos
 
 namespace std {
-	template <> struct hash<Opsiamethystos::Gui::Components::ComponentId> {
+	template <> struct hash<Opsiamethystos::Graphics::Panel::Components::ComponentId> {
 			[[nodiscard]] std::size_t
-			operator()(const Opsiamethystos::Gui::Components::ComponentId &component) const noexcept {
+			operator()(const Opsiamethystos::Graphics::Panel::Components::ComponentId &component) const noexcept {
 				const auto id_hash = std::hash<KShared::Core::Id::BaseIdType>{}(component.id);
 
-				const auto type_hash = std::hash<Opsiamethystos::Gui::Components::ComponentType>{}(component.type);
+				const auto type_hash =
+					std::hash<Opsiamethystos::Graphics::Panel::Components::ComponentType>{}(component.type);
 
 				return id_hash ^ (type_hash + 0x9e3779b9 + (id_hash << 6) + (id_hash >> 2));
 			}

@@ -8,9 +8,9 @@
 #include <shared/core/color.hpp>
 #include <stdexcept>
 
-namespace Layout     = Opsiamethystos::Gui::Panel::Layout;
+namespace Layout     = Opsiamethystos::Graphics::Panel::Layout;
 namespace Geometry   = Opsiamethystos::Math::Geometry;
-namespace Components = Opsiamethystos::Gui::Components;
+namespace Components = Opsiamethystos::Graphics::Panel::Components;
 namespace LowLevel   = Components::LowLevel;
 using KShared::Colors::Presets::White;
 

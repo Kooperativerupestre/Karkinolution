@@ -10,7 +10,7 @@ namespace Opsiamethystos {
 		namespace Panel {
 			namespace Components {
 				namespace LowLevel {
-					class Circle : public Gui::Components::BaseComponent<Gui::Components::ComponentType::CIRCLE> {
+					class Circle : public Components::BaseComponent<Components::ComponentType::CIRCLE> {
 						private:
 
 							Math::Geometry::Circle bounds_;

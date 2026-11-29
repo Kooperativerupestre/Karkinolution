@@ -7,10 +7,10 @@
 #include <shared/core/color.hpp>
 #include <string_view>
 
-namespace Panel      = Opsiamethystos::Gui::Panel;
+namespace Panel      = Opsiamethystos::Graphics::Panel;
 namespace Layout     = Panel::Layout;
 namespace Geometry   = Opsiamethystos::Math::Geometry;
-namespace Components = Opsiamethystos::Gui::Components;
+namespace Components = Opsiamethystos::Graphics::Panel::Components;
 namespace LowLevel   = Components::LowLevel;
 
 namespace {

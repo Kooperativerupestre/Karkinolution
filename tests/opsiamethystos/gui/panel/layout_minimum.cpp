@@ -3,10 +3,10 @@
 #include <opsiamethystos/graphics/panel/layout/layout.hpp>
 #include <stdexcept>
 
-namespace Layout   = Opsiamethystos::Gui::Panel::Layout;
+namespace Layout   = Opsiamethystos::Graphics::Panel::Layout;
 namespace Geometry = Opsiamethystos::Math::Geometry;
-using Opsiamethystos::Gui::Components::ComponentType;
-using Opsiamethystos::Gui::Components::gen_id;
+using Opsiamethystos::Graphics::Panel::Components::ComponentType;
+using Opsiamethystos::Graphics::Panel::Components::gen_id;
 
 namespace {
 	constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();

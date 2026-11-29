@@ -8,7 +8,7 @@
 #include <optional>
 #include <vector>
 
-namespace Opsiamethystos::Gui::Panel::Quadtree {
+namespace Opsiamethystos::Graphics::Panel::Quadtree {
 
 	using UpdateOutput = KShared::Functional::Quadtree::UpdateOutput;
 
@@ -132,4 +132,4 @@ namespace Opsiamethystos::Gui::Panel::Quadtree {
 			}
 	};
 
-} // namespace Opsiamethystos::Gui::Panel::Quadtree
+} // namespace Opsiamethystos::Graphics::Panel::Quadtree

@@ -3,23 +3,25 @@
 #include "opsiamethystos/graphics/panel/components/identity.hpp"
 
 namespace Opsiamethystos {
-	namespace Gui {
-		namespace Components {
-			template <ComponentType T> class BaseComponent {
-				private:
+	namespace Graphics {
+		namespace Panel {
+			namespace Components {
+				template <ComponentType T> class BaseComponent {
+					private:
 
-					ComponentId id_ = gen_id(T);
+						ComponentId id_ = gen_id(T);
 
-				public:
+					public:
 
-					const ComponentId &get_id() const noexcept {
-						return id_;
-					}
+						const ComponentId &get_id() const noexcept {
+							return id_;
+						}
 
-					const ComponentId &id() const noexcept {
-						return get_id();
-					}
-			};
-		} // namespace Components
-	} // namespace Gui
+						const ComponentId &id() const noexcept {
+							return get_id();
+						}
+				};
+			} // namespace Components
+		} // namespace Panel
+	} // namespace Graphics
 } // namespace Opsiamethystos

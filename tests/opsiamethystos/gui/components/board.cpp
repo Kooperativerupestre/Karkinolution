@@ -4,7 +4,7 @@
 
 namespace {
 	namespace Geometry   = Opsiamethystos::Math::Geometry;
-	namespace Components = Opsiamethystos::Gui::Components;
+	namespace Components = Opsiamethystos::Graphics::Panel::Components;
 	using KShared::Colors::Presets::White;
 
 	Components::Board board() {

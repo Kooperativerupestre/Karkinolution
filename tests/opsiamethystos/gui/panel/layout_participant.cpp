@@ -10,9 +10,9 @@
 #include <stdexcept>
 #include <string_view>
 
-namespace Layout     = Opsiamethystos::Gui::Panel::Layout;
+namespace Layout     = Opsiamethystos::Graphics::Panel::Layout;
 namespace Geometry   = Opsiamethystos::Math::Geometry;
-namespace Components = Opsiamethystos::Gui::Components;
+namespace Components = Opsiamethystos::Graphics::Panel::Components;
 namespace Drivers    = Opsiamethystos::Drivers;
 namespace LowLevel   = Components::LowLevel;
 using KShared::Colors::Presets::White;

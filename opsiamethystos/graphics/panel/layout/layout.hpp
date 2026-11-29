@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace Opsiamethystos {
-	namespace Gui {
+	namespace Graphics {
 		namespace Panel {
 			namespace Layout {
 				// Layout works with edges instead of center-plus-extent rectangles. This
@@ -194,5 +194,5 @@ namespace Opsiamethystos {
 				[[nodiscard]] LayoutResult layout(const Edges &box, const Node &root);
 			} // namespace Layout
 		} // namespace Panel
-	} // namespace Gui
+	} // namespace Graphics
 } // namespace Opsiamethystos

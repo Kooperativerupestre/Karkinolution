@@ -4,7 +4,7 @@
 #include <opsiamethystos/graphics/render/render.hpp>
 #include <utility>
 
-namespace Opsiamethystos::Gui::Components {
+namespace Opsiamethystos::Graphics::Panel::Components {
 	bool Board::add(Primitive primitive, const Math::Geometry::Rectangle &primitive_bounds) {
 		if (!Math::Geometry::can_contain(bounds_, primitive_bounds)) {
 			return false;
@@ -75,4 +75,4 @@ namespace Opsiamethystos::Gui::Components {
 				primitive);
 		}
 	}
-} // namespace Opsiamethystos::Gui::Components
+} // namespace Opsiamethystos::Graphics::Panel::Components

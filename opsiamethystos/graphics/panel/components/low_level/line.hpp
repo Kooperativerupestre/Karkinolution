@@ -10,7 +10,7 @@ namespace Opsiamethystos {
 		namespace Panel {
 			namespace Components {
 				namespace LowLevel {
-					class Line : public Gui::Components::BaseComponent<Gui::Components::ComponentType::LINE> {
+					class Line : public Components::BaseComponent<Components::ComponentType::LINE> {
 						private:
 
 							const Math::Geometry::Position  begin_;

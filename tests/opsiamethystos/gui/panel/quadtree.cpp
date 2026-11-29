@@ -5,9 +5,9 @@
 
 namespace {
 	namespace Geometry = Opsiamethystos::Math::Geometry;
-	namespace Quadtree = Opsiamethystos::Gui::Panel::Quadtree;
-	using Opsiamethystos::Gui::Components::ComponentType;
-	using Opsiamethystos::Gui::Components::gen_id;
+	namespace Quadtree = Opsiamethystos::Graphics::Panel::Quadtree;
+	using Opsiamethystos::Graphics::Panel::Components::ComponentType;
+	using Opsiamethystos::Graphics::Panel::Components::gen_id;
 
 	Geometry::Rectangle rectangle(float x, float y, double width = 10, double height = 10) {
 		return {Geometry::Position{x, y}, Geometry::Width{width}, Geometry::Height{height}};

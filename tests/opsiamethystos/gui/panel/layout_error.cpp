@@ -4,7 +4,7 @@
 #include <set>
 #include <string_view>
 
-namespace Panel = Opsiamethystos::Gui::Panel;
+namespace Panel = Opsiamethystos::Graphics::Panel;
 
 // Diagnostics are only useful if every failure reason maps to its own non-empty text.
 TEST(GuiLayoutError, EveryCodeHasADistinctNonEmptyDescription) {

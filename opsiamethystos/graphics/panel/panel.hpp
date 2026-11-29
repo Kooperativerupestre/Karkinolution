@@ -13,7 +13,7 @@
 #include <vector>
 
 namespace Opsiamethystos {
-	namespace Gui {
+	namespace Graphics {
 		namespace Panel {
 			// Outcome of a layout pass that did not fail.
 			struct LayoutReport {
@@ -161,5 +161,5 @@ namespace Opsiamethystos {
 					}
 			};
 		} // namespace Panel
-	} // namespace Gui
+	} // namespace Graphics
 } // namespace Opsiamethystos

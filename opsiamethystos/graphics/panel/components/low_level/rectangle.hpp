@@ -10,7 +10,7 @@ namespace Opsiamethystos {
 		namespace Panel {
 			namespace Components {
 				namespace LowLevel {
-					class Rectangle : public Gui::Components::BaseComponent<Gui::Components::ComponentType::RECTANGLE> {
+					class Rectangle : public Components::BaseComponent<Components::ComponentType::RECTANGLE> {
 						private:
 
 							Math::Geometry::Rectangle bounds_;

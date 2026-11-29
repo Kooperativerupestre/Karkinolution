@@ -6,9 +6,9 @@
 #include <stdexcept>
 #include <vector>
 
-namespace Layout = Opsiamethystos::Gui::Panel::Layout;
-using Opsiamethystos::Gui::Components::ComponentType;
-using Opsiamethystos::Gui::Components::gen_id;
+namespace Layout = Opsiamethystos::Graphics::Panel::Layout;
+using Opsiamethystos::Graphics::Panel::Components::ComponentType;
+using Opsiamethystos::Graphics::Panel::Components::gen_id;
 
 namespace {
 	constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();

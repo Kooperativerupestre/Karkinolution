@@ -1,27 +1,28 @@
-# Panel
+#Panel
 
-## Component ownership and spatial index
+##Component ownership and spatial index
 
-A panel owns shared references to its components and indexes each component by
-its stable component ID. The component map and quadtree represent the same
-membership: adding succeeds only when the component is indexed and stored;
-removing erases the component only after the index confirms removal. A
-component outside the panel's rectangular boundary cannot be added.
+	A panel owns shared references to its components and indexes each component by its stable component
+		ID.The component map and quadtree represent the same membership
+	: adding succeeds only when the component is indexed and stored;
+removing erases the component only after the index confirms  removal
+		.A component outside the                             panel's rectangular boundary cannot be added.
 
-These operations preserve consistency between the two data structures. They do
-not provide synchronization between threads.
+	These operations preserve consistency between the two data
+		structures.They do not provide synchronization between threads
+		.
 
-The panel owns component slot updates. It updates the quadtree and the
-component together, using the previously indexed bound as the rollback source.
-If either side rejects an update, the operation leaves both the component and
-the quadtree unchanged.
+	The panel owns component slot                      updates.It updates the quadtree
+	and the component                                  together,
+	using the previously indexed bound as the rollback source.If either side rejects an update,
+	the operation leaves both the component and the quadtree                            unchanged.
 
-## Collision queries
+	##Collision queries
 
-The quadtree is a broad-phase index and finds candidates by intersecting their
-axis-aligned bounding boxes. Panel collision queries then test the candidates'
-geometric bounds against the query shape. Results are exact with respect to
-those bounds; line bounds are their conservative axis-aligned bounding boxes.
+		The quadtree is a                                    broad
+	- phase index and finds candidates by intersecting their axis
+	- aligned bounding boxes.Panel collision queries then test the candidates' geometric bounds against the query
+		  shape.Results are exact with respect to those bounds; line bounds are their conservative axis-aligned bounding boxes.
 
 Circle queries require the full candidate search and geometric filtering,
 because intersecting AABBs alone can report false positives. A query returning
@@ -47,23 +48,23 @@ UI systems.
 
 A layout is a tree that describes how a panel divides its space. It is plain
 data: building one moves nothing. The panel applies it in `update()`. The whole
-flow is three calls (`Layout` is `Opsiamethystos::Gui::Panel::Layout`):
+flow is three calls (`Layout` is `Opsiamethystos::Graphics::Panel::Layout`):
 
 ```cpp
 panel.add(label);
 panel.add(button);
-panel.set_layout(Layout::row({Layout::content(label, {.width = 120}),
-                              Layout::fixed(100, button)},
-                             {.spacing = 10}));
+panel.set_layout(Layout::row({Layout::content(label, {.width = 120}), Layout::fixed(100, button)}, {.spacing = 10}));
 
 // Once per frame, before draw():
-const auto result = panel.update();
+const auto                                 result = panel.update();
 ```
 
-`add` and `set_layout` may come in either order. A leaf that names a component
-the panel does not hold is reported by `update()`, not by `set_layout`.
+`add` and `set_layout` may come in either order.A leaf that names a component the panel does not hold is reported
+										   by `update()`,
+	not by `set_layout`.
 
-A `row` places its children left to right and a `column` top to bottom; that is
+		A `row` places its children left to right
+	and a `column` top to                bottom; that is
 the main axis. Each child asks for space on it through a size policy:
 
 - `fixed(extent, child)` takes exactly `extent`.

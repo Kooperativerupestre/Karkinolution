@@ -22,7 +22,7 @@ namespace Opsiamethystos {
 					// Future: overflow is drawn as is. Clipping it to the slot with a scissor region
 					// (Raylib's BeginScissorMode) would be a useful mechanic; the slot is already stored
 					// here, so only the draw path and the render layer would need to learn about it.
-					class Text : public Gui::Components::BaseComponent<Gui::Components::ComponentType::TEXT> {
+					class Text : public Components::BaseComponent<Components::ComponentType::TEXT> {
 						private:
 
 							// The slot supports spatial indexing and hit-testing. The measured current
