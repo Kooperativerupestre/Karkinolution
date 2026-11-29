@@ -3,6 +3,7 @@
 #include "shared/kloggin/levels.hpp"
 #include "shared/kloggin/sink/sink_interface.hpp"
 
+#include <atomic>
 #include <mutex>
 #include <sstream>
 #include <string>
@@ -10,6 +11,7 @@
 
 namespace KShared {
 	namespace KLoggin {
+
 		template <Sink::Sink T> class Logger {
 			private:
 
@@ -17,6 +19,8 @@ namespace KShared {
 
 				T                  sink;
 				mutable std::mutex mutex;
+
+				std::atomic<bool> worker_is_running = false;
 
 				template <Level L> std::string make_message(const std::string &message) {
 					std::ostringstream stream;
@@ -52,7 +56,7 @@ namespace KShared {
 
 				template <Level L> void log(const std::string &message) {
 					std::lock_guard lock{mutex};
-					if (is_showing_unlocked_<L>()) {
+					if constexpr (is_showing_unlocked_<L>()) {
 						sink.write(make_message<L>(message));
 					}
 				}
