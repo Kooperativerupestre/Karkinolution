@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 #include <memory>
 #include <opsiamethystos/drivers/keyboard.hpp>
+#include <opsiamethystos/drivers/mouse.hpp>
 #include <opsiamethystos/graphics/panel/components/component.hpp>
 #include <opsiamethystos/graphics/panel/components/low_level/text_input.hpp>
 #include <opsiamethystos/graphics/panel/components/utf8.hpp>
@@ -13,6 +14,7 @@
 #include <string>
 
 namespace Keyboard   = Opsiamethystos::Drivers::Keyboard;
+namespace Mouse      = Opsiamethystos::Drivers::Mouse;
 namespace Geometry   = Opsiamethystos::Math::Geometry;
 namespace Components = Opsiamethystos::Graphics::Panel::Components;
 namespace LowLevel   = Components::LowLevel;
@@ -21,6 +23,11 @@ namespace Utf8       = Components::Utf8;
 using KShared::Colors::Presets::White;
 
 namespace {
+	// The box used by every test spans x from -50 to 50 and y from -15 to 15 around its center.
+	const Geometry::Position inside_the_box{0, 0};
+	const Geometry::Position outside_the_box{200, 200};
+	const Geometry::Position no_origin{0, 0};
+
 	// Keyboard input scripted by a test. A TextInput built from source() keeps a pointer to this
 	// object, so the test keeps it alive and fills `typed` and `pressed` between frames.
 	struct ScriptedKeyboard {
@@ -55,46 +62,89 @@ namespace {
 			}
 	};
 
-	LowLevel::TextInput text_input(ScriptedKeyboard &keyboard) {
+	// Mouse input scripted by a test, shared by every box that is built from source().
+	struct ScriptedMouse {
+			Geometry::Position cursor{0, 0};
+			bool               left_went_down = false;
+
+			Mouse::Source source() {
+				return Mouse::Source{.cursor_position =
+										 [this] {
+											 return cursor;
+										 },
+									 .was_pressed =
+										 [this](const Mouse::Buttons button) {
+											 return left_went_down && button == Mouse::Buttons::LEFT;
+										 }};
+			}
+	};
+
+	LowLevel::TextInput make_input(ScriptedKeyboard &keyboard, ScriptedMouse &mouse) {
 		return LowLevel::TextInput{
 			Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{30}},
 			White,
 			White,
 			KShared::Math::LV::CT::GreaterThanZeroValue<int>{20},
-			keyboard.source()};
+			keyboard.source(),
+			mouse.source()};
 	}
+
+	// One frame in which the left button goes down at `position`.
+	void click(LowLevel::TextInput      &input,
+			   ScriptedMouse            &mouse,
+			   const Geometry::Position &position,
+			   const Geometry::Position &origin = no_origin) {
+		mouse.cursor         = position;
+		mouse.left_went_down = true;
+		input.handle_input(origin);
+		mouse.left_went_down = false;
+	}
+
+	class GuiTextInput : public ::testing::Test {
+		protected:
+
+			ScriptedKeyboard    keyboard;
+			ScriptedMouse       mouse;
+			LowLevel::TextInput input{make_input(keyboard, mouse)};
+
+			// Gives the box focus the way a user does: a click inside it.
+			void focus() {
+				click(input, mouse, inside_the_box);
+			}
+
+			void frame() {
+				input.handle_input(no_origin);
+			}
+	};
 } // namespace
 
-TEST(GuiTextInput, TypedCharactersAreAppendedInOrder) {
-	ScriptedKeyboard keyboard;
-	auto             input = text_input(keyboard);
+TEST_F(GuiTextInput, TypedCharactersAreAppendedInOrder) {
+	focus();
 
 	keyboard.typed = {U'a', U'b', U'c'};
-	input.handle_input();
+	frame();
 	EXPECT_EQ(input.get_text(), "abc");
 
 	keyboard.typed = {U'd'};
-	input.handle_input();
+	frame();
 	EXPECT_EQ(input.get_text(), "abcd");
 }
 
-TEST(GuiTextInput, AllCharactersQueuedInOneFrameAreRead) {
-	ScriptedKeyboard keyboard;
-	auto             input = text_input(keyboard);
+TEST_F(GuiTextInput, AllCharactersQueuedInOneFrameAreRead) {
+	focus();
 
 	keyboard.typed = {U'h', U'e', U'l', U'l', U'o'};
-	input.handle_input();
+	frame();
 
 	EXPECT_EQ(input.get_text(), "hello");
 	EXPECT_TRUE(keyboard.typed.empty());
 }
 
-TEST(GuiTextInput, MultiByteCharactersAreStoredAsWellFormedUtf8) {
-	ScriptedKeyboard keyboard;
-	auto             input = text_input(keyboard);
+TEST_F(GuiTextInput, MultiByteCharactersAreStoredAsWellFormedUtf8) {
+	focus();
 
 	keyboard.typed = {U'a', U'\u00E3', U'\u20AC', U'\U0001F600'};
-	input.handle_input();
+	frame();
 
 	EXPECT_EQ(input.get_text(),
 			  "a"
@@ -106,9 +156,8 @@ TEST(GuiTextInput, MultiByteCharactersAreStoredAsWellFormedUtf8) {
 
 // A newline or a tab does not belong in a one-line box, and a surrogate or a value past
 // U+10FFFF would make Utf8::encode throw inside the render loop.
-TEST(GuiTextInput, ControlCharactersAndInvalidCodePointsAreIgnored) {
-	ScriptedKeyboard keyboard;
-	auto             input = text_input(keyboard);
+TEST_F(GuiTextInput, ControlCharactersAndInvalidCodePointsAreIgnored) {
+	focus();
 
 	keyboard.typed = {U'\n',
 					  U'\t',
@@ -120,86 +169,186 @@ TEST(GuiTextInput, ControlCharactersAndInvalidCodePointsAreIgnored) {
 					  char32_t{0x110000},
 					  U'x'};
 
-	EXPECT_NO_THROW(input.handle_input());
+	EXPECT_NO_THROW(frame());
 	EXPECT_EQ(input.get_text(), "x");
 }
 
-TEST(GuiTextInput, BackspaceRemovesTheLastWholeCharacterNotOneByte) {
-	ScriptedKeyboard keyboard;
-	auto             input = text_input(keyboard);
-	keyboard.typed         = {U'a', U'\u20AC'};
-	input.handle_input();
+TEST_F(GuiTextInput, BackspaceRemovesTheLastWholeCharacterNotOneByte) {
+	focus();
+	keyboard.typed = {U'a', U'\u20AC'};
+	frame();
 
 	keyboard.pressed = {Keyboard::Key::BACKSPACE};
-	input.handle_input();
+	frame();
 	EXPECT_EQ(input.get_text(), "a");
 	EXPECT_TRUE(Utf8::is_valid(input.get_text()));
 
-	input.handle_input();
+	frame();
 	EXPECT_EQ(input.get_text(), "");
 }
 
-TEST(GuiTextInput, BackspaceOnEmptyTextDoesNothing) {
-	ScriptedKeyboard keyboard;
-	auto             input = text_input(keyboard);
-
+TEST_F(GuiTextInput, BackspaceOnEmptyTextDoesNothing) {
+	focus();
 	keyboard.pressed = {Keyboard::Key::BACKSPACE};
 
-	EXPECT_NO_THROW(input.handle_input());
+	EXPECT_NO_THROW(frame());
 	EXPECT_EQ(input.get_text(), "");
 }
 
 // The driver reports a repeat as a press, so holding Backspace deletes one character per frame.
-TEST(GuiTextInput, BackspaceRepeatsWhileTheKeyKeepsReportingAPress) {
-	ScriptedKeyboard keyboard;
-	auto             input = text_input(keyboard);
-	keyboard.typed         = {U'a', U'b', U'c'};
-	input.handle_input();
+TEST_F(GuiTextInput, BackspaceRepeatsWhileTheKeyKeepsReportingAPress) {
+	focus();
+	keyboard.typed = {U'a', U'b', U'c'};
+	frame();
 
 	keyboard.pressed = {Keyboard::Key::BACKSPACE};
-	input.handle_input();
-	input.handle_input();
+	frame();
+	frame();
 
 	EXPECT_EQ(input.get_text(), "a");
 }
 
-TEST(GuiTextInput, CharactersAreAppliedBeforeBackspaceInTheSameFrame) {
-	ScriptedKeyboard keyboard;
-	auto             input = text_input(keyboard);
-	keyboard.typed         = {U'a'};
-	input.handle_input();
+TEST_F(GuiTextInput, CharactersAreAppliedBeforeBackspaceInTheSameFrame) {
+	focus();
+	keyboard.typed = {U'a'};
+	frame();
 
 	keyboard.typed   = {U'b'};
 	keyboard.pressed = {Keyboard::Key::BACKSPACE};
-	input.handle_input();
+	frame();
 
 	EXPECT_EQ(input.get_text(), "a");
 }
 
-TEST(GuiTextInput, ASourceMissingAFunctionItUsesIsRejectedAtConstruction) {
-	ScriptedKeyboard keyboard;
-	auto             without_typing = keyboard.source();
-	auto             without_keys   = keyboard.source();
-	without_typing.typed_character  = nullptr;
-	without_keys.key_pressed        = nullptr;
+TEST_F(GuiTextInput, StartsWithoutFocus) {
+	EXPECT_FALSE(input.is_focused());
+}
 
-	const auto make = [](Keyboard::Source source) {
+TEST_F(GuiTextInput, AClickInsideGivesFocus) {
+	click(input, mouse, inside_the_box);
+
+	EXPECT_TRUE(input.is_focused());
+}
+
+TEST_F(GuiTextInput, AClickOutsideTakesTheFocusAway) {
+	focus();
+
+	click(input, mouse, outside_the_box);
+
+	EXPECT_FALSE(input.is_focused());
+}
+
+TEST_F(GuiTextInput, AClickInsideAFocusedBoxKeepsTheFocus) {
+	focus();
+
+	click(input, mouse, Geometry::Position{10, 5});
+
+	EXPECT_TRUE(input.is_focused());
+}
+
+// Only a click changes the focus: a frame where the button did not go down must leave it alone,
+// wherever the cursor is.
+TEST_F(GuiTextInput, TheFocusDoesNotChangeWithoutAClick) {
+	focus();
+
+	mouse.cursor = outside_the_box;
+	frame();
+	EXPECT_TRUE(input.is_focused());
+
+	click(input, mouse, outside_the_box);
+	mouse.cursor = inside_the_box;
+	frame();
+	EXPECT_FALSE(input.is_focused());
+}
+
+// The bounds are relative to the panel and the mouse is not, so the panel origin must count.
+TEST_F(GuiTextInput, TheClickIsComparedWithTheBoxMovedByThePanelOrigin) {
+	const Geometry::Position origin{100, 0};
+
+	click(input, mouse, inside_the_box, origin);
+	EXPECT_FALSE(input.is_focused());
+
+	click(input, mouse, Geometry::Position{100, 0}, origin);
+	EXPECT_TRUE(input.is_focused());
+}
+
+// Reading the typed characters takes them out of a queue, so a box without focus must leave
+// them for the box that has it.
+TEST_F(GuiTextInput, AnUnfocusedBoxIgnoresTheKeyboardAndDoesNotConsumeIt) {
+	keyboard.typed   = {U'a', U'b'};
+	keyboard.pressed = {Keyboard::Key::BACKSPACE};
+
+	frame();
+
+	EXPECT_EQ(input.get_text(), "");
+	EXPECT_EQ(keyboard.typed.size(), 2U);
+}
+
+// Raylib keeps what was typed while nothing had focus; it must not show up all at once later.
+TEST_F(GuiTextInput, CharactersTypedBeforeTheFocusWasGainedAreDiscarded) {
+	keyboard.typed = {U'a', U'b', U'c'};
+	frame();
+	ASSERT_EQ(keyboard.typed.size(), 3U);
+
+	focus();
+	EXPECT_EQ(input.get_text(), "");
+	EXPECT_TRUE(keyboard.typed.empty());
+
+	keyboard.typed = {U'd'};
+	frame();
+	EXPECT_EQ(input.get_text(), "d");
+}
+
+// There is no central owner of the focus: each box reacts to the click on its own, and that is
+// enough for the focus to move from one box to the other.
+TEST_F(GuiTextInput, ClickingAnotherBoxMovesTheFocusToIt) {
+	LowLevel::TextInput other{
+		LowLevel::TextInput{Geometry::Rectangle{Geometry::Position{300, 0}, Geometry::Width{100}, Geometry::Height{30}},
+							White,
+							White,
+							KShared::Math::LV::CT::GreaterThanZeroValue<int>{20},
+							keyboard.source(),
+							mouse.source()}};
+	focus();
+	ASSERT_TRUE(input.is_focused());
+
+	mouse.cursor         = Geometry::Position{300, 0};
+	mouse.left_went_down = true;
+	input.handle_input(no_origin);
+	other.handle_input(no_origin);
+	mouse.left_went_down = false;
+
+	EXPECT_FALSE(input.is_focused());
+	EXPECT_TRUE(other.is_focused());
+}
+
+TEST_F(GuiTextInput, ASourceMissingAFunctionItUsesIsRejectedAtConstruction) {
+	const auto make = [](Keyboard::Source keyboard_source, Mouse::Source mouse_source) {
 		return LowLevel::TextInput{
 			Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{30}},
 			White,
 			White,
 			KShared::Math::LV::CT::GreaterThanZeroValue<int>{20},
-			std::move(source)};
+			std::move(keyboard_source),
+			std::move(mouse_source)};
 	};
+	auto without_typing            = keyboard.source();
+	auto without_keys              = keyboard.source();
+	auto without_cursor            = mouse.source();
+	auto without_clicks            = mouse.source();
+	without_typing.typed_character = nullptr;
+	without_keys.key_pressed       = nullptr;
+	without_cursor.cursor_position = nullptr;
+	without_clicks.was_pressed     = nullptr;
 
-	EXPECT_THROW(static_cast<void>(make(without_typing)), std::invalid_argument);
-	EXPECT_THROW(static_cast<void>(make(without_keys)), std::invalid_argument);
-	EXPECT_NO_THROW(static_cast<void>(make(keyboard.source())));
+	EXPECT_THROW(static_cast<void>(make(without_typing, mouse.source())), std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(make(without_keys, mouse.source())), std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_cursor)), std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_clicks)), std::invalid_argument);
+	EXPECT_NO_THROW(static_cast<void>(make(keyboard.source(), mouse.source())));
 }
 
-TEST(GuiTextInput, SetTextRejectsMalformedUtf8AndKeepsThePreviousText) {
-	ScriptedKeyboard keyboard;
-	auto             input = text_input(keyboard);
+TEST_F(GuiTextInput, SetTextRejectsMalformedUtf8AndKeepsThePreviousText) {
 	input.set_text("ok");
 
 	EXPECT_THROW(input.set_text("\xC3"), std::invalid_argument);
@@ -210,9 +359,9 @@ TEST(GuiTextInput, SetTextRejectsMalformedUtf8AndKeepsThePreviousText) {
 }
 
 // The box keeps the size the layout gives it, whatever the text.
-TEST(GuiTextInput, ActsAsAFixedBoxInALayout) {
-	ScriptedKeyboard keyboard;
-	const auto component = std::make_shared<Components::Component>(Components::AllComponents{text_input(keyboard)});
+TEST_F(GuiTextInput, ActsAsAFixedBoxInALayout) {
+	const auto component =
+		std::make_shared<Components::Component>(Components::AllComponents{make_input(keyboard, mouse)});
 	Opsiamethystos::Graphics::Panel::Panel panel{
 		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{400}, Geometry::Height{100}}};
 
@@ -223,7 +372,7 @@ TEST(GuiTextInput, ActsAsAFixedBoxInALayout) {
 	panel.set_layout(Layout::row({Layout::fixed(150, component)}, {.cross_align = Layout::CrossAlign::START}));
 	ASSERT_TRUE(panel.update().has_value());
 
-	const auto &input = std::get<LowLevel::TextInput>(component->get_data());
-	EXPECT_EQ(input.get_bounds().width.value(), 150.0);
-	EXPECT_EQ(input.get_bounds().height.value(), 30.0);
+	const auto &placed = std::get<LowLevel::TextInput>(component->get_data());
+	EXPECT_EQ(placed.get_bounds().width.value(), 150.0);
+	EXPECT_EQ(placed.get_bounds().height.value(), 30.0);
 }
