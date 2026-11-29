@@ -61,13 +61,35 @@ namespace Opsiamethystos {
 				bool is_control_down() {
 					return IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 				}
+
+				std::optional<std::string> clipboard() {
+					// GetClipboardText can return a null pointer, for example when the clipboard
+					// holds an image instead of text. When it returns text, the pointer belongs to
+					// the windowing library and its next clipboard call may overwrite it, so the
+					// text is copied right away.
+					const char* const text = GetClipboardText();
+					if (text == nullptr) {
+						return std::nullopt;
+					}
+					return std::string{text};
+				}
+
+				void set_clipboard(const std::string_view text) {
+					// SetClipboardText needs a NUL-terminated string and a string_view is not
+					// guaranteed to be one, so it is copied into a std::string first. That copy
+					// is also why an embedded NUL character cuts the text.
+					const std::string terminated{text};
+					SetClipboardText(terminated.c_str());
+				}
 			} // namespace
 
 			Source raylib_source() {
-				return Source{.typed_character = next_typed_character,
-							  .key_pressed     = is_pressed,
-							  .shift_down      = is_shift_down,
-							  .control_down    = is_control_down};
+				return Source{.typed_character    = next_typed_character,
+							  .key_pressed        = is_pressed,
+							  .shift_down         = is_shift_down,
+							  .control_down       = is_control_down,
+							  .clipboard_text     = clipboard,
+							  .set_clipboard_text = set_clipboard};
 			}
 		} // namespace Keyboard
 	} // namespace Drivers

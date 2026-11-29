@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <string>
+#include <string_view>
 
 namespace Opsiamethystos {
 	namespace Drivers {
@@ -71,6 +73,24 @@ namespace Opsiamethystos {
 					// such as "/" and "?" on a Brazilian ABNT2 keyboard. Raylib already does not
 					// queue a typed character for a Control shortcut.
 					std::function<bool()> control_down;
+
+					// The text on the system clipboard, or nothing when there is none: the clipboard
+					// is empty or holds something that is not text, such as an image.
+					//
+					// The text is returned exactly as the system holds it. It may NOT be valid
+					// UTF-8, because other programs put whatever they like on the clipboard, so
+					// check it with Components::Utf8::is_valid before using it. The driver does not
+					// do that itself because drivers must not depend on components.
+					//
+					// Call it only when the user asks to paste, not every frame: it asks the
+					// operating system each time and has no size limit, so the caller decides what
+					// to do with a very large text. Like every Raylib window call, it must run on
+					// the thread that owns the window.
+					std::function<std::optional<std::string>()> clipboard_text;
+
+					// Replaces the system clipboard with `text`. Raylib takes a C string, so the
+					// text is cut at its first NUL character, and it reports no failure.
+					std::function<void(std::string_view)> set_clipboard_text;
 			};
 
 			// The real keyboard, read through Raylib. Needs the window to be open.
