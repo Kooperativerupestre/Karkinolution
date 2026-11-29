@@ -32,7 +32,14 @@ namespace Opsiamethystos {
 				LEFT,
 				RIGHT,
 				HOME,
-				END
+				END,
+				// The letter keys that text editing shortcuts use together with Control: select
+				// all, copy, paste and cut. They are physical keys, so the shortcut works the
+				// same on any keyboard layout.
+				A,
+				C,
+				V,
+				X
 			};
 
 			// Where keyboard input comes from. Every function must be set before use.
@@ -50,6 +57,20 @@ namespace Opsiamethystos {
 					// repeat. Unlike typed_character this is not a queue: every call in the same
 					// frame gives the same answer, so any number of readers may ask.
 					std::function<bool(Key)> key_pressed;
+
+					// Whether either Shift key is held down right now. Modifiers are a state, not an
+					// event: this stays true for as long as the key is held. Shift extends a
+					// selection when combined with the arrows, Home and End.
+					std::function<bool()> shift_down;
+
+					// Whether either Control key is held down right now, for the shortcuts that
+					// combine it with Key::A, C, V and X. The Command key of macOS is not included.
+					//
+					// Do not use this to discard typed characters. On Windows the AltGr key counts as
+					// Control plus Alt, so it is "down" while the user types characters that need it,
+					// such as "/" and "?" on a Brazilian ABNT2 keyboard. Raylib already does not
+					// queue a typed character for a Control shortcut.
+					std::function<bool()> control_down;
 			};
 
 			// The real keyboard, read through Raylib. Needs the window to be open.

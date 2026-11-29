@@ -31,6 +31,14 @@ namespace Opsiamethystos {
 							return pressed_or_repeated(KEY_HOME);
 						case Key::END:
 							return pressed_or_repeated(KEY_END);
+						case Key::A:
+							return pressed_or_repeated(KEY_A);
+						case Key::C:
+							return pressed_or_repeated(KEY_C);
+						case Key::V:
+							return pressed_or_repeated(KEY_V);
+						case Key::X:
+							return pressed_or_repeated(KEY_X);
 					}
 					KShared::Functional::unreachable_or_throw("Unknown keyboard key");
 				}
@@ -44,10 +52,22 @@ namespace Opsiamethystos {
 					}
 					return static_cast<char32_t>(typed);
 				}
+
+				// Either side of the keyboard counts as the modifier.
+				bool is_shift_down() {
+					return IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+				}
+
+				bool is_control_down() {
+					return IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+				}
 			} // namespace
 
 			Source raylib_source() {
-				return Source{.typed_character = next_typed_character, .key_pressed = is_pressed};
+				return Source{.typed_character = next_typed_character,
+							  .key_pressed     = is_pressed,
+							  .shift_down      = is_shift_down,
+							  .control_down    = is_control_down};
 			}
 		} // namespace Keyboard
 	} // namespace Drivers
