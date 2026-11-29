@@ -72,7 +72,8 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (!Utf8::is_valid(text)) {
 			throw std::invalid_argument("TextInput text must be well-formed UTF-8");
 		}
-		text_ = std::move(text);
+		text_   = std::move(text);
+		cursor_ = text_.size();
 	}
 
 	void LowLevel::TextInput::handle_input(const Math::Geometry::Position &origin) {
@@ -85,14 +86,38 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 
 		while (const auto typed = keyboard_.typed_character()) {
 			if (is_insertable(*typed)) {
-				text_ += Utf8::encode(*typed);
+				const std::string encoded = Utf8::encode(*typed);
+				text_.insert(cursor_, encoded);
+				cursor_ += encoded.size();
 			}
 		}
 
-		// previous_boundary steps back over a whole character, so a multi-byte character is
-		// removed as one unit and the text stays well-formed.
-		if (keyboard_.key_pressed(Drivers::Keyboard::Key::BACKSPACE) && !text_.empty()) {
-			text_.erase(Utf8::previous_boundary(text_, text_.size()));
+		// next_boundary and previous_boundary step over a whole character, so the cursor moves
+		// by one character and never stops inside a multi-byte one.
+		using Drivers::Keyboard::Key;
+		if (keyboard_.key_pressed(Key::LEFT)) {
+			cursor_ = Utf8::previous_boundary(text_, cursor_);
+		}
+		if (keyboard_.key_pressed(Key::RIGHT)) {
+			cursor_ = Utf8::next_boundary(text_, cursor_);
+		}
+		if (keyboard_.key_pressed(Key::HOME)) {
+			cursor_ = 0;
+		}
+		if (keyboard_.key_pressed(Key::END)) {
+			cursor_ = text_.size();
+		}
+
+		// A deletion removes the whole character on that side of the cursor, so the text stays
+		// well-formed. At the start (Backspace) or the end (Delete) there is nothing to remove.
+		if (keyboard_.key_pressed(Key::BACKSPACE) && cursor_ > 0) {
+			const std::size_t start = Utf8::previous_boundary(text_, cursor_);
+			text_.erase(start, cursor_ - start);
+			cursor_ = start;
+		}
+		if (keyboard_.key_pressed(Key::DELETE_FORWARD) && cursor_ < text_.size()) {
+			const std::size_t end = Utf8::next_boundary(text_, cursor_);
+			text_.erase(cursor_, end - cursor_);
 		}
 	}
 

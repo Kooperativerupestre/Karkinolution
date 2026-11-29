@@ -1,6 +1,7 @@
 #include <deque>
 #include <gtest/gtest.h>
 #include <memory>
+#include <numeric>
 #include <opsiamethystos/drivers/keyboard.hpp>
 #include <opsiamethystos/drivers/mouse.hpp>
 #include <opsiamethystos/graphics/panel/components/component.hpp>
@@ -12,6 +13,7 @@
 #include <shared/core/color.hpp>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace Keyboard   = Opsiamethystos::Drivers::Keyboard;
 namespace Mouse      = Opsiamethystos::Drivers::Mouse;
@@ -375,4 +377,204 @@ TEST_F(GuiTextInput, ActsAsAFixedBoxInALayout) {
 	const auto &placed = std::get<LowLevel::TextInput>(component->get_data());
 	EXPECT_EQ(placed.get_bounds().width.value(), 150.0);
 	EXPECT_EQ(placed.get_bounds().height.value(), 30.0);
+}
+
+// "a", the euro sign (3 bytes), "b": character boundaries are at byte offsets 0, 1, 4 and 5.
+TEST_F(GuiTextInput, TheCursorStartsAtTheEndOfTheTextSetWithSetText) {
+	EXPECT_EQ(input.get_cursor(), 0U);
+
+	input.set_text("a\xE2\x82\xAC"
+				   "b");
+
+	EXPECT_EQ(input.get_cursor(), 5U);
+}
+
+TEST_F(GuiTextInput, TypingInsertsAtTheCursorAndMovesItAfterTheNewCharacter) {
+	focus();
+	keyboard.typed = {U'a', U'c'};
+	frame();
+
+	keyboard.pressed = {Keyboard::Key::LEFT};
+	frame();
+	keyboard.pressed = {};
+	keyboard.typed   = {U'b'};
+	frame();
+
+	EXPECT_EQ(input.get_text(), "abc");
+	EXPECT_EQ(input.get_cursor(), 2U);
+}
+
+TEST_F(GuiTextInput, TheArrowsMoveOneWholeCharacterAndStopAtTheEnds) {
+	focus();
+	input.set_text("a\xE2\x82\xAC"
+				   "b");
+
+	const auto press = [&](const Keyboard::Key key) {
+		keyboard.pressed = {key};
+		frame();
+	};
+
+	for (const std::size_t expected : {4U, 1U, 0U, 0U}) {
+		press(Keyboard::Key::LEFT);
+		EXPECT_EQ(input.get_cursor(), expected);
+	}
+	for (const std::size_t expected : {1U, 4U, 5U, 5U}) {
+		press(Keyboard::Key::RIGHT);
+		EXPECT_EQ(input.get_cursor(), expected);
+	}
+}
+
+TEST_F(GuiTextInput, HomeAndEndJumpToTheEdges) {
+	focus();
+	input.set_text("abc");
+
+	keyboard.pressed = {Keyboard::Key::HOME};
+	frame();
+	EXPECT_EQ(input.get_cursor(), 0U);
+
+	keyboard.pressed = {Keyboard::Key::END};
+	frame();
+	EXPECT_EQ(input.get_cursor(), 3U);
+}
+
+TEST_F(GuiTextInput, BackspaceRemovesTheCharacterBeforeTheCursorNotTheLastOne) {
+	focus();
+	input.set_text("abc");
+	keyboard.pressed = {Keyboard::Key::LEFT};
+	frame();
+
+	keyboard.pressed = {Keyboard::Key::BACKSPACE};
+	frame();
+
+	EXPECT_EQ(input.get_text(), "ac");
+	EXPECT_EQ(input.get_cursor(), 1U);
+}
+
+TEST_F(GuiTextInput, BackspaceAtTheStartDoesNothing) {
+	focus();
+	input.set_text("abc");
+	keyboard.pressed = {Keyboard::Key::HOME};
+	frame();
+
+	keyboard.pressed = {Keyboard::Key::BACKSPACE};
+	frame();
+
+	EXPECT_EQ(input.get_text(), "abc");
+	EXPECT_EQ(input.get_cursor(), 0U);
+}
+
+TEST_F(GuiTextInput, DeleteRemovesTheWholeCharacterAfterTheCursorAndKeepsTheCursor) {
+	focus();
+	input.set_text("\xE2\x82\xAC"
+				   "ab");
+	keyboard.pressed = {Keyboard::Key::HOME};
+	frame();
+
+	keyboard.pressed = {Keyboard::Key::DELETE_FORWARD};
+	frame();
+
+	EXPECT_EQ(input.get_text(), "ab");
+	EXPECT_EQ(input.get_cursor(), 0U);
+	EXPECT_TRUE(Utf8::is_valid(input.get_text()));
+}
+
+TEST_F(GuiTextInput, DeleteAtTheEndDoesNothing) {
+	focus();
+	input.set_text("abc");
+
+	keyboard.pressed = {Keyboard::Key::DELETE_FORWARD};
+	frame();
+
+	EXPECT_EQ(input.get_text(), "abc");
+	EXPECT_EQ(input.get_cursor(), 3U);
+}
+
+TEST_F(GuiTextInput, AnUnfocusedBoxDoesNotMoveItsCursor) {
+	input.set_text("abc");
+
+	keyboard.pressed = {Keyboard::Key::HOME};
+	frame();
+
+	EXPECT_EQ(input.get_cursor(), 3U);
+}
+
+// Applies a long, repeatable mix of typing, movement and deletion and compares the box with a
+// plain model of it, a list of characters and a position between them. After every step the
+// text must be well-formed and the cursor must be a character boundary, whatever the mix.
+TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorInsideACharacter) {
+	focus();
+
+	const std::vector<std::pair<char32_t, std::string>> alphabet{{U'a', "a"},
+																 {U'z', "z"},
+																 {U'\u00E3', "\xC3\xA3"},
+																 {U'\u20AC', "\xE2\x82\xAC"},
+																 {U'\U0001F600', "\xF0\x9F\x98\x80"}};
+	std::vector<std::string>                            model;
+	std::size_t                                         position = 0;
+	std::uint32_t                                       state    = 12345;
+	const auto                                          next     = [&state] {
+        state = state * 1664525U + 1013904223U;
+        return state >> 16U;
+	};
+
+	for (int step = 0; step < 3000; ++step) {
+		keyboard.typed.clear();
+		keyboard.pressed.clear();
+
+		switch (next() % 10U) {
+			case 0:
+			case 1:
+			case 2:
+			case 3: {
+				const auto &[codepoint, bytes] = alphabet[next() % alphabet.size()];
+				keyboard.typed                 = {codepoint};
+				model.insert(model.begin() + static_cast<std::ptrdiff_t>(position), bytes);
+				++position;
+				break;
+			}
+			case 4:
+				keyboard.pressed = {Keyboard::Key::LEFT};
+				position         = position > 0 ? position - 1 : 0;
+				break;
+			case 5:
+				keyboard.pressed = {Keyboard::Key::RIGHT};
+				position         = position < model.size() ? position + 1 : position;
+				break;
+			case 6:
+				keyboard.pressed = {Keyboard::Key::HOME};
+				position         = 0;
+				break;
+			case 7:
+				keyboard.pressed = {Keyboard::Key::END};
+				position         = model.size();
+				break;
+			case 8:
+				keyboard.pressed = {Keyboard::Key::BACKSPACE};
+				if (position > 0) {
+					model.erase(model.begin() + static_cast<std::ptrdiff_t>(position) - 1);
+					--position;
+				}
+				break;
+			default:
+				keyboard.pressed = {Keyboard::Key::DELETE_FORWARD};
+				if (position < model.size()) {
+					model.erase(model.begin() + static_cast<std::ptrdiff_t>(position));
+				}
+				break;
+		}
+		frame();
+
+		std::string expected_text;
+		std::size_t expected_cursor = 0;
+		for (std::size_t index = 0; index < model.size(); ++index) {
+			expected_text += model[index];
+			if (index < position) {
+				expected_cursor += model[index].size();
+			}
+		}
+		ASSERT_EQ(input.get_text(), expected_text) << "step " << step;
+		ASSERT_EQ(input.get_cursor(), expected_cursor) << "step " << step;
+		ASSERT_TRUE(Utf8::is_valid(input.get_text())) << "step " << step;
+		ASSERT_TRUE(Utf8::is_boundary(input.get_text(), input.get_cursor())) << "step " << step;
+	}
 }

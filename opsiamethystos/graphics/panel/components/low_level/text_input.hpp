@@ -17,10 +17,16 @@ namespace Opsiamethystos {
 				namespace LowLevel {
 					// A single-line text box: the user types and the text grows.
 					//
-					// This is a deliberately simple version. It only adds characters at the end and
-					// deletes from the end (there is no cursor yet), and a text longer than the box is
-					// drawn past its right edge (there is no scrolling or clipping yet). A cursor,
-					// selection and the clipboard are added in later versions.
+					// This is a deliberately simple version. A text longer than the box is drawn past
+					// its right edge (there is no scrolling or clipping yet), the cursor cannot be
+					// placed with the mouse and is not drawn yet, and there is no selection or
+					// clipboard yet. Those are added in later versions.
+					//
+					// Cursor: the box keeps an editing position between two characters, as a byte
+					// offset into the text. It is always on a character boundary, never inside a
+					// multi-byte character, so it can never split one. Typing inserts at the cursor,
+					// Backspace deletes the character before it, Delete the one after it, and the
+					// Left, Right, Home and End keys move it.
 					//
 					// Focus: the box receives the keyboard only while it has focus. A click inside it
 					// gives it focus and a click anywhere else takes the focus away. Each box decides
@@ -41,6 +47,7 @@ namespace Opsiamethystos {
 							// The box itself: it draws the background, holds the bounds and accepts slots.
 							Rectangle                 background_;
 							std::string               text_;
+							std::size_t               cursor_ = 0;
 							Drivers::Keyboard::Source keyboard_;
 							Drivers::Mouse::Source    mouse_;
 							KShared::Colors::Color    text_color_;
@@ -77,9 +84,17 @@ namespace Opsiamethystos {
 								return text_;
 							}
 
-							// Replaces the text. Throws std::invalid_argument when `text` is not
-							// well-formed UTF-8, and then keeps the previous text: a malformed string
-							// would let a later deletion cut a character in half.
+							// The cursor, as a byte offset into get_text(): 0 is before the first
+							// character and get_text().size() is after the last. Always a boundary.
+							[[nodiscard]]
+							std::size_t get_cursor() const noexcept {
+								return cursor_;
+							}
+
+							// Replaces the text and puts the cursor at its end. Throws
+							// std::invalid_argument when `text` is not well-formed UTF-8, and then keeps
+							// the previous text and cursor: a malformed string would let the cursor stop
+							// inside a character.
 							void set_text(std::string text);
 
 							// The box has a fixed size, so any slot is accepted. The text does not
@@ -102,10 +117,11 @@ namespace Opsiamethystos {
 							// characters typed while nothing had focus; Raylib keeps them queued and
 							// they would otherwise appear all at once.
 							//
-							// With focus, everything typed since the last call is added first, in order,
-							// and then Backspace is applied, so a frame that has both removes the
-							// character that was just typed. Several characters can arrive in one frame,
-							// so all of them are read.
+							// With focus, a frame is applied in this order: everything typed since the
+							// last call is inserted at the cursor, in order; then the cursor moves (Left,
+							// Right, Home, End); then Backspace and Delete remove characters. So a frame
+							// that types and presses Backspace removes the character that was just typed.
+							// Several characters can arrive in one frame, so all of them are read.
 							void handle_input(const Math::Geometry::Position &origin);
 
 							// Draws the box and the text, and a border while the box has focus. The text
