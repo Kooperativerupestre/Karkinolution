@@ -102,8 +102,8 @@ Reusable test support lives under `karkinolution/testing/` and is separate from 
 
 Test support must use a domain-specific namespace rather than a catch-all `TestUtils` namespace. Brokers are the only
 testing types that may be friends of production classes, and their friend relationship must be justified by an
-invariant or atomicity test. Test files should not silently introduce local helpers; exceptional local support requires
-explicit programmer authorization and a visible justification.
+invariant or atomicity test. Test files may define local helpers that are specific to them, but not silently: an agent
+that adds one reports it with its purpose, so the responsible programmer can review it.
 
 ## Frames and protocol layers
 
