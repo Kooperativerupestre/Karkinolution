@@ -1,5 +1,5 @@
+#include "opsiamethystos/graphics/panel/colors.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
-#include "opsiamethystos/raylib_utils/colors.hpp"
 #include "shared/core/color.hpp"
 #include "shared/math/stats/compile_values.hpp"
 
@@ -14,7 +14,7 @@ namespace Opsiamethystos {
 		DrawLineEx(Vector2{begin.x, begin.y},
 				   Vector2{end.x, end.y},
 				   thickness.value(),
-				   Opsiamethystos::Gui::Colors::translate(color));
+				   Opsiamethystos::Graphics::Panel::Colors::translate(color));
 	}
 
 	void Render::draw_rectangle(const Math::Geometry::Rectangle &rectangle, const KShared::Colors::Color &color) {
@@ -22,7 +22,7 @@ namespace Opsiamethystos {
 					  rectangle.position.y,
 					  rectangle.width.value(),
 					  rectangle.height.value(),
-					  Opsiamethystos::Gui::Colors::translate(color));
+					  Opsiamethystos::Graphics::Panel::Colors::translate(color));
 	}
 
 	void Render::draw_rectangle_lines(const Math::Geometry::Rectangle &rectangle,
@@ -33,7 +33,7 @@ namespace Opsiamethystos {
 									   .width  = static_cast<float>(rectangle.width.value()),
 									   .height = static_cast<float>(rectangle.height.value())},
 							 thickness.value(),
-							 Opsiamethystos::Gui::Colors::translate(color));
+							 Opsiamethystos::Graphics::Panel::Colors::translate(color));
 	}
 
 	void Render::draw_rounded_rectangle(const Math::Geometry::Rectangle      &rectangle,
@@ -46,7 +46,7 @@ namespace Opsiamethystos {
 									   .height = static_cast<float>(rectangle.height.value())},
 							 roundness.value(),
 							 segments.value(),
-							 Opsiamethystos::Gui::Colors::translate(color));
+							 Opsiamethystos::Graphics::Panel::Colors::translate(color));
 	}
 
 	void Render::draw_rounded_rectangle_lines(const Math::Geometry::Rectangle      &rectangle,
@@ -61,14 +61,14 @@ namespace Opsiamethystos {
 									roundness.value(),
 									segments.value(),
 									thickness.value(),
-									Gui::Colors::translate(color));
+									Graphics::Panel::Colors::translate(color));
 	}
 
 	void Render::draw_circle(const Math::Geometry::Circle &circle, const KShared::Colors::Color &color) {
 		DrawCircle(circle.position.x,
 				   circle.position.y,
 				   circle.radius.value(),
-				   Opsiamethystos::Gui::Colors::translate(color));
+				   Opsiamethystos::Graphics::Panel::Colors::translate(color));
 	}
 
 	void Render::draw_ring(const Math::Geometry::Radius    &radius,
@@ -81,7 +81,7 @@ namespace Opsiamethystos {
 				 0.0f,
 				 360.0f,
 				 36,
-				 Opsiamethystos::Gui::Colors::translate(color));
+				 Opsiamethystos::Graphics::Panel::Colors::translate(color));
 	}
 
 	void Render::draw_ring(const Math::Geometry::Circle    &circle,
@@ -94,7 +94,7 @@ namespace Opsiamethystos {
 		DrawTriangle(Vector2{triangle.a.x, triangle.a.y},
 					 Vector2{triangle.b.x, triangle.b.y},
 					 Vector2{triangle.c.x, triangle.c.y},
-					 Opsiamethystos::Gui::Colors::translate(color));
+					 Opsiamethystos::Graphics::Panel::Colors::translate(color));
 	}
 
 	void Render::draw_triangle_lines(const Math::Geometry::Triangle  &triangle,
@@ -109,7 +109,7 @@ namespace Opsiamethystos {
 								  const Math::Geometry::Position  &position,
 								  const GreaterThanZeroValue<int> &font_size,
 								  const KShared::Colors::Color    &color) {
-		DrawText(string.c_str(), position.x, position.y, font_size.value(), Gui::Colors::translate(color));
+		DrawText(string.c_str(), position.x, position.y, font_size.value(), Graphics::Panel::Colors::translate(color));
 	}
 
 	void Render::draw_simple_text(const Graphics::Models::SimpleText &simple_text) {

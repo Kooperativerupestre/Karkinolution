@@ -2,12 +2,12 @@
 #include "shared/core/color.hpp"
 
 #include <app/window.hpp>
-#include <opsiamethystos/raylib_utils/colors.hpp>
+#include <opsiamethystos/graphics/panel/colors.hpp>
 #include <raylib.h>
 
 void KApp::Window::init_inside_loop() {
 	BeginDrawing();
-	ClearBackground(Opsiamethystos::Gui::Colors::translate(KShared::Colors::Presets::Cyan));
+	ClearBackground(Opsiamethystos::Graphics::Panel::Colors::translate(KShared::Colors::Presets::Cyan));
 }
 
 bool KApp::Window::should_window_close() {

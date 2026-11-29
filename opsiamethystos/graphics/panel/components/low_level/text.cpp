@@ -2,8 +2,8 @@
 #include "opsiamethystos/math/geometry/geometry.hpp"
 
 #include <opsiamethystos/drivers/font.hpp>
+#include <opsiamethystos/graphics/panel/colors.hpp>
 #include <opsiamethystos/graphics/panel/components/low_level/text.hpp>
-#include <opsiamethystos/raylib_utils/colors.hpp>
 #include <utility>
 
 namespace Opsiamethystos::Graphics::Panel::Components {
