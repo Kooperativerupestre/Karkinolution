@@ -56,7 +56,7 @@ namespace KShared {
 
 				template <Level L> void log(const std::string &message) {
 					std::lock_guard lock{mutex};
-					if constexpr (is_showing_unlocked_<L>()) {
+					if (is_showing_unlocked_<L>()) {
 						sink.write(make_message<L>(message));
 					}
 				}
