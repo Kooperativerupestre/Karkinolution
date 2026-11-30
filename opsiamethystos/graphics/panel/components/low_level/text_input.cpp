@@ -7,11 +7,11 @@
 
 namespace Opsiamethystos::Graphics::Panel::Components {
 	namespace {
-		// The gap between the left edge of the box and the start of the text.
-		constexpr float text_padding = 8.0F;
-
 		// The width of the border drawn around a box that has focus.
 		constexpr float border_thickness = 2.0F;
+
+		// The width of the line that marks the cursor.
+		constexpr float cursor_thickness = 1.0F;
 
 		// Whether a typed code point may enter the text. Raylib already hides most control
 		// characters, but this component does not rely on that: a newline or a tab in a
@@ -29,12 +29,14 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 								   const KShared::Colors::Color    &text_color,
 								   GreaterThanZeroValue<int>        font_size,
 								   Drivers::Keyboard::Source        keyboard,
-								   Drivers::Mouse::Source           mouse)
+								   Drivers::Mouse::Source           mouse,
+								   std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure)
 		: background_(bounds, background_color)
 		, keyboard_(std::move(keyboard))
 		, mouse_(std::move(mouse))
 		, text_color_(text_color)
-		, font_size_(font_size) {
+		, font_size_(font_size)
+		, measure_(std::move(measure)) {
 		if (!keyboard_.typed_character) {
 			throw std::invalid_argument("TextInput needs Keyboard::Source::typed_character");
 		}
@@ -47,6 +49,16 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (!mouse_.was_pressed) {
 			throw std::invalid_argument("TextInput needs Mouse::Source::was_pressed");
 		}
+		if (!measure_) {
+			throw std::invalid_argument("TextInput needs a text measure function");
+		}
+	}
+
+	float LowLevel::TextInput::cursor_x() const {
+		// The text before the cursor is measured as it will be drawn, so the cursor lands on the
+		// edge of the last character before it. An empty prefix measures as zero width.
+		const auto before_cursor = std::string_view{text_}.substr(0, cursor_);
+		return background_.get_bounds().left().value + text_padding + measure_(before_cursor, font_size_.value()).width;
 	}
 
 	Math::Geometry::Rectangle LowLevel::TextInput::screen_bounds(const Math::Geometry::Position &origin) const {
@@ -135,6 +147,17 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 			Render::draw_rectangle_lines(screen_bounds(origin),
 										 Math::Geometry::Thickness{border_thickness},
 										 text_color_);
+
+			// The cursor is a vertical line as tall as the text, always visible while the box has
+			// focus. Future improvement: make it blink, visible for about half a second and hidden
+			// for the next half. That needs a time source injected like the keyboard and the mouse,
+			// so tests can control it, and a rule that typing or moving the cursor makes it visible
+			// again, so it never disappears while the user is editing.
+			const float cursor_screen_x = cursor_x() + origin.x;
+			Render::draw_line(Math::Geometry::Position{cursor_screen_x, y},
+							  Math::Geometry::Position{cursor_screen_x, y + static_cast<float>(font_size_.value())},
+							  Math::Geometry::Thickness{cursor_thickness},
+							  text_color_);
 		}
 	}
 

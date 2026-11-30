@@ -1,7 +1,9 @@
 #include <deque>
+#include <functional>
 #include <gtest/gtest.h>
 #include <memory>
 #include <numeric>
+#include <opsiamethystos/drivers/font.hpp>
 #include <opsiamethystos/drivers/keyboard.hpp>
 #include <opsiamethystos/drivers/mouse.hpp>
 #include <opsiamethystos/graphics/panel/components/component.hpp>
@@ -81,14 +83,22 @@ namespace {
 			}
 	};
 
-	LowLevel::TextInput make_input(ScriptedKeyboard &keyboard, ScriptedMouse &mouse) {
+	using Measure = std::function<Opsiamethystos::Drivers::Font::TextMeasurement(std::string_view, int32_t)>;
+
+	// Ten units of width per byte, so a width is an exact number in a test.
+	Opsiamethystos::Drivers::Font::TextMeasurement ten_per_byte(const std::string_view text, const int32_t) {
+		return {static_cast<float>(text.size()) * 10.0F, 20.0F};
+	}
+
+	LowLevel::TextInput make_input(ScriptedKeyboard &keyboard, ScriptedMouse &mouse, Measure measure = ten_per_byte) {
 		return LowLevel::TextInput{
 			Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{30}},
 			White,
 			White,
 			KShared::Math::LV::CT::GreaterThanZeroValue<int>{20},
 			keyboard.source(),
-			mouse.source()};
+			mouse.source(),
+			std::move(measure)};
 	}
 
 	// One frame in which the left button goes down at `position`.
@@ -105,9 +115,15 @@ namespace {
 	class GuiTextInput : public ::testing::Test {
 		protected:
 
-			ScriptedKeyboard    keyboard;
-			ScriptedMouse       mouse;
-			LowLevel::TextInput input{make_input(keyboard, mouse)};
+			ScriptedKeyboard keyboard;
+			ScriptedMouse    mouse;
+			// The last piece of text the box asked to measure, to check what the cursor measures.
+			std::string         last_measured;
+			LowLevel::TextInput input{
+				make_input(keyboard, mouse, [this](const std::string_view text, const int32_t size) {
+					last_measured = std::string{text};
+					return ten_per_byte(text, size);
+				})};
 
 			// Gives the box focus the way a user does: a click inside it.
 			void focus() {
@@ -350,6 +366,10 @@ TEST_F(GuiTextInput, ASourceMissingAFunctionItUsesIsRejectedAtConstruction) {
 	EXPECT_NO_THROW(static_cast<void>(make(keyboard.source(), mouse.source())));
 }
 
+TEST_F(GuiTextInput, AMissingMeasureFunctionIsRejectedAtConstruction) {
+	EXPECT_THROW(static_cast<void>(make_input(keyboard, mouse, Measure{})), std::invalid_argument);
+}
+
 TEST_F(GuiTextInput, SetTextRejectsMalformedUtf8AndKeepsThePreviousText) {
 	input.set_text("ok");
 
@@ -577,4 +597,53 @@ TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorInsideACharacter) 
 		ASSERT_TRUE(Utf8::is_valid(input.get_text())) << "step " << step;
 		ASSERT_TRUE(Utf8::is_boundary(input.get_text(), input.get_cursor())) << "step " << step;
 	}
+}
+
+// The box spans x from -50 to 50, so its text starts at -50 plus the padding.
+TEST_F(GuiTextInput, TheCursorStartsAtTheTextWhenItIsAtTheStart) {
+	input.set_text("abc");
+	focus();
+	keyboard.pressed = {Keyboard::Key::HOME};
+	frame();
+
+	EXPECT_FLOAT_EQ(input.cursor_x(), -50.0F + LowLevel::TextInput::text_padding);
+	EXPECT_EQ(last_measured, "");
+}
+
+TEST_F(GuiTextInput, TheCursorAddsTheMeasuredWidthOfTheTextBeforeIt) {
+	input.set_text("abc");
+	focus();
+	keyboard.pressed = {Keyboard::Key::LEFT};
+	frame();
+
+	// The cursor is after "ab", and a byte measures 10.
+	EXPECT_FLOAT_EQ(input.cursor_x(), -50.0F + LowLevel::TextInput::text_padding + 20.0F);
+	EXPECT_EQ(last_measured, "ab");
+}
+
+// The measured piece must stop exactly at the cursor, even when the characters before it
+// have several bytes, or the cursor would be drawn in the wrong place.
+TEST_F(GuiTextInput, TheMeasuredTextEndsExactlyAtTheCursorWithMultiByteCharacters) {
+	input.set_text("a\xE2\x82\xAC"
+				   "b");
+	focus();
+	keyboard.pressed = {Keyboard::Key::LEFT};
+	frame();
+
+	static_cast<void>(input.cursor_x());
+
+	EXPECT_EQ(input.get_cursor(), 4U);
+	EXPECT_EQ(last_measured,
+			  "a"
+			  "\xE2\x82\xAC");
+}
+
+TEST_F(GuiTextInput, TheCursorFollowsTheBoxWhenTheLayoutMovesIt) {
+	input.set_text("ab");
+	const float before = input.cursor_x();
+
+	ASSERT_TRUE(
+		input.set_slot(Geometry::Rectangle{Geometry::Position{100, 0}, Geometry::Width{100}, Geometry::Height{30}}));
+
+	EXPECT_FLOAT_EQ(input.cursor_x(), before + 100.0F);
 }

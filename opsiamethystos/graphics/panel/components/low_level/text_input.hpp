@@ -1,5 +1,6 @@
 #pragma once
 
+#include "opsiamethystos/drivers/font.hpp"
 #include "opsiamethystos/drivers/keyboard.hpp"
 #include "opsiamethystos/drivers/mouse.hpp"
 #include "opsiamethystos/graphics/panel/components/base_component.hpp"
@@ -8,7 +9,9 @@
 #include "opsiamethystos/math/geometry/geometry.hpp"
 #include "shared/core/color.hpp"
 
+#include <functional>
 #include <string>
+#include <string_view>
 
 namespace Opsiamethystos {
 	namespace Graphics {
@@ -19,14 +22,15 @@ namespace Opsiamethystos {
 					//
 					// This is a deliberately simple version. A text longer than the box is drawn past
 					// its right edge (there is no scrolling or clipping yet), the cursor cannot be
-					// placed with the mouse and is not drawn yet, and there is no selection or
-					// clipboard yet. Those are added in later versions.
+					// placed with the mouse yet, and there is no selection or clipboard yet. Those
+					// are added in later versions.
 					//
 					// Cursor: the box keeps an editing position between two characters, as a byte
 					// offset into the text. It is always on a character boundary, never inside a
 					// multi-byte character, so it can never split one. Typing inserts at the cursor,
 					// Backspace deletes the character before it, Delete the one after it, and the
-					// Left, Right, Home and End keys move it.
+					// Left, Right, Home and End keys move it. While the box has focus the cursor is
+					// drawn as a vertical line, placed by measuring the text before it.
 					//
 					// Focus: the box receives the keyboard only while it has focus. A click inside it
 					// gives it focus and a click anywhere else takes the focus away. Each box decides
@@ -45,14 +49,15 @@ namespace Opsiamethystos {
 						private:
 
 							// The box itself: it draws the background, holds the bounds and accepts slots.
-							Rectangle                 background_;
-							std::string               text_;
-							std::size_t               cursor_ = 0;
-							Drivers::Keyboard::Source keyboard_;
-							Drivers::Mouse::Source    mouse_;
-							KShared::Colors::Color    text_color_;
-							GreaterThanZeroValue<int> font_size_;
-							bool                      focused_ = false;
+							Rectangle                                                                background_;
+							std::string                                                              text_;
+							std::size_t                                                              cursor_ = 0;
+							Drivers::Keyboard::Source                                                keyboard_;
+							Drivers::Mouse::Source                                                   mouse_;
+							KShared::Colors::Color                                                   text_color_;
+							GreaterThanZeroValue<int>                                                font_size_;
+							std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure_;
+							bool                                                                     focused_ = false;
 
 							// The box in screen coordinates: the bounds are relative to the panel and
 							// the mouse is not, so the panel origin is added before comparing them.
@@ -64,15 +69,25 @@ namespace Opsiamethystos {
 
 						public:
 
-							// Throws std::invalid_argument when `keyboard` or `mouse` is missing a function
-							// that this component uses. It fails here, naming the function, instead of
-							// with an unrelated error inside the render loop. The box starts without focus.
+							// The gap between the left edge of the box and the start of the text.
+							static constexpr float text_padding = 8.0F;
+
+							// Throws std::invalid_argument when `keyboard`, `mouse` or `measure` is missing a
+							// function that this component uses. It fails here, naming the function,
+							// instead of with an unrelated error inside the render loop. The box starts
+							// without focus.
+							//
+							// `measure` gives the width of a piece of text, to place the cursor. It
+							// defaults to the one that matches the Raylib drawing; tests pass their own so
+							// that widths are exact numbers, the same way Text does.
 							TextInput(const Math::Geometry::Rectangle &bounds,
 									  const KShared::Colors::Color    &background_color,
 									  const KShared::Colors::Color    &text_color,
 									  GreaterThanZeroValue<int>        font_size,
 									  Drivers::Keyboard::Source        keyboard,
-									  Drivers::Mouse::Source           mouse);
+									  Drivers::Mouse::Source           mouse,
+									  std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure =
+										  Drivers::Font::measure_text);
 
 							[[nodiscard]]
 							Math::Geometry::Rectangle get_bounds() const {
@@ -90,6 +105,12 @@ namespace Opsiamethystos {
 							std::size_t get_cursor() const noexcept {
 								return cursor_;
 							}
+
+							// The horizontal position of the cursor, in the same coordinates as
+							// get_bounds() (relative to the panel): the left edge of the box, plus the
+							// padding, plus the measured width of the text before the cursor.
+							[[nodiscard]]
+							float cursor_x() const;
 
 							// Replaces the text and puts the cursor at its end. Throws
 							// std::invalid_argument when `text` is not well-formed UTF-8, and then keeps
