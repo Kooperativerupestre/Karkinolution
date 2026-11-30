@@ -54,11 +54,37 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		}
 	}
 
-	float LowLevel::TextInput::cursor_x() const {
-		// The text before the cursor is measured as it will be drawn, so the cursor lands on the
+	float LowLevel::TextInput::position_of(const std::size_t offset) const {
+		// The text before the offset is measured as it will be drawn, so the position lands on the
 		// edge of the last character before it. An empty prefix measures as zero width.
-		const auto before_cursor = std::string_view{text_}.substr(0, cursor_);
-		return background_.get_bounds().left().value + text_padding + measure_(before_cursor, font_size_.value()).width;
+		const auto before = std::string_view{text_}.substr(0, offset);
+		return background_.get_bounds().left().value + text_padding + measure_(before, font_size_.value()).width;
+	}
+
+	float LowLevel::TextInput::cursor_x() const {
+		return position_of(cursor_);
+	}
+
+	std::size_t LowLevel::TextInput::nearest_boundary(const float x) const {
+		std::size_t offset   = 0;
+		float       offset_x = position_of(0);
+		if (x <= offset_x) {
+			return 0;
+		}
+
+		// Walk the boundaries from the left until one lies past `x`. Only boundaries are
+		// visited, so the result can never be inside a multi-byte character.
+		while (offset < text_.size()) {
+			const std::size_t next   = Utf8::next_boundary(text_, offset);
+			const float       next_x = position_of(next);
+			if (x < next_x) {
+				// `x` is between `offset` and `next`. Exactly halfway goes to `next`.
+				return (x - offset_x < next_x - x) ? offset : next;
+			}
+			offset   = next;
+			offset_x = next_x;
+		}
+		return text_.size();
 	}
 
 	Math::Geometry::Rectangle LowLevel::TextInput::screen_bounds(const Math::Geometry::Position &origin) const {
@@ -72,12 +98,19 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 			return;
 		}
 
-		const bool inside = Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(), screen_bounds(origin));
+		const auto click  = mouse_.cursor_position();
+		const bool inside = Drivers::Mouse::is_cursor_inside(click, screen_bounds(origin));
 		if (inside && !focused_) {
 			// Discard what was typed while nothing had focus, see handle_input().
 			while (keyboard_.typed_character()) {}
 		}
 		focused_ = inside;
+
+		// A click inside the box, whether or not it already had focus, places the cursor. The
+		// click is in screen coordinates and the text positions are relative to the panel.
+		if (inside) {
+			cursor_ = nearest_boundary(click.x - origin.x);
+		}
 	}
 
 	void LowLevel::TextInput::set_text(std::string text) {

@@ -21,15 +21,15 @@ namespace Opsiamethystos {
 					// A single-line text box: the user types and the text grows.
 					//
 					// This is a deliberately simple version. A text longer than the box is drawn past
-					// its right edge (there is no scrolling or clipping yet), the cursor cannot be
-					// placed with the mouse yet, and there is no selection or clipboard yet. Those
-					// are added in later versions.
+					// its right edge (there is no scrolling or clipping yet), and there is no
+					// selection or clipboard yet. Those are added in later versions.
 					//
 					// Cursor: the box keeps an editing position between two characters, as a byte
 					// offset into the text. It is always on a character boundary, never inside a
 					// multi-byte character, so it can never split one. Typing inserts at the cursor,
 					// Backspace deletes the character before it, Delete the one after it, and the
-					// Left, Right, Home and End keys move it. While the box has focus the cursor is
+					// Left, Right, Home and End keys move it. A click inside the box places it at the
+					// character boundary closest to the click. While the box has focus the cursor is
 					// drawn as a vertical line, placed by measuring the text before it.
 					//
 					// Focus: the box receives the keyboard only while it has focus. A click inside it
@@ -64,8 +64,21 @@ namespace Opsiamethystos {
 							[[nodiscard]]
 							Math::Geometry::Rectangle screen_bounds(const Math::Geometry::Position &origin) const;
 
-							// Gives or takes the focus when the left button went down in this frame.
+							// Gives or takes the focus when the left button went down in this frame, and
+							// places the cursor when that click was inside the box.
 							void update_focus(const Math::Geometry::Position &origin);
+
+							// The horizontal position of the cursor if it were at byte offset `offset`.
+							[[nodiscard]]
+							float position_of(std::size_t offset) const;
+
+							// The character boundary whose position is closest to `x`, in the same
+							// coordinates as cursor_x(). A click exactly halfway between two boundaries
+							// goes to the one after the character, as in most editors. It measures the
+							// text up to each boundary until it passes `x`, which is quadratic in the
+							// length of the text; that is fine for one line and happens once per click.
+							[[nodiscard]]
+							std::size_t nearest_boundary(float x) const;
 
 						public:
 

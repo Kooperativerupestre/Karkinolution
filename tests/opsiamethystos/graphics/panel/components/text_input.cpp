@@ -30,6 +30,8 @@ namespace {
 	// The box used by every test spans x from -50 to 50 and y from -15 to 15 around its center.
 	const Geometry::Position inside_the_box{0, 0};
 	const Geometry::Position outside_the_box{200, 200};
+	// Past the end of any short text, so a click here puts the cursor at the end of the text.
+	const Geometry::Position right_edge_of_the_box{49, 0};
 	const Geometry::Position no_origin{0, 0};
 
 	// Keyboard input scripted by a test. A TextInput built from source() keeps a pointer to this
@@ -125,9 +127,10 @@ namespace {
 					return ten_per_byte(text, size);
 				})};
 
-			// Gives the box focus the way a user does: a click inside it.
+			// Gives the box focus the way a user does: a click inside it. The click is at the right
+			// edge, so it leaves the cursor at the end of the text, where a test expects it.
 			void focus() {
-				click(input, mouse, inside_the_box);
+				click(input, mouse, right_edge_of_the_box);
 			}
 
 			void frame() {
@@ -646,4 +649,86 @@ TEST_F(GuiTextInput, TheCursorFollowsTheBoxWhenTheLayoutMovesIt) {
 		input.set_slot(Geometry::Rectangle{Geometry::Position{100, 0}, Geometry::Width{100}, Geometry::Height{30}}));
 
 	EXPECT_FLOAT_EQ(input.cursor_x(), before + 100.0F);
+}
+
+// The box spans x from -50 to 50, its text starts at -42 and a byte measures 10, so the boundaries
+// of "abc" are at x = -42, -32, -22 and -12. A click at the middle of a gap is a tie.
+TEST_F(GuiTextInput, AClickPutsTheCursorAtTheNearestBoundary) {
+	input.set_text("abc");
+
+	const std::vector<std::pair<float, std::size_t>>
+		clicks{{-48.0F, 0}, {-42.0F, 0}, {-38.0F, 0}, {-36.0F, 1}, {-27.0F, 2}, {-17.0F, 3}, {-13.0F, 3}, {40.0F, 3}};
+	for (const auto &[x, expected] : clicks) {
+		click(input, mouse, Geometry::Position{x, 0});
+		EXPECT_EQ(input.get_cursor(), expected) << "click at " << x;
+	}
+}
+
+// Exactly halfway between two boundaries goes to the one after the character.
+TEST_F(GuiTextInput, AClickHalfwayBetweenTwoBoundariesGoesToTheOneAfter) {
+	input.set_text("abc");
+
+	click(input, mouse, Geometry::Position{-37.0F, 0});
+
+	EXPECT_EQ(input.get_cursor(), 1U);
+}
+
+// With one byte measuring 10, "a", the euro sign and "b" have boundaries at x = -42, -32, -2 and 8.
+// Whatever the click, the cursor must never land inside the three bytes of the euro sign.
+TEST_F(GuiTextInput, AClickNeverPutsTheCursorInsideAMultiByteCharacter) {
+	input.set_text("a\xE2\x82\xAC"
+				   "b");
+
+	for (float x = -49.0F; x <= 49.0F; x += 1.0F) {
+		click(input, mouse, Geometry::Position{x, 0});
+		ASSERT_TRUE(Utf8::is_boundary(input.get_text(), input.get_cursor())) << "click at " << x;
+	}
+
+	click(input, mouse, Geometry::Position{-10.0F, 0});
+	EXPECT_EQ(input.get_cursor(), 4U);
+}
+
+TEST_F(GuiTextInput, TheClickThatGivesFocusAlsoPlacesTheCursor) {
+	input.set_text("abc");
+	ASSERT_FALSE(input.is_focused());
+
+	click(input, mouse, Geometry::Position{-36.0F, 0});
+
+	EXPECT_TRUE(input.is_focused());
+	EXPECT_EQ(input.get_cursor(), 1U);
+}
+
+TEST_F(GuiTextInput, AClickOutsideTheBoxDoesNotMoveTheCursor) {
+	input.set_text("abc");
+	focus();
+	ASSERT_EQ(input.get_cursor(), 3U);
+
+	click(input, mouse, outside_the_box);
+
+	EXPECT_EQ(input.get_cursor(), 3U);
+}
+
+TEST_F(GuiTextInput, ThePanelOriginIsSubtractedFromTheClickBeforeFindingTheBoundary) {
+	input.set_text("abc");
+	const Geometry::Position origin{100, 0};
+
+	click(input, mouse, Geometry::Position{100.0F - 36.0F, 0}, origin);
+
+	EXPECT_EQ(input.get_cursor(), 1U);
+}
+
+TEST_F(GuiTextInput, AFrameWithoutAClickDoesNotMoveTheCursor) {
+	input.set_text("abc");
+	focus();
+
+	mouse.cursor = Geometry::Position{-36.0F, 0};
+	frame();
+
+	EXPECT_EQ(input.get_cursor(), 3U);
+}
+
+TEST_F(GuiTextInput, ClickingInTheEmptyBoxKeepsTheCursorAtZero) {
+	click(input, mouse, Geometry::Position{20.0F, 0});
+
+	EXPECT_EQ(input.get_cursor(), 0U);
 }
