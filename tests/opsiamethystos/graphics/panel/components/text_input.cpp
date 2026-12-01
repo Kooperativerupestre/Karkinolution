@@ -43,8 +43,10 @@ namespace {
 	struct ScriptedKeyboard {
 			std::deque<char32_t>    typed;
 			std::set<Keyboard::Key> pressed;
-			bool                    shift   = false;
-			bool                    control = false;
+			// What the system clipboard holds; nothing means it holds no text.
+			std::optional<std::string> clipboard;
+			bool                       shift   = false;
+			bool                       control = false;
 
 			Keyboard::Source source() {
 				return Keyboard::Source{.typed_character = [this]() -> std::optional<char32_t> {
@@ -67,10 +69,13 @@ namespace {
 											[this] {
 												return control;
 											},
-										.clipboard_text = []() -> std::optional<std::string> {
-											return std::nullopt;
+										.clipboard_text = [this]() -> std::optional<std::string> {
+											return clipboard;
 										},
-										.set_clipboard_text = [](std::string_view) {}};
+										.set_clipboard_text =
+											[this](const std::string_view text) {
+												clipboard = std::string{text};
+											}};
 			}
 	};
 
@@ -410,25 +415,28 @@ TEST_F(GuiTextInput, ASourceMissingAFunctionItUsesIsRejectedAtConstruction) {
 			std::move(keyboard_source),
 			std::move(mouse_source)};
 	};
-	auto without_typing            = keyboard.source();
-	auto without_keys              = keyboard.source();
-	auto without_shift             = keyboard.source();
-	auto without_control           = keyboard.source();
-	auto without_cursor            = mouse.source();
-	auto without_clicks            = mouse.source();
-	auto without_held              = mouse.source();
-	without_typing.typed_character = nullptr;
-	without_keys.key_pressed       = nullptr;
-	without_shift.shift_down       = nullptr;
-	without_control.control_down   = nullptr;
-	without_cursor.cursor_position = nullptr;
-	without_clicks.was_pressed     = nullptr;
-	without_held.is_down           = nullptr;
+	auto without_typing             = keyboard.source();
+	auto without_keys               = keyboard.source();
+	auto without_shift              = keyboard.source();
+	auto without_control            = keyboard.source();
+	auto without_copy               = keyboard.source();
+	auto without_cursor             = mouse.source();
+	auto without_clicks             = mouse.source();
+	auto without_held               = mouse.source();
+	without_typing.typed_character  = nullptr;
+	without_keys.key_pressed        = nullptr;
+	without_shift.shift_down        = nullptr;
+	without_control.control_down    = nullptr;
+	without_copy.set_clipboard_text = nullptr;
+	without_cursor.cursor_position  = nullptr;
+	without_clicks.was_pressed      = nullptr;
+	without_held.is_down            = nullptr;
 
 	EXPECT_THROW(static_cast<void>(make(without_typing, mouse.source())), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(without_keys, mouse.source())), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(without_shift, mouse.source())), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(without_control, mouse.source())), std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(make(without_copy, mouse.source())), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_cursor)), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_clicks)), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_held)), std::invalid_argument);
@@ -603,8 +611,9 @@ TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorOrTheAnchorInsideA
 	std::vector<std::string>                            model;
 	std::size_t                                         position = 0;
 	std::size_t                                         anchor   = 0;
-	std::uint32_t                                       state    = 12345;
-	const auto                                          next     = [&state] {
+	std::optional<std::string>                          expected_clipboard;
+	std::uint32_t                                       state = 12345;
+	const auto                                          next  = [&state] {
         state = state * 1664525U + 1013904223U;
         return state >> 16U;
 	};
@@ -637,7 +646,7 @@ TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorOrTheAnchorInsideA
 		keyboard.control = false;
 		// Drawn on every step so that the sequence does not depend on the kind of step.
 		const bool        shift = next() % 2U == 0U;
-		const std::size_t kind  = next() % 12U;
+		const std::size_t kind  = next() % 14U;
 
 		switch (kind) {
 			case 0:
@@ -715,6 +724,22 @@ TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorOrTheAnchorInsideA
 					model.erase(model.begin() + static_cast<std::ptrdiff_t>(position));
 				}
 				break;
+			case 12:
+			case 13: {
+				keyboard.pressed = {kind == 12 ? Keyboard::Key::C : Keyboard::Key::X};
+				keyboard.control = true;
+				if (low() != high()) {
+					std::string copied;
+					for (std::size_t index = low(); index < high(); ++index) {
+						copied += model[index];
+					}
+					expected_clipboard = copied;
+					if (kind == 13) {
+						erase_selection();
+					}
+				}
+				break;
+			}
 			default:
 				keyboard.pressed = {Keyboard::Key::A};
 				keyboard.control = true;
@@ -732,6 +757,7 @@ TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorOrTheAnchorInsideA
 		ASSERT_EQ(input.get_cursor(), byte_offset(position)) << "step " << step;
 		ASSERT_EQ(input.get_anchor(), byte_offset(anchor)) << "step " << step;
 		ASSERT_EQ(input.has_selection(), position != anchor) << "step " << step;
+		ASSERT_EQ(keyboard.clipboard, expected_clipboard) << "step " << step;
 		ASSERT_TRUE(Utf8::is_valid(input.get_text())) << "step " << step;
 		ASSERT_TRUE(Utf8::is_boundary(input.get_text(), input.get_cursor())) << "step " << step;
 		ASSERT_TRUE(Utf8::is_boundary(input.get_text(), input.get_anchor())) << "step " << step;
@@ -1414,4 +1440,73 @@ TEST_F(GuiTextInput, AClickReleasedInTheSameFrameSelectsNothingEvenIfTheMouseMov
 
 	EXPECT_EQ(input.get_cursor(), 1U);
 	EXPECT_FALSE(input.has_selection());
+}
+
+// ---- Copy and cut ----
+
+TEST_F(GuiTextInput, ControlCCopiesTheSelectionAndLeavesTheTextAndTheSelectionAlone) {
+	select_ell();
+	press(Keyboard::Key::C, false, true);
+
+	EXPECT_EQ(keyboard.clipboard, "ell");
+	EXPECT_EQ(input.get_text(), "hello");
+	EXPECT_EQ(input.get_anchor(), 1U);
+	EXPECT_EQ(input.get_cursor(), 4U);
+}
+
+TEST_F(GuiTextInput, ControlCCopiesASelectionMadeBackward) {
+	focus();
+	input.set_text("hello");
+	for (int count = 0; count < 3; ++count) {
+		press(Keyboard::Key::LEFT, true);
+	}
+	press(Keyboard::Key::C, false, true);
+
+	EXPECT_EQ(keyboard.clipboard, "llo");
+}
+
+TEST_F(GuiTextInput, ControlCCopiesWholeMultiByteCharacters) {
+	focus();
+	input.set_text("a\xE2\x82\xAC"
+				   "b");
+	press(Keyboard::Key::HOME);
+	press(Keyboard::Key::RIGHT);
+	press(Keyboard::Key::RIGHT, true);
+
+	press(Keyboard::Key::C, false, true);
+
+	EXPECT_EQ(keyboard.clipboard, "\xE2\x82\xAC");
+}
+
+TEST_F(GuiTextInput, ControlXCopiesTheSelectionAndRemovesIt) {
+	select_ell();
+	press(Keyboard::Key::X, false, true);
+
+	EXPECT_EQ(keyboard.clipboard, "ell");
+	EXPECT_EQ(input.get_text(), "ho");
+	EXPECT_EQ(input.get_cursor(), 1U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, CopyAndCutWithNothingSelectedDoNothing) {
+	keyboard.clipboard = "keep";
+	focus();
+	input.set_text("hello");
+
+	press(Keyboard::Key::C, false, true);
+	press(Keyboard::Key::X, false, true);
+
+	EXPECT_EQ(keyboard.clipboard, "keep");
+	EXPECT_EQ(input.get_text(), "hello");
+}
+
+TEST_F(GuiTextInput, TheCAndXKeysWithoutControlDoNothing) {
+	select_ell();
+
+	press(Keyboard::Key::C);
+	press(Keyboard::Key::X);
+
+	EXPECT_FALSE(keyboard.clipboard.has_value());
+	EXPECT_EQ(input.get_text(), "hello");
+	EXPECT_TRUE(input.has_selection());
 }

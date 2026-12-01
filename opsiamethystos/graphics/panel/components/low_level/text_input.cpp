@@ -52,6 +52,9 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (!keyboard_.control_down) {
 			throw std::invalid_argument("TextInput needs Keyboard::Source::control_down");
 		}
+		if (!keyboard_.set_clipboard_text) {
+			throw std::invalid_argument("TextInput needs Keyboard::Source::set_clipboard_text");
+		}
 		if (!mouse_.cursor_position) {
 			throw std::invalid_argument("TextInput needs Mouse::Source::cursor_position");
 		}
@@ -252,6 +255,19 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (keyboard_.control_down() && keyboard_.key_pressed(Key::A)) {
 			anchor_ = 0;
 			cursor_ = text_.size();
+		}
+
+		// Copy and cut act on the selection. With nothing selected there is nothing to copy, so
+		// the clipboard keeps what it had and cut removes nothing.
+		if (keyboard_.control_down() && has_selection()) {
+			const bool cut = keyboard_.key_pressed(Key::X);
+			if (cut || keyboard_.key_pressed(Key::C)) {
+				keyboard_.set_clipboard_text(
+					std::string_view{text_}.substr(selection_start(), selection_end() - selection_start()));
+				if (cut) {
+					delete_selection();
+				}
+			}
 		}
 
 		// A deletion removes the selection when there is one, and otherwise the whole character on

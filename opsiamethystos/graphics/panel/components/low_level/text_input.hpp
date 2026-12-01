@@ -24,7 +24,7 @@ namespace Opsiamethystos {
 					//
 					// This is a deliberately simple version. A text longer than the box is drawn past
 					// its right edge (there is no scrolling or clipping yet), and there is no
-					// clipboard yet. That is added in a later version.
+					// paste yet. That is added in a later version.
 					//
 					// Cursor: the box keeps an editing position between two characters, as a byte
 					// offset into the text. It is always on a character boundary, never inside a
@@ -60,6 +60,11 @@ namespace Opsiamethystos {
 					// That is enough for any number of boxes, but it cannot give the focus to a box
 					// without a click (for example with the Tab key) and it knows nothing about boxes
 					// that overlap. The focused box is drawn with a border.
+					//
+					// Clipboard: Control+C copies the selection to the system clipboard and Control+X
+					// copies it and removes it. The text goes out exactly as it is in the box. With
+					// nothing selected both do nothing: there is nothing to copy, so the clipboard
+					// keeps what it had.
 					//
 					// Dragging: a press inside the box places the cursor, as a click does, and starts a
 					// drag. While the button stays held the cursor follows the mouse and the anchor
@@ -264,7 +269,8 @@ namespace Opsiamethystos {
 							// With focus, a frame is applied in this order: everything typed since the
 							// last call is inserted at the cursor, in order; then the cursor moves (Left,
 							// Right, Home, End, extending the selection while Shift is held); then
-							// Control+A selects everything; then Backspace and Delete remove characters.
+							// Control+A selects everything; then Control+C and Control+X copy and cut the
+							// selection; then Backspace and Delete remove characters.
 							// So a frame that types and presses Backspace removes the character that was
 							// just typed. Several characters can arrive in one frame, so all of them are
 							// read.
