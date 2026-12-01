@@ -1121,3 +1121,23 @@ TEST_F(GuiTextInput, SetTextClearsTheSelection) {
 	EXPECT_EQ(input.get_anchor(), 3U);
 	EXPECT_EQ(input.get_cursor(), 3U);
 }
+
+TEST_F(GuiTextInput, AClickOutsideTheBoxClearsTheSelectionAndKeepsTheCursor) {
+	select_ell();
+	click(input, mouse, outside_the_box);
+
+	EXPECT_FALSE(input.is_focused());
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_EQ(input.get_cursor(), 4U);
+	EXPECT_EQ(input.get_anchor(), 4U);
+}
+
+TEST_F(GuiTextInput, TheSelectionStaysWhileTheBoxKeepsFocusAndNothingHappens) {
+	select_ell();
+	frame();
+	frame();
+
+	EXPECT_TRUE(input.is_focused());
+	EXPECT_EQ(input.get_anchor(), 1U);
+	EXPECT_EQ(input.get_cursor(), 4U);
+}

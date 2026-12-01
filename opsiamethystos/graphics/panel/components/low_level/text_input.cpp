@@ -125,6 +125,13 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		}
 		focused_ = inside;
 
+		// Only a box with focus has a selection. A box that lost the focus would otherwise keep
+		// a selection that nobody can see or edit, a hidden state that comes back the next time the
+		// box is used. The cursor stays where it was.
+		if (!inside) {
+			anchor_ = cursor_;
+		}
+
 		// A click inside the box, whether or not it already had focus, places the cursor. The
 		// click is in screen coordinates and the text positions are relative to the panel.
 		if (inside) {

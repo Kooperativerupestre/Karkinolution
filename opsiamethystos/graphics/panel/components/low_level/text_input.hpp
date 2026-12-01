@@ -45,7 +45,9 @@ namespace Opsiamethystos {
 					// selects everything. Typing, Backspace and Delete replace or remove the whole
 					// selection. An arrow without Shift cancels the selection and goes to its edge
 					// (Left to the start, Right to the end) instead of stepping from the cursor,
-					// as in most editors. Home and End cancel it and go to the edge of the line.
+					// as in most editors. Home and End cancel it and go to the edge of the line. Only a
+					// box with focus has a selection: losing the focus clears it, and the cursor
+					// stays where it was.
 					//
 					// Focus: the box receives the keyboard only while it has focus. A click inside it
 					// gives it focus and a click anywhere else takes the focus away. Each box decides
