@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <shared/filesystem/methods.hpp>
 #include <shared/kloggin/sink/sink_interface.hpp>
 #include <stdexcept>
 #include <string>
@@ -45,14 +46,14 @@ namespace KShared {
 
 
 						if (max_backup_files == 0) {
-							std::filesystem::remove(path_);
+							FileSystem::remove(path_.string());
 							current_file_size = 0;
 							return;
 						}
 
 						const auto oldest = path_.string() + "." + std::to_string(max_backup_files);
 
-						std::filesystem::remove(oldest);
+						FileSystem::remove(oldest);
 
 						for (std::size_t i = max_backup_files; i > 1; i--) {
 							const auto source = path_.string() + "." + std::to_string(i - 1);
@@ -60,11 +61,11 @@ namespace KShared {
 
 							const auto destination = path_.string() + "." + std::to_string(i);
 
-							if (std::filesystem::exists(source)) {
+							if (FileSystem::exists(source)) {
 								std::filesystem::rename(source, destination);
 							}
 						}
-						if (std::filesystem::exists(path_)) {
+						if (FileSystem::exists(path_.string())) {
 							std::filesystem::rename(path_, path_.string() + ".1");
 						}
 
@@ -90,7 +91,7 @@ namespace KShared {
 						: file(path, std::ios::out | std::ios::app)
 						, path_(path) {
 
-						if (std::filesystem::exists(path)) {
+						if (FileSystem::exists(path.string())) {
 							current_file_size = std::filesystem::file_size(path);
 						}
 
