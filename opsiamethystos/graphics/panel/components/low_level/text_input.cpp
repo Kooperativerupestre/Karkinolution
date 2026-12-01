@@ -79,6 +79,14 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		move_cursor(start, false);
 	}
 
+	void LowLevel::TextInput::insert_text(const std::string_view text) {
+		if (has_selection()) {
+			delete_selection();
+		}
+		text_.insert(cursor_, text);
+		move_cursor(cursor_ + text.size(), false);
+	}
+
 	float LowLevel::TextInput::position_of(const std::size_t offset) const {
 		// The text before the offset is measured as it will be drawn, so the position lands on the
 		// edge of the last character before it. An empty prefix measures as zero width.
@@ -206,15 +214,10 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		}
 
 		while (const auto typed = keyboard_.typed_character()) {
+			// The selection is replaced, not kept, and only when something is really inserted, so a
+			// character the box ignores never erases it.
 			if (is_insertable(*typed)) {
-				// The selection is replaced, not kept: it goes only when something is really
-				// inserted, so a character the box ignores never erases it.
-				if (has_selection()) {
-					delete_selection();
-				}
-				const std::string encoded = Utf8::encode(*typed);
-				text_.insert(cursor_, encoded);
-				move_cursor(cursor_ + encoded.size(), false);
+				insert_text(Utf8::encode(*typed));
 			}
 		}
 

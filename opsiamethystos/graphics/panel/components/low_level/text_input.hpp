@@ -117,6 +117,11 @@ namespace Opsiamethystos {
 							// Removes the selected text and puts the cursor and the anchor where it was.
 							void delete_selection();
 
+							// Replaces the selection, if there is one, with `text`, and puts the cursor
+							// after it. `text` must be valid UTF-8 and made only of characters the box
+							// accepts: the callers filter it, because typing and pasting filter differently.
+							void insert_text(std::string_view text);
+
 							// The horizontal position of the cursor if it were at byte offset `offset`.
 							[[nodiscard]]
 							float position_of(std::size_t offset) const;
