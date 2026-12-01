@@ -7,8 +7,10 @@
 #include <utility>
 
 namespace Karkinolution {
-	inline KShared::KLoggin::Sink::ConsoleSink<KShared::KLoggin::Sink::ConsoleSinkOutput::STDOUT> _console_;
-	inline KShared::KLoggin::Logger logger{std::move(_console_)};
+	inline KShared::KLoggin::Logger<
+		KShared::KLoggin::Sink::ConsoleSink<KShared::KLoggin::Sink::ConsoleSinkOutput::STDOUT>>
+		logger{};
+
 	using LogLevel = KShared::KLoggin::Level;
 
 } // namespace Karkinolution

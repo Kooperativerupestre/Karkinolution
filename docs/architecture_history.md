@@ -386,3 +386,13 @@ I intend to separate Karkinolution's visual engine into an independent folder. T
 # Opsiaméthystos Visual Engine Extraction
 
 Continuing the decoupling of the visual engine from Karkinolution's simulation core, the GUI, geometry, raylib utilities, and driver components have been extracted into the `opsiamethystos` library. Opsiaméthystos depends only on `karkinolution_shared` and `raylib`.
+
+## Concurrency & libc++
+
+Ensuring Karkinolution's compatibility with libc++ has introduced several challenges, particularly in networking and logging.
+
+The first indication of this came when TSan running with libc++ reported data races while logging *\_Response sent\_* in the connection component. These were legitimate reports, as multiple threads were accessing `std::cout` concurrently. The solution at the time was to remove forced logging.
+
+However, the issue has resurfaced with the introduction of my asynchronous logger. The likely solution is to explicitly shut down the logger before the tests finish.
+
+For this reason, each library has its own `logger.hpp` and `shutdown.hpp`, while the corresponding test directories contain a `test_main.cpp`. This also helps preserve dependency isolation between test executables.

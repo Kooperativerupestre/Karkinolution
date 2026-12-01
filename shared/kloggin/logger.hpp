@@ -35,8 +35,8 @@ namespace KShared {
 			public:
 
 
-				Logger(T &&sink)
-					: sink_(std::move(sink))
+				Logger()
+					: sink_()
 					, worker(sink_, log_queue) {}
 
 				template <Level L> constexpr bool is_showing() const {
@@ -55,8 +55,14 @@ namespace KShared {
 					}
 				}
 
-				~Logger() {
+				void shutdown() {
 					log_queue.close();
+
+					worker.shutdown();
+				}
+
+				~Logger() {
+					shutdown();
 				}
 		};
 	} // namespace KLoggin

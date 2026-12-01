@@ -20,7 +20,7 @@ if (OPSIAMETHYSTOS_TEST_SOURCES)
 
     target_link_libraries(opsiamethystos_tests PRIVATE
         opsiamethystos
-        GTest::gtest_main
+        GTest::gtest
     )
 
     gtest_discover_tests(opsiamethystos_tests
@@ -47,7 +47,7 @@ if (KARKINOLUTION_CORE_TEST_SOURCES)
 
     target_link_libraries(karkinolution_core_tests PRIVATE
         karkinolution_core
-        GTest::gtest_main
+        GTest::gtest
     )
 
     gtest_discover_tests(karkinolution_core_tests
@@ -74,7 +74,7 @@ if (KSHARED_TEST_SOURCES)
 
     target_link_libraries(kshared_tests PRIVATE
         kshared
-        GTest::gtest_main
+        GTest::gtest
     )
 
     gtest_discover_tests(kshared_tests
@@ -102,7 +102,7 @@ if (KARKINOLUTION_BUILD_APP)
 
         target_link_libraries(karkinolution_app_tests PRIVATE
             karkinolution_app_lib
-            GTest::gtest_main
+            GTest::gtest
         )
 
         gtest_discover_tests(karkinolution_app_tests

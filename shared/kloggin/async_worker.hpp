@@ -85,6 +85,12 @@ namespace KShared {
 						on_error("Error while awaiting response");
 					}
 				}
+
+				void shutdown() {
+					if (thread.joinable()) {
+						thread.join();
+					}
+				}
 		};
 	} // namespace KLoggin
 } // namespace KShared

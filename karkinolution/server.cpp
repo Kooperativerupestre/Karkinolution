@@ -1,5 +1,6 @@
 #include "karkinolution/networking/server_side/server/server.hpp"
 
+#include "karkinolution/logger.hpp"
 #include "karkinolution/world/world.hpp"
 #include "karkinolution/world/world_storage.hpp"
 
@@ -27,5 +28,6 @@ int main() {
 
 	io_context.run();
 
+	Karkinolution::logger.shutdown();
 	return 0;
 }

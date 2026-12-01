@@ -1,7 +1,6 @@
 #pragma once
 #include <condition_variable>
 #include <cstdint>
-#include <iostream>
 #include <mutex>
 #include <optional>
 #include <queue>
@@ -137,7 +136,6 @@ namespace KShared {
 
 					queue.push(message);
 					size_bytes += message.size();
-					std::cout << "The size of the message being added is " << message.size() << "\n";
 					awaiter.notify_one();
 					return LogQueuePushOutput::Ok;
 				};

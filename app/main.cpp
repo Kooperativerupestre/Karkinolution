@@ -52,6 +52,6 @@ int main() {
 		KApp::Window::end_inside_loop();
 	}
 	KApp::Window::end_after_loop();
-
+	app_logger.shutdown();
 	return 0;
 }
