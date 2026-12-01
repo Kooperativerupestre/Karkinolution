@@ -5,6 +5,7 @@
 #include <exception>
 #include <iostream>
 #include <shared/kloggin/sink/sink_interface.hpp>
+#include <string>
 #include <thread>
 
 namespace KShared {
@@ -22,7 +23,7 @@ namespace KShared {
 
 				std::jthread thread;
 
-				void on_error(const std::string &error, const std::string &original_log) {
+				void on_write_error(const std::string &error, const std::string &original_log) {
 					std::size_t retries       = 0;
 					std::string current_error = error;
 
@@ -52,8 +53,16 @@ namespace KShared {
 					try {
 						sink.write(message);
 					} catch (const std::exception &exception) {
-						on_error(exception.what(), message);
+						on_write_error(exception.what(), message);
 					}
+				}
+
+				void on_error(const std::string &message, const std::string &extra) {
+					secure_write(std::format("[FATAL - {}] - {}", extra, message));
+				}
+
+				void on_error(const std::string &extra) {
+					secure_write(std::format("[FATAL - {}] - Unknown error", extra));
 				}
 
 			public:
@@ -65,10 +74,15 @@ namespace KShared {
 						run();
 					}) {}
 
-				void run() {
-
-					while (const auto response = log_queue.await_and_pop()) {
-						secure_write(*response);
+				void run() noexcept {
+					try {
+						while (const auto response = log_queue.await_and_pop()) {
+							secure_write(*response);
+						}
+					} catch (const std::exception &exception) {
+						on_error(exception.what(), "Error while awaiting response");
+					} catch (...) {
+						on_error("Error while awaiting response");
 					}
 				}
 		};
