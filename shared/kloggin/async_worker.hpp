@@ -39,6 +39,8 @@ namespace KShared {
 							return;
 						} catch (const std::exception &exception) {
 							current_error = exception.what();
+						} catch (...) {
+							current_error = "Unknown exception";
 						}
 					}
 
