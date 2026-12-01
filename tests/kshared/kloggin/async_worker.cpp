@@ -1,3 +1,4 @@
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
@@ -25,22 +26,26 @@ TEST(KLogginAsyncWorker, WritesToFileAfterConsoleWriteThrows) {
 	constexpr std::size_t MAX_QUEUE_LENGTH = 10;
 	constexpr std::size_t MAX_QUEUE_SIZE   = 100;
 
-	const auto path = std::filesystem::temp_directory_path() / "kloggin_async_worker_isolation.log";
-	std::filesystem::remove(path);
+	const auto path = std::filesystem::temp_directory_path()
+		/ ("kloggin_async_worker_isolation_"
+		   + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".log");
 
-	Dispatcher dispatcher;
-	ASSERT_TRUE(dispatcher.emplace(FailingConsoleSink{}));
-	ASSERT_TRUE(dispatcher.emplace(File(path)));
+	{
+		Dispatcher dispatcher;
+		ASSERT_TRUE(dispatcher.emplace(FailingConsoleSink{}));
+		ASSERT_TRUE(dispatcher.emplace(File(path)));
 
-	KShared::KLoggin::LogQueue<MAX_QUEUE_LENGTH, MAX_QUEUE_SIZE> log_queue;
-	ASSERT_EQ(log_queue.push("original message"), KShared::KLoggin::LogQueuePushOutput::Ok);
-	log_queue.close();
+		KShared::KLoggin::LogQueue<MAX_QUEUE_LENGTH, MAX_QUEUE_SIZE> log_queue;
+		ASSERT_EQ(log_queue.push("original message"), KShared::KLoggin::LogQueuePushOutput::Ok);
+		log_queue.close();
 
-	KShared::KLoggin::AsyncWorker<Dispatcher, MAX_QUEUE_LENGTH, MAX_QUEUE_SIZE> worker(dispatcher, log_queue);
-	worker.shutdown();
+		KShared::KLoggin::AsyncWorker<Dispatcher, MAX_QUEUE_LENGTH, MAX_QUEUE_SIZE> worker(dispatcher, log_queue);
+		worker.shutdown();
+	}
 
 	std::ifstream     input(path);
 	const std::string contents{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
+	input.close();
 	EXPECT_EQ(contents, "original message\n");
 
 	std::filesystem::remove(path);
