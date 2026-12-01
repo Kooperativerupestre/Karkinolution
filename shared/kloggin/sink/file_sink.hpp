@@ -9,11 +9,13 @@
 namespace KShared {
 	namespace KLoggin {
 		namespace Sink {
-			class FileSink {
+			template <std::size_t MaxEntries> class FileSink {
 				private:
 
 					std::ofstream         file;
 					std::filesystem::path path_;
+
+					std::size_t entries = 0;
 
 				public:
 
@@ -27,6 +29,10 @@ namespace KShared {
 					}
 
 					void write(const std::string &message) {
+						if (entries > MaxEntries) {
+							return;
+						}
+						entries++;
 						file << message << "\n";
 						file.flush();
 						if (!file.good()) {
