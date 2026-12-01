@@ -24,8 +24,7 @@ namespace Opsiamethystos {
 					//
 					// This is a deliberately simple version. A text longer than the box is drawn past
 					// its right edge (there is no scrolling or clipping yet), and there is no
-					// clipboard yet, and the mouse cannot make a selection yet. Those are added in later
-					// versions.
+					// clipboard yet. That is added in a later version.
 					//
 					// Cursor: the box keeps an editing position between two characters, as a byte
 					// offset into the text. It is always on a character boundary, never inside a
@@ -62,6 +61,17 @@ namespace Opsiamethystos {
 					// without a click (for example with the Tab key) and it knows nothing about boxes
 					// that overlap. The focused box is drawn with a border.
 					//
+					// Dragging: a press inside the box places the cursor, as a click does, and starts a
+					// drag. While the button stays held the cursor follows the mouse and the anchor
+					// stays where the press put it, so the text between the press and the mouse is
+					// selected. The mouse may leave the box during a drag: its x is clamped to the
+					// ends of the text, so dragging past an edge selects up to that end, as in most
+					// editors, and the box keeps the focus. Releasing the button ends the drag and
+					// keeps the selection. A drag only starts with a press inside the box: holding the
+					// button down outside and moving into the box does nothing. The box asks whether
+					// the button is still held (Mouse::Source::is_down) instead of waiting for a
+					// release event, so a release that is missed can never leave it dragging.
+					//
 					// The keyboard and the mouse are passed in as sources instead of being read from
 					// Raylib directly, so that tests can type and click for the component. See the
 					// keyboard driver for why.
@@ -84,6 +94,8 @@ namespace Opsiamethystos {
 							GreaterThanZeroValue<int>                                                font_size_;
 							std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure_;
 							bool                                                                     focused_ = false;
+							// Whether a drag that started with a press inside the box is going on.
+							bool dragging_ = false;
 
 							// The box in screen coordinates: the bounds are relative to the panel and
 							// the mouse is not, so the panel origin is added before comparing them.
@@ -93,6 +105,10 @@ namespace Opsiamethystos {
 							// Gives or takes the focus when the left button went down in this frame, and
 							// places the cursor when that click was inside the box.
 							void update_focus(const Math::Geometry::Position &origin);
+
+							// While a drag is going on, moves the cursor to the mouse and leaves the anchor,
+							// which extends the selection. Ends the drag when the button is no longer held.
+							void follow_drag(const Math::Geometry::Position &origin);
 
 							// Moves the cursor to `target`. The anchor goes with it unless the selection is
 							// being extended, in which case it stays and the text between the two is selected.
@@ -230,6 +246,9 @@ namespace Opsiamethystos {
 
 							// Updates the focus from the mouse and, when the box has focus, the text from
 							// the keyboard. `origin` is the position of the panel the box is in.
+							//
+							// The click is handled first, then a drag in progress (see "Dragging" above),
+							// then the keyboard.
 							//
 							// Without focus the keyboard is not read at all: reading the typed characters
 							// takes them out of a queue, so an unfocused box would steal them from the

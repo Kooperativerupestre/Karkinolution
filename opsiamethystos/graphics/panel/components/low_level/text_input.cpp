@@ -58,6 +58,9 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (!mouse_.was_pressed) {
 			throw std::invalid_argument("TextInput needs Mouse::Source::was_pressed");
 		}
+		if (!mouse_.is_down) {
+			throw std::invalid_argument("TextInput needs Mouse::Source::is_down");
+		}
 		if (!measure_) {
 			throw std::invalid_argument("TextInput needs a text measure function");
 		}
@@ -157,14 +160,32 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		// a selection that nobody can see or edit, a hidden state that comes back the next time the
 		// box is used. The cursor stays where it was.
 		if (!inside) {
-			anchor_ = cursor_;
+			anchor_   = cursor_;
+			dragging_ = false;
 		}
 
 		// A click inside the box, whether or not it already had focus, places the cursor. The
 		// click is in screen coordinates and the text positions are relative to the panel.
+		// A press inside also starts a drag, and a press outside ends one that was going on.
 		if (inside) {
 			move_cursor(nearest_boundary(click.x - origin.x), false);
+			dragging_ = true;
 		}
+	}
+
+	void LowLevel::TextInput::follow_drag(const Math::Geometry::Position &origin) {
+		if (!dragging_) {
+			return;
+		}
+		if (!mouse_.is_down(Drivers::Mouse::Buttons::LEFT)) {
+			dragging_ = false;
+			return;
+		}
+
+		// Only the cursor moves: the anchor stays where the press put it, so the text between the
+		// two is selected. The mouse can be outside the box, and nearest_boundary accepts any x, so
+		// dragging past an edge selects up to that end of the text.
+		move_cursor(nearest_boundary(mouse_.cursor_position().x - origin.x), true);
 	}
 
 	void LowLevel::TextInput::set_text(std::string text) {
@@ -177,6 +198,7 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 
 	void LowLevel::TextInput::handle_input(const Math::Geometry::Position &origin) {
 		update_focus(origin);
+		follow_drag(origin);
 
 		// An unfocused box must not read the keyboard: reading takes characters out of a queue.
 		if (!focused_) {

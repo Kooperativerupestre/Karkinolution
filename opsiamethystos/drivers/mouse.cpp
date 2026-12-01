@@ -64,7 +64,9 @@ namespace Opsiamethystos {
 		}
 
 		Mouse::Source Mouse::raylib_source() {
-			return Source{.cursor_position = get_cursor_position, .was_pressed = was_pressed};
+			// is_pressed asks Raylib whether the button is held (IsMouseButtonDown), which is what
+			// Source::is_down means, despite the name.
+			return Source{.cursor_position = get_cursor_position, .was_pressed = was_pressed, .is_down = is_pressed};
 		}
 
 		Mouse::ButtonEvents Mouse::get_button_event(KMouseButton button) {

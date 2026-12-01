@@ -78,6 +78,7 @@ namespace {
 	struct ScriptedMouse {
 			Geometry::Position cursor{0, 0};
 			bool               left_went_down = false;
+			bool               left_down      = false;
 
 			Mouse::Source source() {
 				return Mouse::Source{.cursor_position =
@@ -87,6 +88,10 @@ namespace {
 									 .was_pressed =
 										 [this](const Mouse::Buttons button) {
 											 return left_went_down && button == Mouse::Buttons::LEFT;
+										 },
+									 .is_down =
+										 [this](const Mouse::Buttons button) {
+											 return left_down && button == Mouse::Buttons::LEFT;
 										 }};
 			}
 	};
@@ -153,6 +158,27 @@ namespace {
 				keyboard.pressed.clear();
 				keyboard.shift   = false;
 				keyboard.control = false;
+			}
+
+			// The left button goes down at `position` and stays down, as a real press does.
+			void press_mouse(const Geometry::Position &position, const Geometry::Position &origin = no_origin) {
+				mouse.cursor         = position;
+				mouse.left_went_down = true;
+				mouse.left_down      = true;
+				input.handle_input(origin);
+				mouse.left_went_down = false;
+			}
+
+			// A frame in which the mouse moves to `position`, with the button as it was left.
+			void move_mouse_to(const Geometry::Position &position, const Geometry::Position &origin = no_origin) {
+				mouse.cursor = position;
+				input.handle_input(origin);
+			}
+
+			// A frame in which the left button is released.
+			void release_mouse(const Geometry::Position &origin = no_origin) {
+				mouse.left_down = false;
+				input.handle_input(origin);
 			}
 
 			// Gives focus, types "hello" as the text and selects "ell" from left to right: the
@@ -390,12 +416,14 @@ TEST_F(GuiTextInput, ASourceMissingAFunctionItUsesIsRejectedAtConstruction) {
 	auto without_control           = keyboard.source();
 	auto without_cursor            = mouse.source();
 	auto without_clicks            = mouse.source();
+	auto without_held              = mouse.source();
 	without_typing.typed_character = nullptr;
 	without_keys.key_pressed       = nullptr;
 	without_shift.shift_down       = nullptr;
 	without_control.control_down   = nullptr;
 	without_cursor.cursor_position = nullptr;
 	without_clicks.was_pressed     = nullptr;
+	without_held.is_down           = nullptr;
 
 	EXPECT_THROW(static_cast<void>(make(without_typing, mouse.source())), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(without_keys, mouse.source())), std::invalid_argument);
@@ -403,6 +431,7 @@ TEST_F(GuiTextInput, ASourceMissingAFunctionItUsesIsRejectedAtConstruction) {
 	EXPECT_THROW(static_cast<void>(make(without_control, mouse.source())), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_cursor)), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_clicks)), std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_held)), std::invalid_argument);
 	EXPECT_NO_THROW(static_cast<void>(make(keyboard.source(), mouse.source())));
 }
 
@@ -1249,4 +1278,140 @@ TEST_F(GuiTextInput, ASelectionColorPassedToTheConstructorIsUsedExactlyAsGiven) 
 		given};
 
 	EXPECT_EQ(box.get_selection_color(), given);
+}
+
+// ---- Selecting with the mouse ----
+// With "hello" in the box, the boundary at byte offset i is at x = -42 + 10 * i, so -42, -32, -22,
+// -12, -2 and 8. The press and the drag land exactly on them to keep the numbers exact.
+
+TEST_F(GuiTextInput, DraggingSelectsFromThePressToTheMouse) {
+	input.set_text("hello");
+	press_mouse({-32, 0});
+	EXPECT_FALSE(input.has_selection());
+
+	move_mouse_to({-2, 0});
+
+	EXPECT_EQ(input.get_anchor(), 1U);
+	EXPECT_EQ(input.get_cursor(), 4U);
+	EXPECT_EQ(input.selection_start(), 1U);
+	EXPECT_EQ(input.selection_end(), 4U);
+}
+
+TEST_F(GuiTextInput, DraggingBackwardKeepsThePressAsTheAnchor) {
+	input.set_text("hello");
+	press_mouse({-2, 0});
+	move_mouse_to({-32, 0});
+
+	EXPECT_EQ(input.get_anchor(), 4U);
+	EXPECT_EQ(input.get_cursor(), 1U);
+	EXPECT_EQ(input.selection_start(), 1U);
+	EXPECT_EQ(input.selection_end(), 4U);
+}
+
+TEST_F(GuiTextInput, ADragCanCrossThePressPoint) {
+	input.set_text("hello");
+	press_mouse({-22, 0});
+
+	move_mouse_to({8, 0});
+	EXPECT_EQ(input.get_cursor(), 5U);
+	move_mouse_to({-42, 0});
+	EXPECT_EQ(input.get_cursor(), 0U);
+	EXPECT_EQ(input.get_anchor(), 2U);
+}
+
+TEST_F(GuiTextInput, DraggingPastTheEdgesOfTheBoxSelectsToTheEndsAndKeepsTheFocus) {
+	input.set_text("hello");
+	press_mouse({-22, 0});
+
+	move_mouse_to({500, 300});
+	EXPECT_EQ(input.get_cursor(), 5U);
+	EXPECT_TRUE(input.is_focused());
+
+	move_mouse_to({-500, -300});
+	EXPECT_EQ(input.get_cursor(), 0U);
+	EXPECT_EQ(input.get_anchor(), 2U);
+	EXPECT_TRUE(input.is_focused());
+}
+
+TEST_F(GuiTextInput, ADragFollowsThePanelOrigin) {
+	const Geometry::Position origin{100, 0};
+	input.set_text("hello");
+	press_mouse({68, 0}, origin);
+	move_mouse_to({98, 0}, origin);
+
+	EXPECT_EQ(input.get_anchor(), 1U);
+	EXPECT_EQ(input.get_cursor(), 4U);
+}
+
+TEST_F(GuiTextInput, ADragNeverStopsInsideAMultiByteCharacter) {
+	// "a", "€" (3 bytes), "b": the boundaries are the offsets 0, 1, 4 and 5.
+	input.set_text("a\xE2\x82\xAC"
+				   "b");
+	press_mouse({-42, 0});
+
+	// x = -12 is where the offset 3, inside the "€", would be: the closest boundary is 4.
+	move_mouse_to({-12, 0});
+
+	EXPECT_EQ(input.get_cursor(), 4U);
+	EXPECT_TRUE(Utf8::is_boundary(input.get_text(), input.get_cursor()));
+}
+
+TEST_F(GuiTextInput, ReleasingTheButtonEndsTheDragAndKeepsTheSelection) {
+	input.set_text("hello");
+	press_mouse({-32, 0});
+	move_mouse_to({-2, 0});
+	release_mouse();
+
+	move_mouse_to({8, 0});
+
+	EXPECT_EQ(input.get_anchor(), 1U);
+	EXPECT_EQ(input.get_cursor(), 4U);
+	EXPECT_TRUE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, HoldingTheButtonAgainWithoutAPressInsideDoesNotResumeTheDrag) {
+	input.set_text("hello");
+	press_mouse({-32, 0});
+	release_mouse();
+
+	// The button is held again, but the press that did it was not inside this box.
+	mouse.left_down = true;
+	move_mouse_to({8, 0});
+
+	EXPECT_EQ(input.get_cursor(), 1U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, ADragThatStartedOutsideTheBoxDoesNothing) {
+	input.set_text("hello");
+	press_mouse(outside_the_box);
+
+	move_mouse_to({-2, 0});
+
+	EXPECT_FALSE(input.is_focused());
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_EQ(input.get_cursor(), 5U);
+}
+
+TEST_F(GuiTextInput, APressOutsideTheBoxEndsTheDrag) {
+	input.set_text("hello");
+	press_mouse({-32, 0});
+	press_mouse(outside_the_box);
+
+	move_mouse_to({-2, 0});
+
+	EXPECT_FALSE(input.is_focused());
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_EQ(input.get_cursor(), 1U);
+}
+
+TEST_F(GuiTextInput, AClickReleasedInTheSameFrameSelectsNothingEvenIfTheMouseMovesAfterwards) {
+	input.set_text("hello");
+	// The helper goes down and does not hold the button, so this frame already has it released.
+	click(input, mouse, Geometry::Position{-32, 0});
+
+	move_mouse_to({-2, 0});
+
+	EXPECT_EQ(input.get_cursor(), 1U);
+	EXPECT_FALSE(input.has_selection());
 }

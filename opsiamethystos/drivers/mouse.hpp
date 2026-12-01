@@ -50,6 +50,11 @@ namespace Opsiamethystos {
 					// the button is held. Like every Raylib call it has the same answer for every
 					// caller in the same frame.
 					std::function<bool(Buttons)> was_pressed;
+
+					// Whether `button` is held down right now: true in the frame it went down and in
+					// every frame while it stays down, unlike was_pressed. It is what tells a drag
+					// from a click.
+					std::function<bool(Buttons)> is_down;
 			};
 
 			// The real mouse, read through Raylib. Needs the window to be open.
