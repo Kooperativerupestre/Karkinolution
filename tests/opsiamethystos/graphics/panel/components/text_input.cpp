@@ -45,8 +45,10 @@ namespace {
 			std::set<Keyboard::Key> pressed;
 			// What the system clipboard holds; nothing means it holds no text.
 			std::optional<std::string> clipboard;
-			bool                       shift   = false;
-			bool                       control = false;
+			// How many times the box asked for the clipboard text.
+			int  clipboard_reads = 0;
+			bool shift           = false;
+			bool control         = false;
 
 			Keyboard::Source source() {
 				return Keyboard::Source{.typed_character = [this]() -> std::optional<char32_t> {
@@ -70,6 +72,7 @@ namespace {
 												return control;
 											},
 										.clipboard_text = [this]() -> std::optional<std::string> {
+											++clipboard_reads;
 											return clipboard;
 										},
 										.set_clipboard_text =
@@ -420,6 +423,7 @@ TEST_F(GuiTextInput, ASourceMissingAFunctionItUsesIsRejectedAtConstruction) {
 	auto without_shift              = keyboard.source();
 	auto without_control            = keyboard.source();
 	auto without_copy               = keyboard.source();
+	auto without_paste              = keyboard.source();
 	auto without_cursor             = mouse.source();
 	auto without_clicks             = mouse.source();
 	auto without_held               = mouse.source();
@@ -428,6 +432,7 @@ TEST_F(GuiTextInput, ASourceMissingAFunctionItUsesIsRejectedAtConstruction) {
 	without_shift.shift_down        = nullptr;
 	without_control.control_down    = nullptr;
 	without_copy.set_clipboard_text = nullptr;
+	without_paste.clipboard_text    = nullptr;
 	without_cursor.cursor_position  = nullptr;
 	without_clicks.was_pressed      = nullptr;
 	without_held.is_down            = nullptr;
@@ -437,6 +442,7 @@ TEST_F(GuiTextInput, ASourceMissingAFunctionItUsesIsRejectedAtConstruction) {
 	EXPECT_THROW(static_cast<void>(make(without_shift, mouse.source())), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(without_control, mouse.source())), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(without_copy, mouse.source())), std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(make(without_paste, mouse.source())), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_cursor)), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_clicks)), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_held)), std::invalid_argument);
@@ -612,6 +618,7 @@ TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorOrTheAnchorInsideA
 	std::size_t                                         position = 0;
 	std::size_t                                         anchor   = 0;
 	std::optional<std::string>                          expected_clipboard;
+	std::vector<std::string>                            clipboard_characters;
 	std::uint32_t                                       state = 12345;
 	const auto                                          next  = [&state] {
         state = state * 1664525U + 1013904223U;
@@ -646,7 +653,7 @@ TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorOrTheAnchorInsideA
 		keyboard.control = false;
 		// Drawn on every step so that the sequence does not depend on the kind of step.
 		const bool        shift = next() % 2U == 0U;
-		const std::size_t kind  = next() % 14U;
+		const std::size_t kind  = next() % 15U;
 
 		switch (kind) {
 			case 0:
@@ -734,12 +741,28 @@ TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorOrTheAnchorInsideA
 						copied += model[index];
 					}
 					expected_clipboard = copied;
+					clipboard_characters.assign(model.begin() + static_cast<std::ptrdiff_t>(low()),
+												model.begin() + static_cast<std::ptrdiff_t>(high()));
 					if (kind == 13) {
 						erase_selection();
 					}
 				}
 				break;
 			}
+			case 14:
+				keyboard.pressed = {Keyboard::Key::V};
+				keyboard.control = true;
+				if (!clipboard_characters.empty()) {
+					if (low() != high()) {
+						erase_selection();
+					}
+					model.insert(model.begin() + static_cast<std::ptrdiff_t>(position),
+								 clipboard_characters.begin(),
+								 clipboard_characters.end());
+					position += clipboard_characters.size();
+					anchor = position;
+				}
+				break;
 			default:
 				keyboard.pressed = {Keyboard::Key::A};
 				keyboard.control = true;
@@ -1509,4 +1532,184 @@ TEST_F(GuiTextInput, TheCAndXKeysWithoutControlDoNothing) {
 	EXPECT_FALSE(keyboard.clipboard.has_value());
 	EXPECT_EQ(input.get_text(), "hello");
 	EXPECT_TRUE(input.has_selection());
+}
+
+// ---- Paste ----
+
+TEST_F(GuiTextInput, ControlVPastesTheClipboardAtTheCursor) {
+	keyboard.clipboard = "XY";
+	focus();
+	input.set_text("hello");
+	press(Keyboard::Key::HOME);
+	press(Keyboard::Key::RIGHT);
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text(), "hXYello");
+	EXPECT_EQ(input.get_cursor(), 3U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, ControlVReplacesTheSelection) {
+	select_ell();
+	keyboard.clipboard = "XY";
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text(), "hXYo");
+	EXPECT_EQ(input.get_cursor(), 3U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, WhatWasCopiedCanBePasted) {
+	select_ell();
+	press(Keyboard::Key::C, false, true);
+	press(Keyboard::Key::END);
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text(), "helloell");
+	EXPECT_EQ(input.get_cursor(), 8U);
+}
+
+TEST_F(GuiTextInput, PasteTurnsLineBreaksAndTabsIntoSpaces) {
+	keyboard.clipboard = "one\ntwo\r\nthree\rfour\tfive";
+	focus();
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text(), "one two three four five");
+}
+
+TEST_F(GuiTextInput, PasteTurnsEachLineBreakIntoOneSpaceAndACRLFCountsOnce) {
+	focus();
+
+	keyboard.clipboard = "a\n\nb";
+	press(Keyboard::Key::V, false, true);
+	EXPECT_EQ(input.get_text(), "a  b");
+
+	input.set_text("");
+	keyboard.clipboard = "a\n\rb";
+	press(Keyboard::Key::V, false, true);
+	EXPECT_EQ(input.get_text(), "a  b");
+
+	input.set_text("");
+	keyboard.clipboard = "a\r\nb";
+	press(Keyboard::Key::V, false, true);
+	EXPECT_EQ(input.get_text(), "a b");
+}
+
+TEST_F(GuiTextInput, PasteDropsOtherControlCharactersAndKeepsTheRest) {
+	// 0x01 and 0x7F are controls and U+0085 is a C1 control. U+00A0, a no-break space, is not one.
+	keyboard.clipboard = "a\x01"
+						 "b\x7F"
+						 "c\xC2\x85"
+						 "d\xC2\xA0"
+						 "e";
+	focus();
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text(),
+			  "abcd\xC2\xA0"
+			  "e");
+}
+
+TEST_F(GuiTextInput, PasteKeepsMultiByteCharactersWhole) {
+	keyboard.clipboard = "\xC3\xA3\xE2\x82\xAC\xF0\x9F\x98\x80";
+	focus();
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text(), "\xC3\xA3\xE2\x82\xAC\xF0\x9F\x98\x80");
+	EXPECT_EQ(input.get_cursor(), 9U);
+}
+
+TEST_F(GuiTextInput, PasteOfInvalidUtf8DoesNothingAndKeepsTheSelection) {
+	select_ell();
+	keyboard.clipboard = "a\xFF"
+						 "b";
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text(), "hello");
+	EXPECT_TRUE(Utf8::is_valid(input.get_text()));
+	EXPECT_EQ(input.get_anchor(), 1U);
+	EXPECT_EQ(input.get_cursor(), 4U);
+}
+
+TEST_F(GuiTextInput, PasteWithNoTextOnTheClipboardKeepsTheSelection) {
+	select_ell();
+	keyboard.clipboard.reset();
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text(), "hello");
+	EXPECT_TRUE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, PasteOfAnEmptyTextKeepsTheSelection) {
+	select_ell();
+	keyboard.clipboard = "";
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text(), "hello");
+	EXPECT_TRUE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, PasteOfOnlyDroppedCharactersKeepsTheSelection) {
+	select_ell();
+	keyboard.clipboard = "\x01\x02";
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text(), "hello");
+	EXPECT_TRUE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, TheVKeyWithoutControlPastesNothing) {
+	keyboard.clipboard = "X";
+	select_ell();
+
+	press(Keyboard::Key::V);
+
+	EXPECT_EQ(input.get_text(), "hello");
+}
+
+TEST_F(GuiTextInput, AnUnfocusedBoxIgnoresPaste) {
+	keyboard.clipboard = "X";
+	input.set_text("hello");
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text(), "hello");
+	EXPECT_EQ(keyboard.clipboard_reads, 0);
+}
+
+TEST_F(GuiTextInput, PasteHasNoSizeLimit) {
+	keyboard.clipboard = std::string(100000, 'a');
+	focus();
+
+	press(Keyboard::Key::V, false, true);
+
+	EXPECT_EQ(input.get_text().size(), 100000U);
+	EXPECT_EQ(input.get_cursor(), 100000U);
+}
+
+TEST_F(GuiTextInput, TheClipboardIsReadOnlyWhenTheUserPastes) {
+	keyboard.clipboard = "X";
+	focus();
+	input.set_text("hello");
+
+	keyboard.typed = {U'a'};
+	frame();
+	press(Keyboard::Key::LEFT);
+	press(Keyboard::Key::C, false, true);
+	press(Keyboard::Key::V);
+	frame();
+	EXPECT_EQ(keyboard.clipboard_reads, 0);
+
+	press(Keyboard::Key::V, false, true);
+	EXPECT_EQ(keyboard.clipboard_reads, 1);
 }

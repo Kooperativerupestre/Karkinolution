@@ -23,8 +23,8 @@ namespace Opsiamethystos {
 					// A single-line text box: the user types and the text grows.
 					//
 					// This is a deliberately simple version. A text longer than the box is drawn past
-					// its right edge (there is no scrolling or clipping yet), and there is no
-					// paste yet. That is added in a later version.
+					// its right edge (there is no scrolling or clipping yet). That is added in a later
+					// version.
 					//
 					// Cursor: the box keeps an editing position between two characters, as a byte
 					// offset into the text. It is always on a character boundary, never inside a
@@ -64,7 +64,14 @@ namespace Opsiamethystos {
 					// Clipboard: Control+C copies the selection to the system clipboard and Control+X
 					// copies it and removes it. The text goes out exactly as it is in the box. With
 					// nothing selected both do nothing: there is nothing to copy, so the clipboard
-					// keeps what it had.
+					// keeps what it had. Control+V pastes the text on the clipboard at the cursor,
+					// replacing the selection. A box has one line, so each line break (CRLF, CR or LF)
+					// and each tab in the pasted text becomes one space, a CRLF counting as one break,
+					// and any other control character is dropped, as it would be when typing. The rest
+					// goes in whole, with no size limit, the same as typing. A paste that is not valid
+					// UTF-8, that has no text, or that has nothing left after this does nothing: it
+					// never erases the selection and the box never holds text that is not valid. The
+					// clipboard is read only when the user asks to paste, not every frame.
 					//
 					// Dragging: a press inside the box places the cursor, as a click does, and starts a
 					// drag. While the button stays held the cursor follows the mouse and the anchor
@@ -126,6 +133,10 @@ namespace Opsiamethystos {
 							// after it. `text` must be valid UTF-8 and made only of characters the box
 							// accepts: the callers filter it, because typing and pasting filter differently.
 							void insert_text(std::string_view text);
+
+							// Pastes the system clipboard at the cursor, replacing the selection, as the
+							// class comment describes. Does nothing when there is nothing valid to paste.
+							void paste();
 
 							// The horizontal position of the cursor if it were at byte offset `offset`.
 							[[nodiscard]]
@@ -270,7 +281,7 @@ namespace Opsiamethystos {
 							// last call is inserted at the cursor, in order; then the cursor moves (Left,
 							// Right, Home, End, extending the selection while Shift is held); then
 							// Control+A selects everything; then Control+C and Control+X copy and cut the
-							// selection; then Backspace and Delete remove characters.
+							// selection; then Control+V pastes; then Backspace and Delete remove characters.
 							// So a frame that types and presses Backspace removes the character that was
 							// just typed. Several characters can arrive in one frame, so all of them are
 							// read.

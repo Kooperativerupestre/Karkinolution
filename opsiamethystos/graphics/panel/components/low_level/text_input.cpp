@@ -17,6 +17,34 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		// characters, but this component does not rely on that: a newline or a tab in a
 		// one-line box would be wrong, and a surrogate or a value above U+10FFFF must never
 		// reach Utf8::encode, which throws, because this runs inside the render loop.
+		// The text of a paste as it goes into a one-line box: each line break (CRLF, CR or LF) and
+		// each tab becomes one space, a CRLF counting as a single break, and every other control
+		// character is dropped, because typing it would not be accepted either (see is_insertable).
+		// `text` must be valid UTF-8. Then the only bytes looked at below are ASCII and the lead
+		// byte 0xC2 of the C1 controls U+0080 to U+009F, so a multi-byte character is never cut.
+		std::string flatten_paste(const std::string_view text) {
+			std::string result;
+			result.reserve(text.size());
+			for (std::size_t index = 0; index < text.size(); ++index) {
+				const auto byte = static_cast<unsigned char>(text[index]);
+				if (byte == '\r' || byte == '\n' || byte == '\t') {
+					if (byte == '\r' && index + 1 < text.size() && text[index + 1] == '\n') {
+						++index;
+					}
+					result += ' ';
+				} else if (byte < 0x20 || byte == 0x7F) {
+					continue;
+				} else if (byte == 0xC2 && index + 1 < text.size()
+						   && static_cast<unsigned char>(text[index + 1]) >= 0x80
+						   && static_cast<unsigned char>(text[index + 1]) <= 0x9F) {
+					++index;
+				} else {
+					result += text[index];
+				}
+			}
+			return result;
+		}
+
 		bool is_insertable(const char32_t codepoint) {
 			const bool control   = codepoint < 0x20 || (codepoint >= 0x7F && codepoint <= 0x9F);
 			const bool surrogate = codepoint >= 0xD800 && codepoint <= 0xDFFF;
@@ -55,6 +83,9 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (!keyboard_.set_clipboard_text) {
 			throw std::invalid_argument("TextInput needs Keyboard::Source::set_clipboard_text");
 		}
+		if (!keyboard_.clipboard_text) {
+			throw std::invalid_argument("TextInput needs Keyboard::Source::clipboard_text");
+		}
 		if (!mouse_.cursor_position) {
 			throw std::invalid_argument("TextInput needs Mouse::Source::cursor_position");
 		}
@@ -88,6 +119,24 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		}
 		text_.insert(cursor_, text);
 		move_cursor(cursor_ + text.size(), false);
+	}
+
+	void LowLevel::TextInput::paste() {
+		const auto clipboard = keyboard_.clipboard_text();
+
+		// The system holds whatever other programs put there, so it is checked before it can reach
+		// text_, which must always be valid UTF-8.
+		if (!clipboard || !Utf8::is_valid(*clipboard)) {
+			return;
+		}
+
+		// Nothing to insert (an empty clipboard, or only control characters) must not erase the
+		// selection, just as a typed character that is ignored does not.
+		const std::string flat = flatten_paste(*clipboard);
+		if (flat.empty()) {
+			return;
+		}
+		insert_text(flat);
 	}
 
 	float LowLevel::TextInput::position_of(const std::size_t offset) const {
@@ -268,6 +317,12 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 					delete_selection();
 				}
 			}
+		}
+
+		// Paste. The clipboard is read only here, when the user asks: reading it calls the
+		// operating system.
+		if (keyboard_.control_down() && keyboard_.key_pressed(Key::V)) {
+			paste();
 		}
 
 		// A deletion removes the selection when there is one, and otherwise the whole character on
