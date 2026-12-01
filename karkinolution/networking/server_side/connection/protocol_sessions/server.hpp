@@ -16,6 +16,7 @@ namespace Karkinolution::Networking::ServerSide::Connection::ProtocolSessions {
 			SystemOutputQueue                      system_outputs;
 			RawFrameBuffer                         call_buffer;
 			std::optional<GiftLease<World::World>> world_lease;
+			bool                                   has_received_handshake = false;
 
 			void on_overflow_error(std::span<const std::byte> bytes) const;
 			void process_frames();

@@ -147,6 +147,18 @@ caller / commander
     -> client interpreter (DSI) -> caller
 ```
 
+### Connection handshake
+
+After the TCP connection is established, `Client::connect()` sends a `HANDSHAKE` system call and waits for its
+response before returning. This handshake is the first client frame on the connection; callers cannot issue normal
+requests until it has been acknowledged. The call has an empty payload, and the server acknowledges it with a `NONE`
+system output carrying the same call ID.
+
+The server rejects any non-handshake system call received before the first handshake and rejects handshakes with a
+payload. Each connection logs its first valid handshake distinctly; later handshakes on that connection are logged as
+ordinary handshakes. `Client::handshake()` sends another handshake without waiting and returns its call ID.
+`Client::handshake_and_await()` sends one and waits for the acknowledgement.
+
 ### 1. Public client operation
 
 Client-side interpreters such as `Interpreters::Creature` build a domain payload with the domain SRI, construct the

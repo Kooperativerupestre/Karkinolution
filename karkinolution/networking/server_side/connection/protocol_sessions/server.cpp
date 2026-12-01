@@ -1,8 +1,10 @@
 #include "karkinolution/networking/server_side/connection/protocol_sessions/server.hpp"
 
+#include "karkinolution/logger.hpp"
 #include "karkinolution/networking/frame/system/parser/internal.hpp"
 #include "karkinolution/networking/raw_frame_buffer.hpp"
 
+#include <format>
 #include <iomanip>
 #include <iostream>
 #include <karkinolution/networking/frame/system/parser/parser.hpp>
@@ -47,6 +49,22 @@ namespace Karkinolution::Networking::ServerSide::Connection::ProtocolSessions {
 				call_buffer.pop_front();
 			}
 			const auto call = Frames::System::Parser::parse_system_call_frame(frame);
+			if (call.get_sub_type() == Frames::System::SystemCallSubTypes::HANDSHAKE) {
+				if (!call.get_payload().empty()) {
+					throw std::runtime_error("Handshake system calls must not contain a payload");
+				}
+
+				if (has_received_handshake) {
+					logger.log<LogLevel::Info>(
+						std::format("Received handshake from client on connection {}", simulation.get_connection_id()));
+				} else {
+					logger.log<LogLevel::Info>(std::format("Received first handshake from client on connection {}",
+														   simulation.get_connection_id()));
+					has_received_handshake = true;
+				}
+			} else if (!has_received_handshake) {
+				throw std::runtime_error("The first system call from a client must be a handshake");
+			}
 			system_outputs.add(Frames::System::Processor::process(call, simulation, world_lease));
 		}
 	}

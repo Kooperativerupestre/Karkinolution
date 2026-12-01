@@ -19,6 +19,8 @@ namespace Karkinolution {
 						switch (sub_type) {
 							case SystemCallSubTypes::CONFIG:
 								return ST::Config::calculate_declared_size(payload_size);
+							case SystemCallSubTypes::HANDSHAKE:
+								return generic_calculate_declared_size(payload_size);
 							case SystemCallSubTypes::GET_ALL_WORLD_IDS:
 								return generic_calculate_declared_size(payload_size);
 							case SystemCallSubTypes::CREATE_WORLD:
@@ -33,6 +35,8 @@ namespace Karkinolution {
 						switch (sub_type) {
 							case SystemCallSubTypes::CONFIG:
 								return ST::Config::calculate_payload_size(declared_size);
+							case SystemCallSubTypes::HANDSHAKE:
+								return generic_calculate_payload_size(declared_size);
 							case SystemCallSubTypes::GET_ALL_WORLD_IDS:
 								return generic_calculate_payload_size(declared_size);
 							case SystemCallSubTypes::CREATE_WORLD:
@@ -51,6 +55,8 @@ namespace Karkinolution {
 
 						if (sub_type == SystemCallSubTypes::CONFIG) {
 							return ST::Config::get_payload(bytes);
+						} else if (sub_type == SystemCallSubTypes::HANDSHAKE) {
+							return generic_get_payload(bytes);
 						} else if (sub_type == SystemCallSubTypes::GET_ALL_WORLD_IDS) {
 							return generic_get_payload(bytes);
 						} else if (sub_type == SystemCallSubTypes::CREATE_WORLD) {
@@ -64,6 +70,8 @@ namespace Karkinolution {
 
 						if (sub_type == SystemCallSubTypes::CONFIG) {
 							return ST::Config::has_frame(bytes);
+						} else if (sub_type == SystemCallSubTypes::HANDSHAKE) {
+							return generic_has_frame(bytes);
 						} else if (sub_type == SystemCallSubTypes::GET_ALL_WORLD_IDS) {
 							return generic_has_frame(bytes);
 						} else if (sub_type == SystemCallSubTypes::CREATE_WORLD) {

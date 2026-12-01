@@ -10,12 +10,22 @@
 using Karkinolution::Networking::ClientSide::ClientError;
 using Karkinolution::Testing::Networking::ClientTest;
 
+TEST_F(ClientTest, ConnectSendsHandshakeAsItsFirstSystemCall) {
+	KarkinolutionClient client{
+		io,
+		Karkinolution::Networking::ClientSide::Client::Config{.host = "127.0.0.1", .port = server.port()}};
+	server.connect_client(client);
+
+	EXPECT_TRUE(server.first_request_was_handshake());
+	client.stop_new_async_operations();
+	client.wait_until_zero_async_operations();
+}
+
 TEST_F(ClientTest, PendingRequestFailsWhenServerDrops) {
 	KarkinolutionClient client{
 		io,
 		Karkinolution::Networking::ClientSide::Client::Config{.host = "127.0.0.1", .port = server.port()}};
-	client.connect();
-	server.accept_peer();
+	server.connect_client(client);
 
 	const auto id =
 		client.send_without_waiting_world_scope(Karkinolution::Testing::Frame::make_see_creature_request_data(45));

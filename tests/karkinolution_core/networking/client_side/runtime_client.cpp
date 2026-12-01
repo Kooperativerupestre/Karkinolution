@@ -26,8 +26,7 @@ TEST_F(ClientTest, RuntimeClientConnectsAndDisconnectsSafelyWithServer) {
 	KarkinolutionRuntimeClient client{
 		Karkinolution::Networking::ClientSide::Client::Config{.host = "127.0.0.1", .port = server.port()}};
 	EXPECT_FALSE(client.is_connected());
-	EXPECT_TRUE(client.connect());
-	server.accept_peer();
+	server.connect_client(client);
 	EXPECT_TRUE(client.is_connected());
 
 	EXPECT_TRUE(client.disconnect());

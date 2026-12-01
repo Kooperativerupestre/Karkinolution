@@ -184,6 +184,13 @@ The server creates the world and, when `AutoConnect` is true, acquires its lease
 holding the shared simulation mutex. This makes creation and connection one atomic operation with respect to other
 connections. The response payload is a separate one-byte boolean indicating whether creation succeeded.
 
+## System handshake call
+
+`SystemCall::HANDSHAKE` is the first frame sent by a client after establishing a connection. It uses the generic
+system-call header, has no payload or extra fields, and receives a `SystemOutput::None` response with the same call ID.
+The server rejects other system calls until it has received this handshake and rejects a handshake with a non-empty
+payload. Additional handshakes on an established connection are acknowledged normally.
+
 ## Create-creature request payload
 
 `CREATE CREATURE` has an 87-byte fixed payload. Optional values are represented by a one-byte presence flag followed by

@@ -26,7 +26,8 @@ protocol, frame, and transport headers are implementation details.
 ## Client lifecycle
 
 Create an `asio::io_context` and run it while the client is connected. `Client::connect()` establishes the TCP
-connection synchronously. Then call `request()` or the asynchronous request-queue methods. When finished, call
+connection synchronously, sends the required initial system handshake, and waits for its acknowledgement before
+returning. Then call `request()` or the asynchronous request-queue methods. When finished, call
 `disconnect()`, `stop_new_async_operations()`, and `wait_until_zero_async_operations()` before destroying the client
 and stopping the I/O thread.
 

@@ -23,6 +23,10 @@ namespace Karkinolution::Networking::ServerSide::Connection::SimulationAdapter {
 				: simulation(simulation)
 				, connection_id(connection_id) {}
 
+			ConnectionId get_connection_id() const {
+				return connection_id;
+			}
+
 			std::vector<World::WorldId> get_all_world_ids() const {
 				return simulation.get_all_world_ids();
 			}

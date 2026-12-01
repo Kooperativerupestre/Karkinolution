@@ -172,6 +172,14 @@ namespace Karkinolution::Networking::ClientSide {
 			asio::post(strand_, [this] {
 				receive();
 			});
+
+			const auto handshake_response = handshake_and_await();
+			if (!handshake_response || !handshake_response.value().has_value()) {
+				logger.log<LogLevel::Error>(
+					std::format("Client {} failed to complete the initial handshake", get_nickname()));
+				disconnect();
+				throw ClientError("Failed to complete the initial system handshake");
+			}
 		}
 
 		RequestId Client::send_without_waiting_world_scope(const WorldRequestData &data) {
@@ -244,6 +252,25 @@ namespace Karkinolution::Networking::ClientSide {
 				send();
 			});
 			return request_id;
+		}
+
+		Frames::System::SystemCall::Id Client::handshake() {
+			return send_without_waiting_system_scope(
+				SystemRequestData{.sub_type = Frames::System::SystemCallSubTypes::HANDSHAKE, .payload = {}});
+		}
+
+		SystemResponseResult Client::handshake_and_await() {
+			auto response = request_system_scope(
+				SystemRequestData{.sub_type = Frames::System::SystemCallSubTypes::HANDSHAKE, .payload = {}});
+
+			if (response && response.value().has_value()
+				&& response.value()->get_sub_type() != Frames::System::SystemOutputSubTypes::None) {
+				const auto message = "Server returned an unexpected response to the system handshake";
+				on_error(message);
+				throw ClientError(message);
+			}
+
+			return response;
 		}
 
 		SystemResponseResult Client::pop_response_system_scope(Frames::System::SystemCall::Id id) {
@@ -366,6 +393,8 @@ namespace Karkinolution::Networking::ClientSide {
 						}));
 			} catch (...) {
 				current_async_operations_running.decrement();
+				logger.log<LogLevel::Error>(
+					std::format("Client {} failed to start an asynchronous read", get_nickname()));
 				throw;
 			}
 		}
@@ -457,6 +486,18 @@ namespace Karkinolution::Networking::ClientSide {
 			Validator::validate_is_connected(*this);
 
 			return client->request_system_scope(data);
+		}
+
+		Frames::System::SystemCall::Id RuntimeClient::handshake() {
+			Validator::validate_is_connected(*this);
+
+			return client->handshake();
+		}
+
+		SystemResponseResult RuntimeClient::handshake_and_await() {
+			Validator::validate_is_connected(*this);
+
+			return client->handshake_and_await();
 		}
 
 		Frames::System::SystemCall::Id RuntimeClient::send_without_waiting_system_scope(const SystemRequestData &data) {

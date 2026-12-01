@@ -33,6 +33,7 @@ namespace Karkinolution {
 				using Id = KShared::Core::Id::BaseIdType;
 				enum class SubType : uint8_t {
 					CONFIG            = 0, // Yes
+					HANDSHAKE         = 1,
 					GET_ALL_WORLD_IDS = 4, // No
 					// This subtype is dedicated because AutoConnect extends the base header.
 					CREATE_WORLD = 5 // Yes

@@ -11,8 +11,7 @@ TEST_F(ClientTest, SendCompletionReleasesItsAsyncOperation) {
 	KarkinolutionClient client{
 		io,
 		Karkinolution::Networking::ClientSide::Client::Config{.host = "127.0.0.1", .port = server.port()}};
-	client.connect();
-	server.accept_peer();
+	server.connect_client(client);
 
 	client.send_without_waiting_world_scope(Karkinolution::Testing::Frame::make_see_creature_request_data(45));
 

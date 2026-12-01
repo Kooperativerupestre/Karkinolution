@@ -35,18 +35,26 @@ TEST(SessionManager, RoutesSystemFramesAndWorldFramesWithoutForwardingScope) {
 	SimulationAdapter adapter{simulation, 17};
 	SessionManager    manager{adapter};
 
+	manager.receive(
+		make_system_frame(make_raw_system_call(SystemCallSubTypes::HANDSHAKE, 1, std::vector<std::byte>{})));
+	ASSERT_TRUE(manager.has_response());
+	const auto handshake_response =
+		std::get<Karkinolution::Networking::Frames::System::Models::SystemOutput::SystemOutput>(manager.pop_response());
+	EXPECT_EQ(handshake_response.get_call_id(), 1);
+	EXPECT_EQ(handshake_response.get_sub_type(), SystemOutputSubTypes::None);
+
 	const auto world_list_call =
-		make_system_frame(make_raw_system_call(SystemCallSubTypes::GET_ALL_WORLD_IDS, 1, std::vector<std::byte>{}));
+		make_system_frame(make_raw_system_call(SystemCallSubTypes::GET_ALL_WORLD_IDS, 2, std::vector<std::byte>{}));
 	manager.receive(world_list_call);
 	ASSERT_TRUE(manager.has_response());
 	const auto world_list_response =
 		std::get<Karkinolution::Networking::Frames::System::Models::SystemOutput::SystemOutput>(manager.pop_response());
-	EXPECT_EQ(world_list_response.get_call_id(), 1);
+	EXPECT_EQ(world_list_response.get_call_id(), 2);
 	EXPECT_EQ(world_list_response.get_sub_type(), SystemOutputSubTypes::AllWorldIds);
 
 	const auto config_payload =
 		Karkinolution::Networking::Frames::System::MessageInterpreters::SystemCall::SRI::make_config(world_id);
-	manager.receive(make_system_frame(make_raw_system_call(SystemCallSubTypes::CONFIG, 2, config_payload)));
+	manager.receive(make_system_frame(make_raw_system_call(SystemCallSubTypes::CONFIG, 3, config_payload)));
 	ASSERT_TRUE(manager.has_response());
 	const auto config_response =
 		std::get<Karkinolution::Networking::Frames::System::Models::SystemOutput::SystemOutput>(manager.pop_response());
@@ -55,11 +63,11 @@ TEST(SessionManager, RoutesSystemFramesAndWorldFramesWithoutForwardingScope) {
 		Karkinolution::Networking::Frames::System::Interpreter::DSI::get_config_output(config_response.get_payload())
 			.could_connect);
 
-	const auto world_request = make_world_frame(Karkinolution::Testing::Frame::make_see_creature_frame(3, 45));
+	const auto world_request = make_world_frame(Karkinolution::Testing::Frame::make_see_creature_frame(4, 45));
 	manager.receive(world_request);
 	ASSERT_TRUE(manager.has_response());
 	const auto world_response = std::get<ResponseFrame>(manager.pop_response());
-	EXPECT_EQ(world_response.get_request_id(), 3);
+	EXPECT_EQ(world_response.get_request_id(), 4);
 }
 
 TEST(SessionManager, RejectsWorldFramesBeforeWorldAcquisition) {
@@ -69,8 +77,41 @@ TEST(SessionManager, RejectsWorldFramesBeforeWorldAcquisition) {
 	SimulationAdapter adapter{simulation, 17};
 	SessionManager    manager{adapter};
 
+	manager.receive(
+		make_system_frame(make_raw_system_call(SystemCallSubTypes::HANDSHAKE, 1, std::vector<std::byte>{})));
+	ASSERT_TRUE(manager.has_response());
+	manager.pop_response();
+
 	EXPECT_THROW(manager.receive(make_world_frame(Karkinolution::Testing::Frame::make_see_creature_frame(1, 45))),
 				 std::runtime_error);
+}
+
+TEST(SessionManager, RequiresHandshakeBeforeAnyOtherSystemCall) {
+	WorldStorage      storage;
+	Simulation        simulation{storage};
+	SimulationAdapter adapter{simulation, 17};
+	SessionManager    manager{adapter};
+
+	const auto world_list_call =
+		make_system_frame(make_raw_system_call(SystemCallSubTypes::GET_ALL_WORLD_IDS, 1, std::vector<std::byte>{}));
+	EXPECT_THROW(manager.receive(world_list_call), std::runtime_error);
+}
+
+TEST(SessionManager, AcknowledgesRepeatedHandshakeRequests) {
+	WorldStorage      storage;
+	Simulation        simulation{storage};
+	SimulationAdapter adapter{simulation, 17};
+	SessionManager    manager{adapter};
+
+	for (const auto call_id : {1, 2}) {
+		manager.receive(
+			make_system_frame(make_raw_system_call(SystemCallSubTypes::HANDSHAKE, call_id, std::vector<std::byte>{})));
+		ASSERT_TRUE(manager.has_response());
+		const auto response = std::get<Karkinolution::Networking::Frames::System::Models::SystemOutput::SystemOutput>(
+			manager.pop_response());
+		EXPECT_EQ(response.get_call_id(), call_id);
+		EXPECT_EQ(response.get_sub_type(), SystemOutputSubTypes::None);
+	}
 }
 
 TEST(SessionManager, CreateWorldCallReturnsItsResultAndAcquiresTheWorldWhenRequested) {
@@ -79,12 +120,17 @@ TEST(SessionManager, CreateWorldCallReturnsItsResultAndAcquiresTheWorldWhenReque
 	SimulationAdapter adapter{simulation, 17};
 	SessionManager    manager{adapter};
 
+	manager.receive(
+		make_system_frame(make_raw_system_call(SystemCallSubTypes::HANDSHAKE, 1, std::vector<std::byte>{})));
+	ASSERT_TRUE(manager.has_response());
+	manager.pop_response();
+
 	const auto payload =
 		Karkinolution::Networking::Frames::System::MessageInterpreters::SystemCall::SRI::make_create_world(
 			Karkinolution::Testing::World::make_small_world_preset());
 	const auto extra =
 		Karkinolution::Networking::Frames::System::Models::SystemCall::CreateWorldExtra{.auto_connect = true};
-	manager.receive(make_system_frame(make_raw_system_call(SystemCallSubTypes::CREATE_WORLD, 3, payload, extra)));
+	manager.receive(make_system_frame(make_raw_system_call(SystemCallSubTypes::CREATE_WORLD, 2, payload, extra)));
 
 	ASSERT_TRUE(manager.has_response());
 	const auto response =
@@ -94,8 +140,8 @@ TEST(SessionManager, CreateWorldCallReturnsItsResultAndAcquiresTheWorldWhenReque
 		Karkinolution::Networking::Frames::System::MessageInterpreters::DSI::get_world_created(response.get_payload())
 			.world_created);
 
-	manager.receive(make_world_frame(Karkinolution::Testing::Frame::make_see_creature_frame(4, 45)));
+	manager.receive(make_world_frame(Karkinolution::Testing::Frame::make_see_creature_frame(3, 45)));
 	ASSERT_TRUE(manager.has_response());
 	const auto world_response = std::get<ResponseFrame>(manager.pop_response());
-	EXPECT_EQ(world_response.get_request_id(), 4);
+	EXPECT_EQ(world_response.get_request_id(), 3);
 }

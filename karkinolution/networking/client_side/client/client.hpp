@@ -140,6 +140,8 @@ namespace Karkinolution::Networking::ClientSide {
 				WorldResponseResult  request_world_scope(const WorldRequestData &data);
 				SystemResponseResult request_system_scope(const SystemRequestData &data);
 
+				Frames::System::SystemCall::Id handshake();
+				SystemResponseResult           handshake_and_await();
 
 				RequestId                      send_without_waiting_world_scope(const WorldRequestData &data);
 				Frames::System::SystemCall::Id send_without_waiting_system_scope(const SystemRequestData &data);
@@ -244,6 +246,8 @@ namespace Karkinolution::Networking::ClientSide {
 				WorldResponseResult  request_world_scope(const WorldRequestData &data);
 				SystemResponseResult request_system_scope(const SystemRequestData &data);
 
+				Frames::System::SystemCall::Id handshake();
+				SystemResponseResult           handshake_and_await();
 
 				RequestId                      send_without_waiting_world_scope(const WorldRequestData &data);
 				Frames::System::SystemCall::Id send_without_waiting_system_scope(const SystemRequestData &data);
