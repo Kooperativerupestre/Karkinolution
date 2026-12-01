@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <deque>
 #include <functional>
 #include <gtest/gtest.h>
@@ -39,6 +40,8 @@ namespace {
 	struct ScriptedKeyboard {
 			std::deque<char32_t>    typed;
 			std::set<Keyboard::Key> pressed;
+			bool                    shift   = false;
+			bool                    control = false;
 
 			Keyboard::Source source() {
 				return Keyboard::Source{.typed_character = [this]() -> std::optional<char32_t> {
@@ -54,12 +57,12 @@ namespace {
 												return pressed.contains(key);
 											},
 										.shift_down =
-											[] {
-												return false;
+											[this] {
+												return shift;
 											},
 										.control_down =
-											[] {
-												return false;
+											[this] {
+												return control;
 											},
 										.clipboard_text = []() -> std::optional<std::string> {
 											return std::nullopt;
@@ -135,6 +138,31 @@ namespace {
 
 			void frame() {
 				input.handle_input(no_origin);
+			}
+
+			// One frame in which `key` is pressed, with Shift and Control held as asked. They are
+			// released afterwards, as the user would do, so the next call starts clean.
+			void press(const Keyboard::Key key, const bool shift = false, const bool control = false) {
+				keyboard.pressed = {key};
+				keyboard.shift   = shift;
+				keyboard.control = control;
+				frame();
+				keyboard.pressed.clear();
+				keyboard.shift   = false;
+				keyboard.control = false;
+			}
+
+			// Gives focus, types "hello" as the text and selects "ell" from left to right: the
+			// anchor is 1 and the cursor is 4. Used by the tests that need a selection that is not
+			// at either end of the text.
+			void select_ell() {
+				focus();
+				input.set_text("hello");
+				press(Keyboard::Key::HOME);
+				press(Keyboard::Key::RIGHT);
+				for (int count = 0; count < 3; ++count) {
+					press(Keyboard::Key::RIGHT, true);
+				}
 			}
 	};
 } // namespace
@@ -355,15 +383,21 @@ TEST_F(GuiTextInput, ASourceMissingAFunctionItUsesIsRejectedAtConstruction) {
 	};
 	auto without_typing            = keyboard.source();
 	auto without_keys              = keyboard.source();
+	auto without_shift             = keyboard.source();
+	auto without_control           = keyboard.source();
 	auto without_cursor            = mouse.source();
 	auto without_clicks            = mouse.source();
 	without_typing.typed_character = nullptr;
 	without_keys.key_pressed       = nullptr;
+	without_shift.shift_down       = nullptr;
+	without_control.control_down   = nullptr;
 	without_cursor.cursor_position = nullptr;
 	without_clicks.was_pressed     = nullptr;
 
 	EXPECT_THROW(static_cast<void>(make(without_typing, mouse.source())), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(without_keys, mouse.source())), std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(make(without_shift, mouse.source())), std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(make(without_control, mouse.source())), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_cursor)), std::invalid_argument);
 	EXPECT_THROW(static_cast<void>(make(keyboard.source(), without_clicks)), std::invalid_argument);
 	EXPECT_NO_THROW(static_cast<void>(make(keyboard.source(), mouse.source())));
@@ -521,10 +555,12 @@ TEST_F(GuiTextInput, AnUnfocusedBoxDoesNotMoveItsCursor) {
 	EXPECT_EQ(input.get_cursor(), 3U);
 }
 
-// Applies a long, repeatable mix of typing, movement and deletion and compares the box with a
-// plain model of it, a list of characters and a position between them. After every step the
-// text must be well-formed and the cursor must be a character boundary, whatever the mix.
-TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorInsideACharacter) {
+// Applies a long, repeatable mix of typing, movement, selection and deletion and compares the
+// box with a plain model of it: a list of characters, the cursor and the anchor as positions
+// between them. After every step the text must be well-formed and the cursor and the anchor must
+// be character boundaries, whatever the mix. The model is written from the rules, not from the
+// component: a selection is whatever lies between the anchor and the cursor.
+TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorOrTheAnchorInsideACharacter) {
 	focus();
 
 	const std::vector<std::pair<char32_t, std::string>> alphabet{{U'a', "a"},
@@ -534,71 +570,139 @@ TEST_F(GuiTextInput, MatchesAPlainModelAndNeverLeavesTheCursorInsideACharacter) 
 																 {U'\U0001F600', "\xF0\x9F\x98\x80"}};
 	std::vector<std::string>                            model;
 	std::size_t                                         position = 0;
+	std::size_t                                         anchor   = 0;
 	std::uint32_t                                       state    = 12345;
 	const auto                                          next     = [&state] {
         state = state * 1664525U + 1013904223U;
         return state >> 16U;
 	};
+	const auto low = [&] {
+		return std::min(position, anchor);
+	};
+	const auto high = [&] {
+		return std::max(position, anchor);
+	};
+	const auto erase_selection = [&] {
+		const std::size_t from = low();
+		model.erase(model.begin() + static_cast<std::ptrdiff_t>(from),
+					model.begin() + static_cast<std::ptrdiff_t>(high()));
+		position = from;
+		anchor   = from;
+	};
+	// The byte offset of the boundary after `characters` characters.
+	const auto byte_offset = [&](const std::size_t characters) {
+		std::size_t bytes = 0;
+		for (std::size_t index = 0; index < characters; ++index) {
+			bytes += model[index].size();
+		}
+		return bytes;
+	};
 
 	for (int step = 0; step < 3000; ++step) {
 		keyboard.typed.clear();
 		keyboard.pressed.clear();
+		keyboard.shift   = false;
+		keyboard.control = false;
+		// Drawn on every step so that the sequence does not depend on the kind of step.
+		const bool        shift = next() % 2U == 0U;
+		const std::size_t kind  = next() % 12U;
 
-		switch (next() % 10U) {
+		switch (kind) {
 			case 0:
 			case 1:
 			case 2:
 			case 3: {
 				const auto &[codepoint, bytes] = alphabet[next() % alphabet.size()];
 				keyboard.typed                 = {codepoint};
+				if (low() != high()) {
+					erase_selection();
+				}
 				model.insert(model.begin() + static_cast<std::ptrdiff_t>(position), bytes);
 				++position;
+				anchor = position;
 				break;
 			}
 			case 4:
+			case 11:
 				keyboard.pressed = {Keyboard::Key::LEFT};
-				position         = position > 0 ? position - 1 : 0;
+				keyboard.shift   = shift;
+				if (!shift && low() != high()) {
+					position = low();
+					anchor   = position;
+				} else {
+					position = position > 0 ? position - 1 : 0;
+					if (!shift) {
+						anchor = position;
+					}
+				}
 				break;
 			case 5:
 				keyboard.pressed = {Keyboard::Key::RIGHT};
-				position         = position < model.size() ? position + 1 : position;
+				keyboard.shift   = shift;
+				if (!shift && low() != high()) {
+					position = high();
+					anchor   = position;
+				} else {
+					position = position < model.size() ? position + 1 : position;
+					if (!shift) {
+						anchor = position;
+					}
+				}
 				break;
 			case 6:
 				keyboard.pressed = {Keyboard::Key::HOME};
+				keyboard.shift   = shift;
 				position         = 0;
+				if (!shift) {
+					anchor = position;
+				}
 				break;
 			case 7:
 				keyboard.pressed = {Keyboard::Key::END};
+				keyboard.shift   = shift;
 				position         = model.size();
+				if (!shift) {
+					anchor = position;
+				}
 				break;
 			case 8:
 				keyboard.pressed = {Keyboard::Key::BACKSPACE};
-				if (position > 0) {
+				if (low() != high()) {
+					erase_selection();
+				} else if (position > 0) {
 					model.erase(model.begin() + static_cast<std::ptrdiff_t>(position) - 1);
 					--position;
+					anchor = position;
+				}
+				break;
+			case 9:
+				keyboard.pressed = {Keyboard::Key::DELETE_FORWARD};
+				if (low() != high()) {
+					erase_selection();
+				} else if (position < model.size()) {
+					model.erase(model.begin() + static_cast<std::ptrdiff_t>(position));
 				}
 				break;
 			default:
-				keyboard.pressed = {Keyboard::Key::DELETE_FORWARD};
-				if (position < model.size()) {
-					model.erase(model.begin() + static_cast<std::ptrdiff_t>(position));
-				}
+				keyboard.pressed = {Keyboard::Key::A};
+				keyboard.control = true;
+				anchor           = 0;
+				position         = model.size();
 				break;
 		}
 		frame();
 
 		std::string expected_text;
-		std::size_t expected_cursor = 0;
-		for (std::size_t index = 0; index < model.size(); ++index) {
-			expected_text += model[index];
-			if (index < position) {
-				expected_cursor += model[index].size();
-			}
+		for (const auto &character : model) {
+			expected_text += character;
 		}
 		ASSERT_EQ(input.get_text(), expected_text) << "step " << step;
-		ASSERT_EQ(input.get_cursor(), expected_cursor) << "step " << step;
+		ASSERT_EQ(input.get_cursor(), byte_offset(position)) << "step " << step;
+		ASSERT_EQ(input.get_anchor(), byte_offset(anchor)) << "step " << step;
+		ASSERT_EQ(input.has_selection(), position != anchor) << "step " << step;
 		ASSERT_TRUE(Utf8::is_valid(input.get_text())) << "step " << step;
 		ASSERT_TRUE(Utf8::is_boundary(input.get_text(), input.get_cursor())) << "step " << step;
+		ASSERT_TRUE(Utf8::is_boundary(input.get_text(), input.get_anchor())) << "step " << step;
 	}
 }
 
@@ -731,4 +835,289 @@ TEST_F(GuiTextInput, ClickingInTheEmptyBoxKeepsTheCursorAtZero) {
 	click(input, mouse, Geometry::Position{20.0F, 0});
 
 	EXPECT_EQ(input.get_cursor(), 0U);
+}
+
+// ---- Selection ----
+
+TEST_F(GuiTextInput, NothingIsSelectedAtFirstAndTheAnchorFollowsTheCursor) {
+	focus();
+	input.set_text("abc");
+
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_EQ(input.get_anchor(), 3U);
+
+	press(Keyboard::Key::LEFT);
+	EXPECT_EQ(input.get_cursor(), 2U);
+	EXPECT_EQ(input.get_anchor(), 2U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, ShiftLeftSelectsBackwardAndKeepsTheAnchorWhereItStarted) {
+	focus();
+	input.set_text("hello");
+
+	press(Keyboard::Key::LEFT, true);
+	press(Keyboard::Key::LEFT, true);
+
+	EXPECT_EQ(input.get_anchor(), 5U);
+	EXPECT_EQ(input.get_cursor(), 3U);
+	EXPECT_TRUE(input.has_selection());
+	EXPECT_EQ(input.selection_start(), 3U);
+	EXPECT_EQ(input.selection_end(), 5U);
+	EXPECT_EQ(input.get_text(), "hello");
+}
+
+TEST_F(GuiTextInput, ShiftRightSelectsForward) {
+	focus();
+	input.set_text("hello");
+	press(Keyboard::Key::HOME);
+
+	press(Keyboard::Key::RIGHT, true);
+	press(Keyboard::Key::RIGHT, true);
+
+	EXPECT_EQ(input.get_anchor(), 0U);
+	EXPECT_EQ(input.get_cursor(), 2U);
+	EXPECT_EQ(input.selection_start(), 0U);
+	EXPECT_EQ(input.selection_end(), 2U);
+}
+
+// The reason the anchor exists: the same two keys must shrink what they grew, and then grow it
+// the other way from the same starting point.
+TEST_F(GuiTextInput, ShiftArrowsShrinkTheSelectionAndCanCrossTheAnchor) {
+	focus();
+	input.set_text("hello");
+	press(Keyboard::Key::HOME);
+	press(Keyboard::Key::RIGHT);
+	press(Keyboard::Key::RIGHT);
+
+	press(Keyboard::Key::LEFT, true);
+	EXPECT_EQ(input.selection_start(), 1U);
+	EXPECT_EQ(input.selection_end(), 2U);
+
+	press(Keyboard::Key::RIGHT, true);
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_EQ(input.get_anchor(), 2U);
+
+	press(Keyboard::Key::RIGHT, true);
+	press(Keyboard::Key::RIGHT, true);
+	EXPECT_EQ(input.get_anchor(), 2U);
+	EXPECT_EQ(input.get_cursor(), 4U);
+	EXPECT_EQ(input.selection_start(), 2U);
+	EXPECT_EQ(input.selection_end(), 4U);
+}
+
+TEST_F(GuiTextInput, ShiftHomeAndShiftEndSelectToTheEdgesFromTheAnchor) {
+	focus();
+	input.set_text("hello");
+	press(Keyboard::Key::HOME);
+	press(Keyboard::Key::RIGHT);
+	press(Keyboard::Key::RIGHT);
+
+	press(Keyboard::Key::END, true);
+	EXPECT_EQ(input.get_anchor(), 2U);
+	EXPECT_EQ(input.get_cursor(), 5U);
+
+	press(Keyboard::Key::HOME, true);
+	EXPECT_EQ(input.get_anchor(), 2U);
+	EXPECT_EQ(input.get_cursor(), 0U);
+}
+
+TEST_F(GuiTextInput, ShiftArrowsAtTheEndsOfTheTextSelectNothing) {
+	focus();
+	input.set_text("hello");
+
+	press(Keyboard::Key::RIGHT, true);
+	EXPECT_FALSE(input.has_selection());
+
+	press(Keyboard::Key::HOME);
+	press(Keyboard::Key::LEFT, true);
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_EQ(input.get_cursor(), 0U);
+}
+
+TEST_F(GuiTextInput, ShiftArrowsSelectWholeMultiByteCharacters) {
+	focus();
+	// "a", "ã" (2 bytes) and "€" (3 bytes).
+	input.set_text("a\xC3\xA3\xE2\x82\xAC");
+
+	press(Keyboard::Key::LEFT, true);
+	EXPECT_EQ(input.get_anchor(), 6U);
+	EXPECT_EQ(input.get_cursor(), 3U);
+
+	press(Keyboard::Key::LEFT, true);
+	EXPECT_EQ(input.get_cursor(), 1U);
+	EXPECT_TRUE(Utf8::is_boundary(input.get_text(), input.get_cursor()));
+	EXPECT_EQ(input.get_text().substr(input.selection_start(), input.selection_end() - input.selection_start()),
+			  "\xC3\xA3\xE2\x82\xAC");
+}
+
+TEST_F(GuiTextInput, LeftWithoutShiftGoesToTheStartOfTheSelectionWhicheverWayItWasMade) {
+	select_ell();
+	press(Keyboard::Key::LEFT);
+	EXPECT_EQ(input.get_cursor(), 1U);
+	EXPECT_EQ(input.get_anchor(), 1U);
+	EXPECT_FALSE(input.has_selection());
+
+	// Backwards: the anchor is the end of the selection, the cursor its start.
+	input.set_text("hello");
+	for (int count = 0; count < 3; ++count) {
+		press(Keyboard::Key::LEFT, true);
+	}
+	press(Keyboard::Key::LEFT);
+	EXPECT_EQ(input.get_cursor(), 2U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, RightWithoutShiftGoesToTheEndOfTheSelectionWhicheverWayItWasMade) {
+	select_ell();
+	press(Keyboard::Key::RIGHT);
+	EXPECT_EQ(input.get_cursor(), 4U);
+	EXPECT_EQ(input.get_anchor(), 4U);
+	EXPECT_FALSE(input.has_selection());
+
+	input.set_text("hello");
+	for (int count = 0; count < 3; ++count) {
+		press(Keyboard::Key::LEFT, true);
+	}
+	press(Keyboard::Key::RIGHT);
+	EXPECT_EQ(input.get_cursor(), 5U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, HomeAndEndWithoutShiftCancelTheSelectionAndGoToTheEdgeOfTheLine) {
+	select_ell();
+	press(Keyboard::Key::HOME);
+	EXPECT_EQ(input.get_cursor(), 0U);
+	EXPECT_EQ(input.get_anchor(), 0U);
+
+	select_ell();
+	press(Keyboard::Key::END);
+	EXPECT_EQ(input.get_cursor(), 5U);
+	EXPECT_EQ(input.get_anchor(), 5U);
+}
+
+TEST_F(GuiTextInput, ControlASelectsEverythingWhereverTheCursorIs) {
+	focus();
+	input.set_text("hello");
+	press(Keyboard::Key::HOME);
+	press(Keyboard::Key::RIGHT);
+	press(Keyboard::Key::RIGHT);
+
+	press(Keyboard::Key::A, false, true);
+
+	EXPECT_EQ(input.get_anchor(), 0U);
+	EXPECT_EQ(input.get_cursor(), 5U);
+	EXPECT_EQ(input.selection_start(), 0U);
+	EXPECT_EQ(input.selection_end(), 5U);
+}
+
+TEST_F(GuiTextInput, ControlAOnAnEmptyTextSelectsNothing) {
+	focus();
+	press(Keyboard::Key::A, false, true);
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_EQ(input.get_cursor(), 0U);
+}
+
+TEST_F(GuiTextInput, TheAKeyWithoutControlSelectsNothing) {
+	focus();
+	input.set_text("hello");
+	press(Keyboard::Key::A);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, ControlAOnAnUnfocusedBoxDoesNothing) {
+	input.set_text("hello");
+	press(Keyboard::Key::A, false, true);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, TypingReplacesTheWholeSelection) {
+	select_ell();
+	keyboard.typed = {U'X'};
+	frame();
+
+	EXPECT_EQ(input.get_text(), "hXo");
+	EXPECT_EQ(input.get_cursor(), 2U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, TypingReplacesASelectionMadeBackward) {
+	focus();
+	input.set_text("hello");
+	for (int count = 0; count < 3; ++count) {
+		press(Keyboard::Key::LEFT, true);
+	}
+	keyboard.typed = {U'X'};
+	frame();
+
+	EXPECT_EQ(input.get_text(), "heX");
+	EXPECT_EQ(input.get_cursor(), 3U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, SeveralCharactersInOneFrameReplaceTheSelectionOnlyOnce) {
+	select_ell();
+	keyboard.typed = {U'X', U'Y'};
+	frame();
+
+	EXPECT_EQ(input.get_text(), "hXYo");
+	EXPECT_EQ(input.get_cursor(), 3U);
+}
+
+TEST_F(GuiTextInput, ACharacterTheBoxIgnoresLeavesTheSelectionAlone) {
+	select_ell();
+	keyboard.typed = {U'\t'};
+	frame();
+
+	EXPECT_EQ(input.get_text(), "hello");
+	EXPECT_EQ(input.get_anchor(), 1U);
+	EXPECT_EQ(input.get_cursor(), 4U);
+}
+
+TEST_F(GuiTextInput, BackspaceRemovesTheSelectionAndNothingElse) {
+	select_ell();
+	press(Keyboard::Key::BACKSPACE);
+
+	EXPECT_EQ(input.get_text(), "ho");
+	EXPECT_EQ(input.get_cursor(), 1U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, BackspaceRemovesASelectionMadeBackwardAndNothingElse) {
+	focus();
+	input.set_text("hello");
+	for (int count = 0; count < 3; ++count) {
+		press(Keyboard::Key::LEFT, true);
+	}
+	press(Keyboard::Key::BACKSPACE);
+
+	EXPECT_EQ(input.get_text(), "he");
+	EXPECT_EQ(input.get_cursor(), 2U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, DeleteRemovesTheSelectionAndNothingElse) {
+	select_ell();
+	press(Keyboard::Key::DELETE_FORWARD);
+
+	EXPECT_EQ(input.get_text(), "ho");
+	EXPECT_EQ(input.get_cursor(), 1U);
+	EXPECT_FALSE(input.has_selection());
+}
+
+TEST_F(GuiTextInput, AClickInsideTheBoxClearsTheSelection) {
+	select_ell();
+	click(input, mouse, inside_the_box);
+
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_EQ(input.get_anchor(), input.get_cursor());
+}
+
+TEST_F(GuiTextInput, SetTextClearsTheSelection) {
+	select_ell();
+	input.set_text("new");
+
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_EQ(input.get_anchor(), 3U);
+	EXPECT_EQ(input.get_cursor(), 3U);
 }

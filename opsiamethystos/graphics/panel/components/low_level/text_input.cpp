@@ -43,6 +43,12 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (!keyboard_.key_pressed) {
 			throw std::invalid_argument("TextInput needs Keyboard::Source::key_pressed");
 		}
+		if (!keyboard_.shift_down) {
+			throw std::invalid_argument("TextInput needs Keyboard::Source::shift_down");
+		}
+		if (!keyboard_.control_down) {
+			throw std::invalid_argument("TextInput needs Keyboard::Source::control_down");
+		}
 		if (!mouse_.cursor_position) {
 			throw std::invalid_argument("TextInput needs Mouse::Source::cursor_position");
 		}
@@ -52,6 +58,19 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (!measure_) {
 			throw std::invalid_argument("TextInput needs a text measure function");
 		}
+	}
+
+	void LowLevel::TextInput::move_cursor(const std::size_t target, const bool extend_selection) {
+		cursor_ = target;
+		if (!extend_selection) {
+			anchor_ = cursor_;
+		}
+	}
+
+	void LowLevel::TextInput::delete_selection() {
+		const std::size_t start = selection_start();
+		text_.erase(start, selection_end() - start);
+		move_cursor(start, false);
 	}
 
 	float LowLevel::TextInput::position_of(const std::size_t offset) const {
@@ -109,7 +128,7 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		// A click inside the box, whether or not it already had focus, places the cursor. The
 		// click is in screen coordinates and the text positions are relative to the panel.
 		if (inside) {
-			cursor_ = nearest_boundary(click.x - origin.x);
+			move_cursor(nearest_boundary(click.x - origin.x), false);
 		}
 	}
 
@@ -117,8 +136,8 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (!Utf8::is_valid(text)) {
 			throw std::invalid_argument("TextInput text must be well-formed UTF-8");
 		}
-		text_   = std::move(text);
-		cursor_ = text_.size();
+		text_ = std::move(text);
+		move_cursor(text_.size(), false);
 	}
 
 	void LowLevel::TextInput::handle_input(const Math::Geometry::Position &origin) {
@@ -131,38 +150,69 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 
 		while (const auto typed = keyboard_.typed_character()) {
 			if (is_insertable(*typed)) {
+				// The selection is replaced, not kept: it goes only when something is really
+				// inserted, so a character the box ignores never erases it.
+				if (has_selection()) {
+					delete_selection();
+				}
 				const std::string encoded = Utf8::encode(*typed);
 				text_.insert(cursor_, encoded);
-				cursor_ += encoded.size();
+				move_cursor(cursor_ + encoded.size(), false);
 			}
 		}
 
 		// next_boundary and previous_boundary step over a whole character, so the cursor moves
-		// by one character and never stops inside a multi-byte one.
+		// by one character and never stops inside a multi-byte one. Shift keeps the anchor in
+		// place, so the text between the anchor and the cursor becomes the selection.
 		using Drivers::Keyboard::Key;
+		const bool extend = keyboard_.shift_down();
 		if (keyboard_.key_pressed(Key::LEFT)) {
-			cursor_ = Utf8::previous_boundary(text_, cursor_);
+			if (!extend && has_selection()) {
+				move_cursor(selection_start(), false);
+			} else {
+				move_cursor(Utf8::previous_boundary(text_, cursor_), extend);
+			}
 		}
 		if (keyboard_.key_pressed(Key::RIGHT)) {
-			cursor_ = Utf8::next_boundary(text_, cursor_);
+			if (!extend && has_selection()) {
+				move_cursor(selection_end(), false);
+			} else {
+				move_cursor(Utf8::next_boundary(text_, cursor_), extend);
+			}
 		}
 		if (keyboard_.key_pressed(Key::HOME)) {
-			cursor_ = 0;
+			move_cursor(0, extend);
 		}
 		if (keyboard_.key_pressed(Key::END)) {
+			move_cursor(text_.size(), extend);
+		}
+
+		// Select all: the anchor goes to the start and the cursor to the end. The key is checked
+		// as a physical key, so this works on any layout. On an empty text nothing is selected.
+		if (keyboard_.control_down() && keyboard_.key_pressed(Key::A)) {
+			anchor_ = 0;
 			cursor_ = text_.size();
 		}
 
-		// A deletion removes the whole character on that side of the cursor, so the text stays
-		// well-formed. At the start (Backspace) or the end (Delete) there is nothing to remove.
-		if (keyboard_.key_pressed(Key::BACKSPACE) && cursor_ > 0) {
-			const std::size_t start = Utf8::previous_boundary(text_, cursor_);
-			text_.erase(start, cursor_ - start);
-			cursor_ = start;
+		// A deletion removes the selection when there is one, and otherwise the whole character on
+		// that side of the cursor, so the text stays well-formed. At the start (Backspace) or the
+		// end (Delete) there is nothing to remove.
+		if (keyboard_.key_pressed(Key::BACKSPACE)) {
+			if (has_selection()) {
+				delete_selection();
+			} else if (cursor_ > 0) {
+				const std::size_t start = Utf8::previous_boundary(text_, cursor_);
+				text_.erase(start, cursor_ - start);
+				move_cursor(start, false);
+			}
 		}
-		if (keyboard_.key_pressed(Key::DELETE_FORWARD) && cursor_ < text_.size()) {
-			const std::size_t end = Utf8::next_boundary(text_, cursor_);
-			text_.erase(cursor_, end - cursor_);
+		if (keyboard_.key_pressed(Key::DELETE_FORWARD)) {
+			if (has_selection()) {
+				delete_selection();
+			} else if (cursor_ < text_.size()) {
+				const std::size_t end = Utf8::next_boundary(text_, cursor_);
+				text_.erase(cursor_, end - cursor_);
+			}
 		}
 	}
 

@@ -9,6 +9,7 @@
 #include "opsiamethystos/math/geometry/geometry.hpp"
 #include "shared/core/color.hpp"
 
+#include <algorithm>
 #include <functional>
 #include <string>
 #include <string_view>
@@ -22,7 +23,8 @@ namespace Opsiamethystos {
 					//
 					// This is a deliberately simple version. A text longer than the box is drawn past
 					// its right edge (there is no scrolling or clipping yet), and there is no
-					// selection or clipboard yet. Those are added in later versions.
+					// clipboard yet. The selection exists only as state and editing rules: it is not
+					// drawn yet and the mouse cannot make one yet. Those are added in later versions.
 					//
 					// Cursor: the box keeps an editing position between two characters, as a byte
 					// offset into the text. It is always on a character boundary, never inside a
@@ -31,6 +33,19 @@ namespace Opsiamethystos {
 					// Left, Right, Home and End keys move it. A click inside the box places it at the
 					// character boundary closest to the click. While the box has focus the cursor is
 					// drawn as a vertical line, placed by measuring the text before it.
+					//
+					// Selection: the box keeps two offsets, the anchor and the cursor. The anchor is
+					// where a selection started and the cursor is the end that moves, so the selected
+					// text is whatever lies between them, whichever of the two comes first. With no
+					// selection they are equal. Keeping the anchor apart from the start of the text
+					// is what lets Shift+Left shrink a selection that Shift+Right grew: the same
+					// two keys must work in both directions from the same starting point. Like the
+					// cursor, the anchor is always a character boundary. Shift with the arrows, Home
+					// or End moves only the cursor, so it extends or shrinks the selection. Control+A
+					// selects everything. Typing, Backspace and Delete replace or remove the whole
+					// selection. An arrow without Shift cancels the selection and goes to its edge
+					// (Left to the start, Right to the end) instead of stepping from the cursor,
+					// as in most editors. Home and End cancel it and go to the edge of the line.
 					//
 					// Focus: the box receives the keyboard only while it has focus. A click inside it
 					// gives it focus and a click anywhere else takes the focus away. Each box decides
@@ -49,9 +64,11 @@ namespace Opsiamethystos {
 						private:
 
 							// The box itself: it draws the background, holds the bounds and accepts slots.
-							Rectangle                                                                background_;
-							std::string                                                              text_;
-							std::size_t                                                              cursor_ = 0;
+							Rectangle   background_;
+							std::string text_;
+							std::size_t cursor_ = 0;
+							// Where the selection started. Equal to cursor_ when nothing is selected.
+							std::size_t                                                              anchor_ = 0;
 							Drivers::Keyboard::Source                                                keyboard_;
 							Drivers::Mouse::Source                                                   mouse_;
 							KShared::Colors::Color                                                   text_color_;
@@ -67,6 +84,13 @@ namespace Opsiamethystos {
 							// Gives or takes the focus when the left button went down in this frame, and
 							// places the cursor when that click was inside the box.
 							void update_focus(const Math::Geometry::Position &origin);
+
+							// Moves the cursor to `target`. The anchor goes with it unless the selection is
+							// being extended, in which case it stays and the text between the two is selected.
+							void move_cursor(std::size_t target, bool extend_selection);
+
+							// Removes the selected text and puts the cursor and the anchor where it was.
+							void delete_selection();
 
 							// The horizontal position of the cursor if it were at byte offset `offset`.
 							[[nodiscard]]
@@ -119,13 +143,38 @@ namespace Opsiamethystos {
 								return cursor_;
 							}
 
+							// Where the selection started, as a byte offset into get_text(). Always a boundary,
+							// and equal to get_cursor() when nothing is selected.
+							[[nodiscard]]
+							std::size_t get_anchor() const noexcept {
+								return anchor_;
+							}
+
+							[[nodiscard]]
+							bool has_selection() const noexcept {
+								return anchor_ != cursor_;
+							}
+
+							// The selected text is get_text() from selection_start() up to, but not including,
+							// selection_end(). They do not depend on which of the anchor and the cursor comes
+							// first. With no selection both are the cursor.
+							[[nodiscard]]
+							std::size_t selection_start() const noexcept {
+								return std::min(anchor_, cursor_);
+							}
+
+							[[nodiscard]]
+							std::size_t selection_end() const noexcept {
+								return std::max(anchor_, cursor_);
+							}
+
 							// The horizontal position of the cursor, in the same coordinates as
 							// get_bounds() (relative to the panel): the left edge of the box, plus the
 							// padding, plus the measured width of the text before the cursor.
 							[[nodiscard]]
 							float cursor_x() const;
 
-							// Replaces the text and puts the cursor at its end. Throws
+							// Replaces the text, puts the cursor at its end and clears the selection. Throws
 							// std::invalid_argument when `text` is not well-formed UTF-8, and then keeps
 							// the previous text and cursor: a malformed string would let the cursor stop
 							// inside a character.
@@ -153,9 +202,16 @@ namespace Opsiamethystos {
 							//
 							// With focus, a frame is applied in this order: everything typed since the
 							// last call is inserted at the cursor, in order; then the cursor moves (Left,
-							// Right, Home, End); then Backspace and Delete remove characters. So a frame
-							// that types and presses Backspace removes the character that was just typed.
-							// Several characters can arrive in one frame, so all of them are read.
+							// Right, Home, End, extending the selection while Shift is held); then
+							// Control+A selects everything; then Backspace and Delete remove characters.
+							// So a frame that types and presses Backspace removes the character that was
+							// just typed. Several characters can arrive in one frame, so all of them are
+							// read.
+							//
+							// A typed character that the box accepts replaces the selection, and the
+							// characters after it in the same frame go after it. A character that the box
+							// ignores, such as a tab, leaves the selection alone. Backspace and Delete
+							// remove only the selection when there is one, not one more character.
 							void handle_input(const Math::Geometry::Position &origin);
 
 							// Draws the box and the text, and a border while the box has focus. The text
