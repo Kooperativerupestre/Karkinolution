@@ -54,6 +54,10 @@ namespace KShared {
 						log_queue.push(make_message<L>(std::move(message)));
 					}
 				}
+
+				~Logger() {
+					log_queue.close();
+				}
 		};
 	} // namespace KLoggin
 } // namespace KShared

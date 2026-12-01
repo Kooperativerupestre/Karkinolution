@@ -176,6 +176,10 @@ namespace KShared {
 					});
 					return pop_unlocked_();
 				}
+
+				~LogQueue() {
+					close();
+				}
 		};
 
 	} // namespace KLoggin
