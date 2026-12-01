@@ -13,10 +13,6 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		// The width of the line that marks the cursor.
 		constexpr float cursor_thickness = 1.0F;
 
-		// How opaque the selection highlight is, as a fraction of the text color. Low enough for
-		// the text to stay readable on top of it, high enough to be seen on the box.
-		constexpr float selection_opacity = 0.3F;
-
 		// Whether a typed code point may enter the text. Raylib already hides most control
 		// characters, but this component does not rely on that: a newline or a tab in a
 		// one-line box would be wrong, and a surrogate or a value above U+10FFFF must never
@@ -34,11 +30,14 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 								   GreaterThanZeroValue<int>        font_size,
 								   Drivers::Keyboard::Source        keyboard,
 								   Drivers::Mouse::Source           mouse,
-								   std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure)
+								   std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure,
+								   std::optional<KShared::Colors::Color> selection_color)
 		: background_(bounds, background_color)
 		, keyboard_(std::move(keyboard))
 		, mouse_(std::move(mouse))
 		, text_color_(text_color)
+		, selection_color_(
+			  selection_color.value_or(text_color.with_alpha(KShared::Colors::Components::Alpha{selection_opacity})))
 		, font_size_(font_size)
 		, measure_(std::move(measure)) {
 		if (!keyboard_.typed_character) {
@@ -258,8 +257,7 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		// The highlight goes right after the background and before the text, so the text is drawn
 		// over it and not hidden by it.
 		if (const auto selection = selection_bounds(origin)) {
-			Render::draw_rectangle(*selection,
-								   text_color_.with_alpha(KShared::Colors::Components::Alpha{selection_opacity}));
+			Render::draw_rectangle(*selection, selection_color_);
 		}
 
 		// The default Raylib font is as tall as its font size, so the font size is used as the

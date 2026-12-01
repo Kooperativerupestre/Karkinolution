@@ -25,6 +25,9 @@ namespace Components = Opsiamethystos::Graphics::Panel::Components;
 namespace LowLevel   = Components::LowLevel;
 namespace Layout     = Opsiamethystos::Graphics::Panel::Layout;
 namespace Utf8       = Components::Utf8;
+using KShared::Colors::Components::Alpha;
+using KShared::Colors::Presets::Black;
+using KShared::Colors::Presets::Red;
 using KShared::Colors::Presets::White;
 
 namespace {
@@ -1214,4 +1217,36 @@ TEST_F(GuiTextInput, ASelectionWithNoMeasuredWidthHasNoHighlightAndDoesNotThrow)
 	ASSERT_TRUE(zero_width.has_selection());
 	EXPECT_NO_THROW(static_cast<void>(zero_width.selection_bounds(no_origin)));
 	EXPECT_FALSE(zero_width.selection_bounds(no_origin).has_value());
+}
+
+// ---- Selection color ----
+
+TEST_F(GuiTextInput, TheSelectionColorDefaultsToTheTextColorAtLowOpacity) {
+	// The background and the text have different colors, so the default can only come from the text.
+	const LowLevel::TextInput box{
+		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{30}},
+		White,
+		Black,
+		KShared::Math::LV::CT::GreaterThanZeroValue<int>{20},
+		keyboard.source(),
+		mouse.source(),
+		ten_per_byte};
+
+	EXPECT_EQ(box.get_selection_color(), Black.with_alpha(Alpha{LowLevel::TextInput::selection_opacity}));
+}
+
+TEST_F(GuiTextInput, ASelectionColorPassedToTheConstructorIsUsedExactlyAsGiven) {
+	// An alpha that is neither the default opacity nor fully opaque, to see that it is not rewritten.
+	const auto                given = Red.with_alpha(Alpha{0.8F});
+	const LowLevel::TextInput box{
+		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{30}},
+		White,
+		Black,
+		KShared::Math::LV::CT::GreaterThanZeroValue<int>{20},
+		keyboard.source(),
+		mouse.source(),
+		ten_per_byte,
+		given};
+
+	EXPECT_EQ(box.get_selection_color(), given);
 }

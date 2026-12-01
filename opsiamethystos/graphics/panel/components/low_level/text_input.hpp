@@ -49,9 +49,11 @@ namespace Opsiamethystos {
 					// as in most editors. Home and End cancel it and go to the edge of the line. Only a
 					// box with focus has a selection: losing the focus clears it, and the cursor
 					// stays where it was. The selected text is highlighted with a rectangle drawn
-					// behind the text, in the text color at a low opacity. Deriving it from the text
-					// color keeps it readable on any box without a color of its own, since the text
-					// already contrasts with the background; drawing it behind keeps the text on top.
+					// behind the text. By default its color is the text color at selection_opacity:
+					// deriving it from the text color keeps it readable on any box without a color of
+					// its own, since the text already contrasts with the background. A color can be
+					// passed to the constructor instead, and it is used exactly as given, alpha
+					// included. Drawing it behind the text keeps the text on top.
 					//
 					// Focus: the box receives the keyboard only while it has focus. A click inside it
 					// gives it focus and a click anywhere else takes the focus away. Each box decides
@@ -78,6 +80,7 @@ namespace Opsiamethystos {
 							Drivers::Keyboard::Source                                                keyboard_;
 							Drivers::Mouse::Source                                                   mouse_;
 							KShared::Colors::Color                                                   text_color_;
+							KShared::Colors::Color                                                   selection_color_;
 							GreaterThanZeroValue<int>                                                font_size_;
 							std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure_;
 							bool                                                                     focused_ = false;
@@ -115,6 +118,11 @@ namespace Opsiamethystos {
 							// The gap between the left edge of the box and the start of the text.
 							static constexpr float text_padding = 8.0F;
 
+							// How opaque the default selection highlight is, as a fraction of the text color.
+							// Low enough for the text to stay readable on top of it, high enough to be seen
+							// on the box.
+							static constexpr float selection_opacity = 0.3F;
+
 							// Throws std::invalid_argument when `keyboard`, `mouse` or `measure` is missing a
 							// function that this component uses. It fails here, naming the function,
 							// instead of with an unrelated error inside the render loop. The box starts
@@ -123,6 +131,12 @@ namespace Opsiamethystos {
 							// `measure` gives the width of a piece of text, to place the cursor. It
 							// defaults to the one that matches the Raylib drawing; tests pass their own so
 							// that widths are exact numbers, the same way Text does.
+							//
+							// `selection_color` is the color of the selection highlight, used exactly as
+							// given. Without it the highlight is the text color at selection_opacity. It is
+							// the last parameter so that existing callers that pass `measure` keep working;
+							// a caller that wants a selection color and the default measure passes
+							// Drivers::Font::measure_text itself.
 							TextInput(const Math::Geometry::Rectangle &bounds,
 									  const KShared::Colors::Color    &background_color,
 									  const KShared::Colors::Color    &text_color,
@@ -130,7 +144,8 @@ namespace Opsiamethystos {
 									  Drivers::Keyboard::Source        keyboard,
 									  Drivers::Mouse::Source           mouse,
 									  std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure =
-										  Drivers::Font::measure_text);
+										  Drivers::Font::measure_text,
+									  std::optional<KShared::Colors::Color> selection_color = std::nullopt);
 
 							[[nodiscard]]
 							Math::Geometry::Rectangle get_bounds() const {
@@ -147,6 +162,12 @@ namespace Opsiamethystos {
 							[[nodiscard]]
 							std::size_t get_cursor() const noexcept {
 								return cursor_;
+							}
+
+							// The color the selection highlight is drawn with, alpha included.
+							[[nodiscard]]
+							const KShared::Colors::Color &get_selection_color() const noexcept {
+								return selection_color_;
 							}
 
 							// Where the selection started, as a byte offset into get_text(). Always a boundary,
