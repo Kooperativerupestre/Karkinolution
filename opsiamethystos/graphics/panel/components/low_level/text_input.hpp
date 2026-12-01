@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -23,8 +24,8 @@ namespace Opsiamethystos {
 					//
 					// This is a deliberately simple version. A text longer than the box is drawn past
 					// its right edge (there is no scrolling or clipping yet), and there is no
-					// clipboard yet. The selection exists only as state and editing rules: it is not
-					// drawn yet and the mouse cannot make one yet. Those are added in later versions.
+					// clipboard yet, and the mouse cannot make a selection yet. Those are added in later
+					// versions.
 					//
 					// Cursor: the box keeps an editing position between two characters, as a byte
 					// offset into the text. It is always on a character boundary, never inside a
@@ -47,7 +48,10 @@ namespace Opsiamethystos {
 					// (Left to the start, Right to the end) instead of stepping from the cursor,
 					// as in most editors. Home and End cancel it and go to the edge of the line. Only a
 					// box with focus has a selection: losing the focus clears it, and the cursor
-					// stays where it was.
+					// stays where it was. The selected text is highlighted with a rectangle drawn
+					// behind the text, in the text color at a low opacity. Deriving it from the text
+					// color keeps it readable on any box without a color of its own, since the text
+					// already contrasts with the background; drawing it behind keeps the text on top.
 					//
 					// Focus: the box receives the keyboard only while it has focus. A click inside it
 					// gives it focus and a click anywhere else takes the focus away. Each box decides
@@ -176,6 +180,16 @@ namespace Opsiamethystos {
 							[[nodiscard]]
 							float cursor_x() const;
 
+							// The highlight of the selection, in the same coordinates as the mouse (the panel
+							// `origin` is added). It spans the selected text horizontally and is as tall as
+							// the font, centered like the text. Nothing when nothing is selected, and also
+							// when the selected text measures zero width, because a rectangle needs a
+							// positive width. draw() fills it; it is a function of its own so tests can check
+							// where it lands without drawing.
+							[[nodiscard]]
+							std::optional<Math::Geometry::Rectangle>
+							selection_bounds(const Math::Geometry::Position &origin) const;
+
 							// Replaces the text, puts the cursor at its end and clears the selection. Throws
 							// std::invalid_argument when `text` is not well-formed UTF-8, and then keeps
 							// the previous text and cursor: a malformed string would let the cursor stop
@@ -216,8 +230,9 @@ namespace Opsiamethystos {
 							// remove only the selection when there is one, not one more character.
 							void handle_input(const Math::Geometry::Position &origin);
 
-							// Draws the box and the text, and a border while the box has focus. The text
-							// starts at the left edge of the box and is vertically centered.
+							// Draws the box, the selection highlight behind the text, the text, and a border
+							// and the cursor while the box has focus. The text starts at the left edge of
+							// the box and is vertically centered.
 							void draw(const Math::Geometry::Position &origin) const;
 
 							// What the panel calls every frame: input first, then drawing. Splitting

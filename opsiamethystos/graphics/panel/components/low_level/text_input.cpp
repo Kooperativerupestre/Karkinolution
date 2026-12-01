@@ -13,6 +13,10 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		// The width of the line that marks the cursor.
 		constexpr float cursor_thickness = 1.0F;
 
+		// How opaque the selection highlight is, as a fraction of the text color. Low enough for
+		// the text to stay readable on top of it, high enough to be seen on the box.
+		constexpr float selection_opacity = 0.3F;
+
 		// Whether a typed code point may enter the text. Raylib already hides most control
 		// characters, but this component does not rely on that: a newline or a tab in a
 		// one-line box would be wrong, and a surrogate or a value above U+10FFFF must never
@@ -104,6 +108,31 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 			offset_x = next_x;
 		}
 		return text_.size();
+	}
+
+	std::optional<Math::Geometry::Rectangle>
+	LowLevel::TextInput::selection_bounds(const Math::Geometry::Position &origin) const {
+		if (!has_selection()) {
+			return std::nullopt;
+		}
+
+		const float left  = position_of(selection_start()) + origin.x;
+		const float right = position_of(selection_end()) + origin.x;
+		// Width is a positive value type and throws on zero, and this runs in the render loop.
+		// A selection of text with no width (a font that measures a character as zero) has
+		// nothing to highlight.
+		if (right <= left) {
+			return std::nullopt;
+		}
+
+		// The same vertical span as the text and the cursor: as tall as the font, centered on the
+		// box. See draw().
+		const float center_y = background_.get_bounds().position.y + origin.y;
+		const float half     = static_cast<float>(font_size_.value()) / 2.0F;
+		return Math::Geometry::Rectangle::from_edges(Math::Geometry::Left{left},
+													 Math::Geometry::Top{center_y - half},
+													 Math::Geometry::Right{right},
+													 Math::Geometry::Floor{center_y + half});
 	}
 
 	Math::Geometry::Rectangle LowLevel::TextInput::screen_bounds(const Math::Geometry::Position &origin) const {
@@ -225,6 +254,13 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 
 	void LowLevel::TextInput::draw(const Math::Geometry::Position &origin) const {
 		background_.draw(origin);
+
+		// The highlight goes right after the background and before the text, so the text is drawn
+		// over it and not hidden by it.
+		if (const auto selection = selection_bounds(origin)) {
+			Render::draw_rectangle(*selection,
+								   text_color_.with_alpha(KShared::Colors::Components::Alpha{selection_opacity}));
+		}
 
 		// The default Raylib font is as tall as its font size, so the font size is used as the
 		// text height to center the line vertically.

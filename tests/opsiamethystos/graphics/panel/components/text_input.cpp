@@ -1141,3 +1141,77 @@ TEST_F(GuiTextInput, TheSelectionStaysWhileTheBoxKeepsFocusAndNothingHappens) {
 	EXPECT_EQ(input.get_anchor(), 1U);
 	EXPECT_EQ(input.get_cursor(), 4U);
 }
+
+// ---- Selection highlight ----
+// The box spans x from -50 to 50, so its text starts at -42, and every byte is 10 wide. The font
+// is 20 tall and the box is centered at y 0, so the highlight spans y from -10 to 10.
+
+TEST_F(GuiTextInput, NothingSelectedHasNoHighlight) {
+	focus();
+	input.set_text("hello");
+
+	EXPECT_FALSE(input.selection_bounds(no_origin).has_value());
+}
+
+TEST_F(GuiTextInput, TheHighlightSpansTheSelectedTextAndIsAsTallAsTheFont) {
+	select_ell();
+
+	const auto bounds = input.selection_bounds(no_origin);
+	ASSERT_TRUE(bounds.has_value());
+	// From -42 + 10 = -32 to -42 + 40 = -2.
+	EXPECT_EQ(*bounds, Geometry::Rectangle(Geometry::Position{-17, 0}, Geometry::Width{30}, Geometry::Height{20}));
+}
+
+TEST_F(GuiTextInput, ASelectionMadeBackwardHasTheSameHighlight) {
+	focus();
+	input.set_text("hello");
+	// "llo": the anchor is at the end and the cursor at 2.
+	for (int count = 0; count < 3; ++count) {
+		press(Keyboard::Key::LEFT, true);
+	}
+
+	const auto bounds = input.selection_bounds(no_origin);
+	ASSERT_TRUE(bounds.has_value());
+	// From -42 + 20 = -22 to -42 + 50 = 8.
+	EXPECT_EQ(*bounds, Geometry::Rectangle(Geometry::Position{-7, 0}, Geometry::Width{30}, Geometry::Height{20}));
+}
+
+TEST_F(GuiTextInput, TheHighlightMovesWithThePanelOrigin) {
+	select_ell();
+
+	const auto bounds = input.selection_bounds(Geometry::Position{100, 50});
+	ASSERT_TRUE(bounds.has_value());
+	EXPECT_EQ(*bounds, Geometry::Rectangle(Geometry::Position{83, 50}, Geometry::Width{30}, Geometry::Height{20}));
+}
+
+TEST_F(GuiTextInput, TheHighlightCoversWholeMultiByteCharacters) {
+	focus();
+	// "a", "ã" (2 bytes), "b". Selecting only the "ã" is 20 wide, 2 bytes at 10 each.
+	input.set_text("a\xC3\xA3"
+				   "b");
+	press(Keyboard::Key::END);
+	press(Keyboard::Key::LEFT);
+	press(Keyboard::Key::LEFT, true);
+
+	const auto bounds = input.selection_bounds(no_origin);
+	ASSERT_TRUE(bounds.has_value());
+	EXPECT_EQ(bounds->width.value(), 20.0);
+	EXPECT_EQ(bounds->left().value, -32.0F);
+}
+
+TEST_F(GuiTextInput, ASelectionWithNoMeasuredWidthHasNoHighlightAndDoesNotThrow) {
+	ScriptedKeyboard zero_keyboard;
+	ScriptedMouse    zero_mouse;
+	auto             zero_width = make_input(zero_keyboard, zero_mouse, [](const std::string_view, const int32_t) {
+        return Opsiamethystos::Drivers::Font::TextMeasurement{0.0F, 20.0F};
+    });
+	click(zero_width, zero_mouse, right_edge_of_the_box);
+	zero_width.set_text("abc");
+	zero_keyboard.pressed = {Keyboard::Key::A};
+	zero_keyboard.control = true;
+	zero_width.handle_input(no_origin);
+
+	ASSERT_TRUE(zero_width.has_selection());
+	EXPECT_NO_THROW(static_cast<void>(zero_width.selection_bounds(no_origin)));
+	EXPECT_FALSE(zero_width.selection_bounds(no_origin).has_value());
+}
