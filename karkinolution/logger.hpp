@@ -1,6 +1,7 @@
 #pragma once
 
 #include "shared/kloggin/levels.hpp"
+#include "shared/kloggin/log_dispatcher.hpp"
 #include "shared/kloggin/logger.hpp"
 #include "shared/kloggin/sink/console_sink.hpp"
 #include "shared/kloggin/sink/file_sink.hpp"
@@ -9,8 +10,11 @@
 #include <utility>
 
 namespace Karkinolution {
-	inline KShared::KLoggin::Sink::ConsoleSink<KShared::KLoggin::Sink::ConsoleSinkOutput::STDOUT> _console_{};
-	inline KShared::KLoggin::Logger logger{std::move(_console_)};
+	inline KShared::KLoggin::Logger logger{[] {
+		KShared::KLoggin::LogDispatcher<> dispatcher;
+		dispatcher.emplace(KShared::KLoggin::Sink::ConsoleSink<KShared::KLoggin::Sink::ConsoleSinkOutput::STDOUT>{});
+		return dispatcher;
+	}()};
 
 	using LogLevel = KShared::KLoggin::Level;
 
