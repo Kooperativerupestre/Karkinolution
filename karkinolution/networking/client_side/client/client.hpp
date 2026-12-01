@@ -19,7 +19,6 @@
 #include <atomic>
 #include <cmath>
 #include <condition_variable>
-#include <iostream>
 #include <karkinolution/networking/asio_types.hpp>
 #include <karkinolution/networking/frame/world/core_aliases.hpp>
 #include <mutex>
@@ -178,10 +177,7 @@ namespace Karkinolution::Networking::ClientSide {
 
 				inline static std::atomic<int> client_count = 0;
 
-				void on_closed() {
-					std::cout << "Client was closed\n";
-					disconnect();
-				}
+				void on_closed();
 
 				void on_error(const std::string &nessage);
 				void receive();

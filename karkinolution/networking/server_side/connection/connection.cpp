@@ -15,7 +15,7 @@
 
 namespace Karkinolution::Networking::ServerSide::Connection {
 	void Connection::on_error(const std::string &error_message) {
-		logger.log<LogLevel::Error>(std::format("Error: {}", error_message));
+		logger.log<LogLevel::Error>(std::format("Connection {} failed: {}", id, error_message));
 
 		on_closed(*this);
 
@@ -28,6 +28,7 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 	}
 
 	void Connection::start() {
+		logger.log<LogLevel::Info>(std::format("Connection {} started", id));
 		receive();
 	}
 
@@ -44,6 +45,7 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 									if (error) {
 
 										if (error == asio::error::eof) {
+											logger.log<LogLevel::Info>(std::format("Connection {} closed by peer", id));
 											on_closed(*this);
 											close();
 											return;
@@ -53,6 +55,8 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 										return;
 									}
 
+									logger.log<LogLevel::Debug>(
+										std::format("Connection {} received {} bytes", id, bytes_received));
 									try {
 										protocol_session.receive(std::span(temporary_requests).first(bytes_received));
 									} catch (const std::exception &exception) {
@@ -100,7 +104,7 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 		asio::async_write(socket_,
 						  asio::buffer(sending_state.bytes.data(), sending_state.bytes.size()),
 
-						  [this](const AsioErrorCode &error, std::size_t) {
+						  [this](const AsioErrorCode &error, std::size_t bytes_sent) {
 							  if (error) {
 								  on_error(error.message());
 								  return;
@@ -108,7 +112,8 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 
 							  clear_sending_state();
 
-							  logger.log<LogLevel::Debug>("Response sent");
+							  logger.log<LogLevel::Debug>(
+								  std::format("Connection {} sent response ({} bytes)", id, bytes_sent));
 							  send_next();
 						  });
 	}

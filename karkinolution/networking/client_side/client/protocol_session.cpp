@@ -1,8 +1,11 @@
 #include "karkinolution/networking/client_side/client/protocol_session.hpp"
 
+#include "karkinolution/logger.hpp"
 #include "karkinolution/networking/frame/world/core_aliases.hpp"
 #include "karkinolution/networking/frame/world/models.hpp"
 #include "shared/functional/unreachable_or_throw.hpp"
+
+#include <format>
 
 namespace Karkinolution::Networking::ClientSide::Protocol {
 
@@ -103,7 +106,15 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			}
 			const auto added = world_session.deliver_response(response.value(), request_id);
 			if (!added) {
-				std::cout << "Pending requests reached the max size\n";
+				logger.log<LogLevel::Warning>(
+					std::format("Client discarded world response for request {} because it could not be delivered",
+								request_id));
+			} else {
+				logger.log<LogLevel::Debug>(
+					std::format("Client received world {} for request {} ({} bytes)",
+								type == Frames::World::BinaryTypes::Response ? "response" : "error",
+								request_id,
+								raw_frame->size()));
 			}
 		}
 	}
@@ -125,7 +136,13 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			assert(response.has_value());
 			const auto added = system_session.deliver_response(response.value(), response->get_call_id());
 			if (!added) {
-				std::cout << "Pending requests reached the max size\n";
+				logger.log<LogLevel::Warning>(
+					std::format("Client discarded system response for call {} because it could not be delivered",
+								response->get_call_id()));
+			} else {
+				logger.log<LogLevel::Debug>(std::format("Client received system response for call {} ({} bytes)",
+														response->get_call_id(),
+														raw_frame->size()));
 			}
 		}
 	}

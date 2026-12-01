@@ -1,5 +1,6 @@
 #include "karkinolution/networking/client_side/client/client.hpp"
 
+#include "karkinolution/logger.hpp"
 #include "karkinolution/networking/client_side/client/alias.hpp"
 #include "karkinolution/networking/client_side/client/pending_request.hpp"
 #include "karkinolution/networking/client_side/client/protocol_session.hpp"
@@ -13,7 +14,6 @@
 #include <chrono>
 #include <exception>
 #include <format>
-#include <iostream>
 #include <karkinolution/networking/asio_types.hpp>
 #include <karkinolution/networking/frame/system/motor.hpp>
 #include <karkinolution/networking/frame/world/motor.hpp>
@@ -114,7 +114,12 @@ namespace Karkinolution::Networking::ClientSide {
 		}
 
 		void Client::on_error(const std::string &error_message) {
-			std::cerr << "Error: " << error_message << "\n";
+			logger.log<LogLevel::Error>(
+				std::format("Client {} encountered an error: {}", get_nickname(), error_message));
+			disconnect();
+		}
+
+		void Client::on_closed() {
 			disconnect();
 		}
 
@@ -123,24 +128,32 @@ namespace Karkinolution::Networking::ClientSide {
 				asio::error_code ec;
 				socket_.shutdown(asio::ip::tcp::socket::shutdown_both, ec);
 				socket_.close(ec);
-				connected = false;
+				if (connected.exchange(false)) {
+					logger.log<LogLevel::Info>(std::format("Client {} disconnected", get_nickname()));
+				}
 				session.fail_pending_requests();
 			});
 		}
 
 		void Client::connect() {
 			if (connected) {
+				logger.log<LogLevel::Warning>(
+					std::format("Client {} cannot connect because it is already connected", get_nickname()));
 				throw ClientError("Client is already connected");
 			}
 
+			logger.log<LogLevel::Debug>(
+				std::format("Client {} resolving {}:{}", get_nickname(), config.host, config.port));
 			Karkinolution::Networking::AsioResolver  resolver(io_context_);
 			Karkinolution::Networking::AsioErrorCode error;
 
 			const auto endpoints = resolver.resolve(config.host, std::to_string(config.port), error);
 
 			if (error) {
-				throw ClientError(
-					std::format("Failed to resolve {}:{}: {}", config.host, config.port, error.message()));
+				const auto message =
+					std::format("Failed to resolve {}:{}: {}", config.host, config.port, error.message());
+				logger.log<LogLevel::Error>(std::format("Client {}: {}", get_nickname(), message));
+				throw ClientError(message);
 			}
 
 			error.clear();
@@ -148,10 +161,14 @@ namespace Karkinolution::Networking::ClientSide {
 			asio::connect(socket_, endpoints, error);
 
 			if (error) {
-				throw ClientError(
-					std::format("Failed to connect to {}:{}: {}", config.host, config.port, error.message()));
+				const auto message =
+					std::format("Failed to connect to {}:{}: {}", config.host, config.port, error.message());
+				logger.log<LogLevel::Error>(std::format("Client {}: {}", get_nickname(), message));
+				throw ClientError(message);
 			}
 			connected = true;
+			logger.log<LogLevel::Info>(
+				std::format("Client {} connected to {}:{}", get_nickname(), config.host, config.port));
 			asio::post(strand_, [this] {
 				receive();
 			});
@@ -169,6 +186,7 @@ namespace Karkinolution::Networking::ClientSide {
                                                                                         data.extra));
 
 			session.register_world_request(request_id);
+			logger.log<LogLevel::Debug>(std::format("Client {} queued world request {}", get_nickname(), request_id));
 			asio::post(strand_, [this, frame = std::move(raw_frame)]() mutable {
 				session.enqueue_world_request(frame);
 				send();
@@ -185,8 +203,14 @@ namespace Karkinolution::Networking::ClientSide {
 
 			if (!output) {
 				if (output.error() == Protocol::RequestFailure::DISCONNECTION) {
+					logger.log<LogLevel::Error>(
+						std::format("Client {} lost connection while waiting for world request {}",
+									get_nickname(),
+									request_id));
 					throw ClientError("Tried to request with the client disconnected");
 				}
+				logger.log<LogLevel::Warning>(
+					std::format("Client {} timed out waiting for world request {}", get_nickname(), request_id));
 				return std::unexpected(Protocol::RequestFailure::CANCEL);
 			}
 			return output;
@@ -213,6 +237,7 @@ namespace Karkinolution::Networking::ClientSide {
 
 
 			session.register_system_request(request_id);
+			logger.log<LogLevel::Debug>(std::format("Client {} queued system request {}", get_nickname(), request_id));
 
 			asio::post(strand_, [this, frame = std::move(raw_Frame)]() mutable {
 				session.enqueue_system_request(frame);
@@ -239,8 +264,14 @@ namespace Karkinolution::Networking::ClientSide {
 			const auto output     = session.await_system_response(request_id);
 			if (!output) {
 				if (output.error() == Protocol::RequestFailure::DISCONNECTION) {
+					logger.log<LogLevel::Error>(
+						std::format("Client {} lost connection while waiting for system call {}",
+									get_nickname(),
+									request_id));
 					throw ClientError("Tried to request with the client disconnected");
 				}
+				logger.log<LogLevel::Warning>(
+					std::format("Client {} timed out waiting for system call {}", get_nickname(), request_id));
 				return std::unexpected(Protocol::RequestFailure::CANCEL);
 			}
 			return output;
@@ -257,12 +288,11 @@ namespace Karkinolution::Networking::ClientSide {
 				return;
 			}
 
-
 			sending_state.prepare_sending_state(bytes.see_scope().value());
 			sending_state.enqueue_raw_bytes(bytes.see_frame().value());
 
-
 			sending_state.mark_as_finished();
+			const auto scope_name = bytes.see_scope().value() == Scope::Scope::WORLD ? "world" : "system";
 			current_async_operations_running.increment();
 			try {
 				asio::async_write(
@@ -270,7 +300,8 @@ namespace Karkinolution::Networking::ClientSide {
 					sending_state.take_buffer(),
 
 					asio::bind_executor(strand_,
-										[this](const Karkinolution::Networking::AsioErrorCode &error, std::size_t) {
+										[this, scope_name](const Karkinolution::Networking::AsioErrorCode &error,
+														   std::size_t                                     bytes_sent) {
 											KShared::Functional::ScopeGuard scope_guard{[this]() noexcept {
 												current_async_operations_running.decrement();
 											}};
@@ -283,10 +314,17 @@ namespace Karkinolution::Networking::ClientSide {
 											}
 											const auto has_reseted = sending_state.reset_if_finished();
 											assert(has_reseted);
+											logger.log<LogLevel::Debug>(
+												std::format("Client {} sent {}-scope frame ({} bytes)",
+															get_nickname(),
+															scope_name,
+															bytes_sent));
 											send();
 										}));
 			} catch (...) {
 				current_async_operations_running.decrement();
+				logger.log<LogLevel::Error>(
+					std::format("Client {} failed to start an asynchronous write", get_nickname()));
 				throw;
 			}
 		}
@@ -375,8 +413,14 @@ namespace Karkinolution::Networking::ClientSide {
 				client.emplace(io, config, name);
 				client->connect();
 				return client->is_connected();
+			} catch (const std::exception &exception) {
+				client.reset();
+				logger.log<LogLevel::Error>(
+					std::format("RuntimeClient {} failed to connect: {}", name, exception.what()));
+				return false;
 			} catch (...) {
 				client.reset();
+				logger.log<LogLevel::Error>(std::format("RuntimeClient {} failed to connect: unknown exception", name));
 				return false;
 			}
 		}
@@ -392,7 +436,13 @@ namespace Karkinolution::Networking::ClientSide {
 					client.reset();
 				}
 				return true;
+			} catch (const std::exception &exception) {
+				logger.log<LogLevel::Error>(
+					std::format("RuntimeClient {} failed to disconnect cleanly: {}", name, exception.what()));
+				return false;
 			} catch (...) {
+				logger.log<LogLevel::Error>(
+					std::format("RuntimeClient {} failed to disconnect cleanly: unknown exception", name));
 				return false;
 			}
 		}
