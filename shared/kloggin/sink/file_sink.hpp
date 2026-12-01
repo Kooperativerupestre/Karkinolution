@@ -18,7 +18,10 @@ namespace KShared {
 					int value;
 			};
 
-			template <Mb max_bytes_per_file = 5, std::size_t max_backup_files = 3> class FileSink {
+			template <Mb          max_bytes_per_file           = Mb{5},
+					  std::size_t max_backup_files             = 3,
+					  bool        clear_existing_file_on_start = false>
+			class FileSink {
 				private:
 
 					std::ofstream         file;
@@ -88,11 +91,13 @@ namespace KShared {
 				public:
 
 					explicit FileSink(const std::filesystem::path &path)
-						: file(path, std::ios::out | std::ios::app)
+						: file(path, std::ios::out | (clear_existing_file_on_start ? std::ios::trunc : std::ios::app))
 						, path_(path) {
 
-						if (FileSystem::exists(path.string())) {
-							current_file_size = std::filesystem::file_size(path);
+						if constexpr (!clear_existing_file_on_start) {
+							if (FileSystem::exists(path.string())) {
+								current_file_size = std::filesystem::file_size(path);
+							}
 						}
 
 						if (!file.is_open()) {
