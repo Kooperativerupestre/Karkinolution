@@ -138,6 +138,7 @@ namespace KShared {
 					queue.push(message);
 					size_bytes += message.size();
 					std::cout << "The size of the message being added is " << message.size() << "\n";
+					awaiter.notify_one();
 					return LogQueuePushOutput::Ok;
 				};
 
@@ -152,6 +153,7 @@ namespace KShared {
 
 					queue.emplace(message);
 					size_bytes += message.size();
+					awaiter.notify_one();
 					return LogQueuePushOutput::Ok;
 				}
 
