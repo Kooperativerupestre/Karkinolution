@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <iostream>
 #include <string>
+#include <syncstream>
 #include <utility>
 
 namespace KShared {
@@ -20,10 +21,10 @@ namespace KShared {
 
 				void write(const std::string &message) {
 					if constexpr (T == ConsoleSinkOutput::STDERR) {
-						std::cerr << message << "\n";
+						std::osyncstream(std::cerr) << message << '\n';
 						return;
 					} else if constexpr (T == ConsoleSinkOutput::STDOUT) {
-						std::cout << message << "\n";
+						std::osyncstream(std::cout) << message << '\n';
 						return;
 					}
 					std::unreachable();
