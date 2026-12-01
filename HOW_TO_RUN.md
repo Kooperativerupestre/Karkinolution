@@ -9,6 +9,8 @@ Run every command from the repository root. This page covers the first run. The 
 * Ninja
 * Clang 21 with GCC 16's libstdc++ headers and libraries. The presets select
   `clang-21` and configure `-stdlib=libstdc++ --gcc-toolchain=/usr`.
+  The libc++ CI presets use `-stdlib=libc++ -fexperimental-library`; libc++ needs
+  `-fexperimental-library` to enable `std::osyncstream`.
 * Git
 * [Conan 2.x](https://conan.io/) (`conan>=2.34.0`, available via `pip`, system packages, or `uv`)
 * [`uv`](https://docs.astral.sh/uv/) (optional, if using uv for Python/Conan tooling)
@@ -28,6 +30,10 @@ clang++-21 -std=c++23 -E -x c++ /dev/null -v
 printf '#include <expected>\nint main() { std::expected<int, int> value = 1; }\n' | \
   clang++-21 --gcc-toolchain=/usr -stdlib=libstdc++ -std=c++23 -x c++ -fsyntax-only -
 ```
+
+For a manual build using libc++, pass `-fexperimental-library` along with
+`-stdlib=libc++` in the C++ compiler flags. The `ci-libcxx` presets, including
+their sanitizer variants, set both flags automatically.
 
 Clone the repository:
 
