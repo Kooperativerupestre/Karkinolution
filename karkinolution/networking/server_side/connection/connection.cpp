@@ -1,11 +1,13 @@
 #include "karkinolution/networking/server_side/connection/connection.hpp"
 
 #include "karkinolution/global_aliasses.hpp"
+#include "karkinolution/logger.hpp"
 #include "karkinolution/world/world.hpp"
 #include "shared/core/id.hpp"
 
 #include <asio/buffer.hpp>
 #include <asio/write.hpp>
+#include <format>
 #include <iostream>
 #include <karkinolution/networking/frame/system/motor.hpp>
 #include <karkinolution/networking/scope/motor.hpp>
@@ -13,7 +15,7 @@
 
 namespace Karkinolution::Networking::ServerSide::Connection {
 	void Connection::on_error(const std::string &error_message) {
-		std::cerr << "Error: " << error_message << "\n";
+		logger.log<LogLevel::Error>(std::format("Error: {}", error_message));
 
 		on_closed(*this);
 
@@ -106,8 +108,7 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 
 							  clear_sending_state();
 
-							  std::cout << "Response sent 🦀\n";
-
+							  logger.log<LogLevel::Debug>("Response sent");
 							  send_next();
 						  });
 	}
