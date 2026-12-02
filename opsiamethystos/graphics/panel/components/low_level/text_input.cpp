@@ -50,6 +50,40 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 			const bool surrogate = codepoint >= 0xD800 && codepoint <= 0xDFFF;
 			return !control && !surrogate && codepoint <= 0x10FFFF;
 		}
+
+		bool is_word_separator(const char character) {
+			return character == ' ' || character == '\t' || character == '\n' || character == '\r' || character == '\f'
+				|| character == '\v';
+		}
+
+		std::size_t previous_word_boundary(const std::string_view text, std::size_t offset) {
+			while (offset > 0) {
+				const std::size_t previous = Utf8::previous_boundary(text, offset);
+				if (!is_word_separator(text[previous])) {
+					break;
+				}
+				offset = previous;
+			}
+
+			while (offset > 0) {
+				const std::size_t previous = Utf8::previous_boundary(text, offset);
+				if (is_word_separator(text[previous])) {
+					break;
+				}
+				offset = previous;
+			}
+			return offset;
+		}
+
+		std::size_t next_word_boundary(const std::string_view text, std::size_t offset) {
+			while (offset < text.size() && !is_word_separator(text[offset])) {
+				offset = Utf8::next_boundary(text, offset);
+			}
+			while (offset < text.size() && is_word_separator(text[offset])) {
+				offset = Utf8::next_boundary(text, offset);
+			}
+			return offset;
+		}
 	} // namespace
 
 	LowLevel::TextInput::TextInput(const Math::Geometry::Rectangle &bounds,
@@ -303,19 +337,24 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		// by one character and never stops inside a multi-byte one. Shift keeps the anchor in
 		// place, so the text between the anchor and the cursor becomes the selection.
 		using Drivers::Keyboard::Key;
-		const bool extend = keyboard_.shift_down();
+		const bool extend  = keyboard_.shift_down();
+		const bool control = keyboard_.control_down();
 		if (keyboard_.key_pressed(Key::LEFT)) {
 			if (!extend && has_selection()) {
 				move_cursor(selection_start(), false);
 			} else {
-				move_cursor(Utf8::previous_boundary(text_, cursor_), extend);
+				const std::size_t target =
+					control ? previous_word_boundary(text_, cursor_) : Utf8::previous_boundary(text_, cursor_);
+				move_cursor(target, extend);
 			}
 		}
 		if (keyboard_.key_pressed(Key::RIGHT)) {
 			if (!extend && has_selection()) {
 				move_cursor(selection_end(), false);
 			} else {
-				move_cursor(Utf8::next_boundary(text_, cursor_), extend);
+				const std::size_t target =
+					control ? next_word_boundary(text_, cursor_) : Utf8::next_boundary(text_, cursor_);
+				move_cursor(target, extend);
 			}
 		}
 		if (keyboard_.key_pressed(Key::HOME)) {

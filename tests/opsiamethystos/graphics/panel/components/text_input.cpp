@@ -527,6 +527,98 @@ TEST_F(GuiTextInput, TheArrowsMoveOneWholeCharacterAndStopAtTheEnds) {
 	}
 }
 
+TEST_F(GuiTextInput, ControlLeftMovesToTheStartOfTheCurrentGroupThenPreviousGroups) {
+	input.set_text("alpha beta");
+	focus();
+
+	press(Keyboard::Key::LEFT, false, true);
+	EXPECT_EQ(input.get_cursor(), 6U);
+
+	press(Keyboard::Key::LEFT, false, true);
+	EXPECT_EQ(input.get_cursor(), 0U);
+
+	press(Keyboard::Key::LEFT, false, true);
+	EXPECT_EQ(input.get_cursor(), 0U);
+}
+
+TEST_F(GuiTextInput, ControlRightSkipsRepeatedSpacesToTheNextGroup) {
+	input.set_text("alpha   beta");
+	focus();
+	press(Keyboard::Key::HOME);
+	press(Keyboard::Key::RIGHT);
+	press(Keyboard::Key::RIGHT);
+
+	press(Keyboard::Key::RIGHT, false, true);
+	EXPECT_EQ(input.get_cursor(), 8U);
+
+	press(Keyboard::Key::RIGHT, false, true);
+	EXPECT_EQ(input.get_cursor(), 12U);
+
+	press(Keyboard::Key::RIGHT, false, true);
+	EXPECT_EQ(input.get_cursor(), 12U);
+}
+
+TEST_F(GuiTextInput, ControlWordMovementKeepsPunctuationWithItsGroup) {
+	input.set_text("alpha,beta gamma");
+	focus();
+
+	press(Keyboard::Key::LEFT, false, true);
+	EXPECT_EQ(input.get_cursor(), 11U);
+
+	press(Keyboard::Key::LEFT, false, true);
+	EXPECT_EQ(input.get_cursor(), 0U);
+
+	press(Keyboard::Key::HOME);
+	press(Keyboard::Key::RIGHT, false, true);
+	EXPECT_EQ(input.get_cursor(), 11U);
+}
+
+TEST_F(GuiTextInput, ControlWordMovementKeepsUtf8CharactersWhole) {
+	input.set_text("caf\xC3\xA9"
+				   " au");
+	focus();
+
+	press(Keyboard::Key::LEFT, false, true);
+	EXPECT_EQ(input.get_cursor(), 6U);
+	EXPECT_TRUE(Utf8::is_boundary(input.get_text(), input.get_cursor()));
+
+	press(Keyboard::Key::LEFT, false, true);
+	EXPECT_EQ(input.get_cursor(), 0U);
+	EXPECT_TRUE(Utf8::is_boundary(input.get_text(), input.get_cursor()));
+}
+
+TEST_F(GuiTextInput, ControlShiftWordMovementExtendsAndShrinksTheSelection) {
+	input.set_text("alpha beta gamma");
+	focus();
+	press(Keyboard::Key::LEFT, true, true);
+
+	EXPECT_EQ(input.get_anchor(), 16U);
+	EXPECT_EQ(input.get_cursor(), 11U);
+	EXPECT_TRUE(input.has_selection());
+
+	press(Keyboard::Key::LEFT, true, true);
+	EXPECT_EQ(input.get_anchor(), 16U);
+	EXPECT_EQ(input.get_cursor(), 6U);
+
+	press(Keyboard::Key::RIGHT, true, true);
+	EXPECT_EQ(input.get_anchor(), 16U);
+	EXPECT_EQ(input.get_cursor(), 11U);
+}
+
+TEST_F(GuiTextInput, ControlWordMovementCollapsesAnExistingSelectionToItsEdge) {
+	input.set_text("alpha beta");
+	focus();
+	press(Keyboard::Key::HOME);
+	press(Keyboard::Key::RIGHT, true, true);
+	ASSERT_TRUE(input.has_selection());
+	ASSERT_EQ(input.selection_end(), 6U);
+
+	press(Keyboard::Key::LEFT, false, true);
+
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_EQ(input.get_cursor(), 0U);
+}
+
 TEST_F(GuiTextInput, HomeAndEndJumpToTheEdges) {
 	focus();
 	input.set_text("abc");

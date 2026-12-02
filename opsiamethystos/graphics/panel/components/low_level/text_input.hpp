@@ -29,9 +29,12 @@ namespace Opsiamethystos {
 					// offset into the text. It is always on a character boundary, never inside a
 					// multi-byte character, so it can never split one. Typing inserts at the cursor,
 					// Backspace deletes the character before it, Delete the one after it, and the
-					// Left, Right, Home and End keys move it. A click inside the box places it at the
-					// character boundary closest to the click. While the box has focus the cursor is
-					// drawn as a vertical line, placed by measuring the text before it.
+					// Left and Right move by one character, Ctrl+Left and Ctrl+Right move by
+					// whitespace-separated groups, and Home and End move to the line edges. Punctuation
+					// stays with its group. Shift extends a selection with any of these movements. A click
+					// inside the box places the cursor at the character boundary closest to the click.
+					// While the box has focus the cursor is drawn as a vertical line, placed by measuring
+					// the text before it.
 					//
 					// Selection: the box keeps two offsets, the anchor and the cursor. The anchor is
 					// where a selection started and the cursor is the end that moves, so the selected
