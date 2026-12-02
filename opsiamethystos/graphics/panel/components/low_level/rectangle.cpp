@@ -17,10 +17,7 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 
 	void LowLevel::Rectangle::draw(const Math::Geometry::Position &origin) const {
 
-		Render::draw_rectangle(Math::Geometry::Rectangle{Math::Geometry::Position{bounds_.left().value + origin.x,
-																				  bounds_.top().value + origin.y},
-														 bounds_.width,
-														 bounds_.height},
+		Render::draw_rectangle(Math::Geometry::Rectangle{bounds_.position + origin, bounds_.width, bounds_.height},
 							   color);
 	}
 

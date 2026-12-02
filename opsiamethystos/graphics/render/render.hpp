@@ -18,6 +18,7 @@ namespace Opsiamethystos {
 				Scissor &operator=(const Scissor &) = delete;
 		};
 
+		// Rectangle geometry uses center positions; rendering converts it to Raylib's top-left origin.
 		void draw_rectangle(const Math::Geometry::Rectangle &rectangle, const KShared::Colors::Color &color);
 		void draw_rectangle_lines(const Math::Geometry::Rectangle &rectangle,
 								  const Math::Geometry::Thickness &thickness,

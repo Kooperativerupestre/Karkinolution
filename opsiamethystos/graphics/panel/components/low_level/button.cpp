@@ -10,10 +10,7 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 												 const Math::Geometry::Position &origin) const {
 		const auto bounds = rectangle_component_.get_bounds();
 
-		Render::draw_rectangle(Math::Geometry::Rectangle{Math::Geometry::Position{bounds.left().value + origin.x,
-																				  bounds.top().value + origin.y},
-														 bounds.width,
-														 bounds.height},
+		Render::draw_rectangle(Math::Geometry::Rectangle{bounds.position + origin, bounds.width, bounds.height},
 							   style_.get(state));
 
 

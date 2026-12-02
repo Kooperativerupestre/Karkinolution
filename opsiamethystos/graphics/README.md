@@ -14,9 +14,9 @@ Clipped drawing uses the scoped `Render::Scissor` boundary. Its implementation
 owns Raylib's scissor calls, so callers can clip content without exposing
 Raylib types through public headers.
 
-Rectangle outlines use the geometry rectangle's center-position convention.
-The render implementation converts that center to Raylib's top-left origin so
-the outline aligns with the component bounds.
+Filled rectangles and outlines use the geometry rectangle's center-position
+convention. The render implementation converts that center to Raylib's
+top-left origin so each shape aligns with the component bounds.
 
 ## Layout and geometric shapes
 

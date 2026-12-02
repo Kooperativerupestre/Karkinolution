@@ -31,8 +31,8 @@ namespace Opsiamethystos {
 	}
 
 	void Render::draw_rectangle(const Math::Geometry::Rectangle &rectangle, const KShared::Colors::Color &color) {
-		DrawRectangle(rectangle.position.x,
-					  rectangle.position.y,
+		DrawRectangle(rectangle.left().value,
+					  rectangle.top().value,
 					  rectangle.width.value(),
 					  rectangle.height.value(),
 					  Opsiamethystos::Graphics::Panel::Colors::translate(color));
