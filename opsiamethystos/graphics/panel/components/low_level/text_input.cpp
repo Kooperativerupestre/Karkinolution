@@ -84,6 +84,19 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 			}
 			return offset;
 		}
+
+		std::size_t next_word_deletion_boundary(const std::string_view text, std::size_t offset) {
+			while (offset < text.size() && is_word_separator(text[offset])) {
+				offset = Utf8::next_boundary(text, offset);
+			}
+			while (offset < text.size() && !is_word_separator(text[offset])) {
+				offset = Utf8::next_boundary(text, offset);
+			}
+			while (offset < text.size() && is_word_separator(text[offset])) {
+				offset = Utf8::next_boundary(text, offset);
+			}
+			return offset;
+		}
 	} // namespace
 
 	LowLevel::TextInput::TextInput(const Math::Geometry::Rectangle &bounds,
@@ -391,14 +404,15 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 			paste();
 		}
 
-		// A deletion removes the selection when there is one, and otherwise the whole character on
-		// that side of the cursor, so the text stays well-formed. At the start (Backspace) or the
-		// end (Delete) there is nothing to remove.
+		// A deletion removes the selection when there is one. Otherwise, Backspace and Delete
+		// remove one whole character, or Ctrl+Backspace and Ctrl+Delete remove a whitespace-
+		// separated group while preserving UTF-8 boundaries.
 		if (keyboard_.key_pressed(Key::BACKSPACE)) {
 			if (has_selection()) {
 				delete_selection();
 			} else if (cursor_ > 0) {
-				const std::size_t start = Utf8::previous_boundary(text_, cursor_);
+				const std::size_t start =
+					control ? previous_word_boundary(text_, cursor_) : Utf8::previous_boundary(text_, cursor_);
 				text_.erase(start, cursor_ - start);
 				move_cursor(start, false);
 			}
@@ -407,7 +421,8 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 			if (has_selection()) {
 				delete_selection();
 			} else if (cursor_ < text_.size()) {
-				const std::size_t end = Utf8::next_boundary(text_, cursor_);
+				const std::size_t end =
+					control ? next_word_deletion_boundary(text_, cursor_) : Utf8::next_boundary(text_, cursor_);
 				text_.erase(cursor_, end - cursor_);
 				keep_cursor_visible();
 			}

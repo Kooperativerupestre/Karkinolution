@@ -27,14 +27,14 @@ namespace Opsiamethystos {
 					//
 					// Cursor: the box keeps an editing position between two characters, as a byte
 					// offset into the text. It is always on a character boundary, never inside a
-					// multi-byte character, so it can never split one. Typing inserts at the cursor,
-					// Backspace deletes the character before it, Delete the one after it, and the
-					// Left and Right move by one character, Ctrl+Left and Ctrl+Right move by
-					// whitespace-separated groups, and Home and End move to the line edges. Punctuation
-					// stays with its group. Shift extends a selection with any of these movements. A click
-					// inside the box places the cursor at the character boundary closest to the click.
-					// While the box has focus the cursor is drawn as a vertical line, placed by measuring
-					// the text before it.
+					// multi-byte character, so it can never split one. Typing inserts at the cursor.
+					// Backspace and Delete remove one character; Ctrl+Backspace and Ctrl+Delete remove
+					// text to the previous or next whitespace-separated group. Left and Right move by
+					// one character, Ctrl+Left and Ctrl+Right move by groups, and Home and End move to
+					// the line edges. Punctuation stays with its group. Shift extends a selection with
+					// any of these movements. A click inside the box places the cursor at the character
+					// boundary closest to the click. While focused, the cursor is drawn as a vertical
+					// line, placed by measuring the text before it.
 					//
 					// Selection: the box keeps two offsets, the anchor and the cursor. The anchor is
 					// where a selection started and the cursor is the end that moves, so the selected
@@ -44,8 +44,8 @@ namespace Opsiamethystos {
 					// two keys must work in both directions from the same starting point. Like the
 					// cursor, the anchor is always a character boundary. Shift with the arrows, Home
 					// or End moves only the cursor, so it extends or shrinks the selection. Control+A
-					// selects everything. Typing, Backspace and Delete replace or remove the whole
-					// selection. An arrow without Shift cancels the selection and goes to its edge
+					// selects everything. Typing and deletion replace or remove the whole selection.
+					// An arrow without Shift cancels the selection and goes to its edge
 					// (Left to the start, Right to the end) instead of stepping from the cursor,
 					// as in most editors. Home and End cancel it and go to the edge of the line. Only a
 					// box with focus has a selection: losing the focus clears it, and the cursor
@@ -291,15 +291,15 @@ namespace Opsiamethystos {
 							// last call is inserted at the cursor, in order; then the cursor moves (Left,
 							// Right, Home, End, extending the selection while Shift is held); then
 							// Control+A selects everything; then Control+C and Control+X copy and cut the
-							// selection; then Control+V pastes; then Backspace and Delete remove characters.
-							// So a frame that types and presses Backspace removes the character that was
-							// just typed. Several characters can arrive in one frame, so all of them are
-							// read.
+							// selection; then Control+V pastes; then Backspace and Delete remove a character
+							// or a group when Control is held. So a frame that types and presses Backspace
+							// removes the character that was just typed. Several characters can arrive in
+							// one frame, so all of them are read.
 							//
 							// A typed character that the box accepts replaces the selection, and the
 							// characters after it in the same frame go after it. A character that the box
 							// ignores, such as a tab, leaves the selection alone. Backspace and Delete
-							// remove only the selection when there is one, not one more character.
+							// remove only the selection when there is one, not one more character or group.
 							void handle_input(const Math::Geometry::Position &origin);
 
 							// Draws the box, clipped selection and text, and a border and cursor while

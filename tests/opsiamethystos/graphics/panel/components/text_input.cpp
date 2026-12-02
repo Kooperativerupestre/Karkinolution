@@ -658,6 +658,33 @@ TEST_F(GuiTextInput, BackspaceAtTheStartDoesNothing) {
 	EXPECT_EQ(input.get_cursor(), 0U);
 }
 
+TEST_F(GuiTextInput, ControlBackspaceDeletesGroupsAndTheirSeparatingSpaces) {
+	input.set_text("alpha   beta");
+	focus();
+
+	press(Keyboard::Key::BACKSPACE, false, true);
+	EXPECT_EQ(input.get_text(), "alpha   ");
+	EXPECT_EQ(input.get_cursor(), 8U);
+
+	press(Keyboard::Key::BACKSPACE, false, true);
+	EXPECT_TRUE(input.get_text().empty());
+	EXPECT_EQ(input.get_cursor(), 0U);
+}
+
+TEST_F(GuiTextInput, ControlBackspaceInsideAGroupDeletesOnlyThePrefixBeforeTheCursor) {
+	input.set_text("alpha beta");
+	focus();
+	press(Keyboard::Key::HOME);
+	for (int count = 0; count < 8; ++count) {
+		press(Keyboard::Key::RIGHT);
+	}
+
+	press(Keyboard::Key::BACKSPACE, false, true);
+
+	EXPECT_EQ(input.get_text(), "alpha ta");
+	EXPECT_EQ(input.get_cursor(), 6U);
+}
+
 TEST_F(GuiTextInput, DeleteRemovesTheWholeCharacterAfterTheCursorAndKeepsTheCursor) {
 	focus();
 	input.set_text("\xE2\x82\xAC"
@@ -671,6 +698,66 @@ TEST_F(GuiTextInput, DeleteRemovesTheWholeCharacterAfterTheCursorAndKeepsTheCurs
 	EXPECT_EQ(input.get_text(), "ab");
 	EXPECT_EQ(input.get_cursor(), 0U);
 	EXPECT_TRUE(Utf8::is_valid(input.get_text()));
+}
+
+TEST_F(GuiTextInput, ControlDeleteRemovesGroupsAndTheirFollowingSpaces) {
+	input.set_text("alpha   beta  gamma");
+	focus();
+	press(Keyboard::Key::HOME);
+
+	press(Keyboard::Key::DELETE_FORWARD, false, true);
+	EXPECT_EQ(input.get_text(), "beta  gamma");
+	EXPECT_EQ(input.get_cursor(), 0U);
+
+	press(Keyboard::Key::DELETE_FORWARD, false, true);
+	EXPECT_EQ(input.get_text(), "gamma");
+	EXPECT_EQ(input.get_cursor(), 0U);
+}
+
+TEST_F(GuiTextInput, ControlDeleteFromSeparatorsRemovesTheNextGroup) {
+	input.set_text("alpha   beta gamma");
+	focus();
+	press(Keyboard::Key::HOME);
+	for (int count = 0; count < 5; ++count) {
+		press(Keyboard::Key::RIGHT);
+	}
+
+	press(Keyboard::Key::DELETE_FORWARD, false, true);
+
+	EXPECT_EQ(input.get_text(), "alphagamma");
+	EXPECT_EQ(input.get_cursor(), 5U);
+}
+
+TEST_F(GuiTextInput, ControlWordDeletionKeepsUtf8CharactersWhole) {
+	input.set_text("caf\xC3\xA9"
+				   " au");
+	focus();
+	press(Keyboard::Key::HOME);
+	press(Keyboard::Key::DELETE_FORWARD, false, true);
+
+	EXPECT_EQ(input.get_text(), "au");
+	EXPECT_EQ(input.get_cursor(), 0U);
+	EXPECT_TRUE(Utf8::is_valid(input.get_text()));
+
+	input.set_text("caf\xC3\xA9");
+	press(Keyboard::Key::BACKSPACE, false, true);
+	EXPECT_TRUE(input.get_text().empty());
+	EXPECT_EQ(input.get_cursor(), 0U);
+	EXPECT_TRUE(Utf8::is_valid(input.get_text()));
+}
+
+TEST_F(GuiTextInput, ControlWordDeletionRemovesOnlyAnExistingSelection) {
+	select_ell();
+	press(Keyboard::Key::BACKSPACE, false, true);
+
+	EXPECT_EQ(input.get_text(), "ho");
+	EXPECT_EQ(input.get_cursor(), 1U);
+
+	select_ell();
+	press(Keyboard::Key::DELETE_FORWARD, false, true);
+
+	EXPECT_EQ(input.get_text(), "ho");
+	EXPECT_EQ(input.get_cursor(), 1U);
 }
 
 TEST_F(GuiTextInput, DeleteAtTheEndDoesNothing) {
