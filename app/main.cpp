@@ -32,7 +32,7 @@ namespace {
 		auto instructions = std::make_shared<Components::Component>(Components::AllComponents{
 			LowLevel::Text{Geometry::Rectangle{Geometry::Position{0, 95}, Geometry::Width{520}, Geometry::Height{30}},
 						   "Temporary TextInput demo: click the field, then try Home, End and typing.",
-						   KShared::Colors::Presets::DarkGray,
+						   KShared::Colors::Presets::Gray,
 						   20}});
 		if (!panel.add(instructions)) {
 			throw std::runtime_error("Failed to add text input demo instructions");
@@ -41,7 +41,7 @@ namespace {
 		auto input = std::make_shared<Components::Component>(Components::AllComponents{LowLevel::TextInput{
 			Geometry::Rectangle{Geometry::Position{0, 150}, Geometry::Width{360}, Geometry::Height{40}},
 			KShared::Colors::Presets::White,
-			KShared::Colors::Presets::DarkGray,
+			KShared::Colors::Presets::Gray,
 			KShared::Math::LV::CT::GreaterThanZeroValue<int>{20},
 			Opsiamethystos::Drivers::Keyboard::raylib_source(),
 			Opsiamethystos::Drivers::Mouse::raylib_source()}});
