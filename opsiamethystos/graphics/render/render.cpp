@@ -41,8 +41,8 @@ namespace Opsiamethystos {
 	void Render::draw_rectangle_lines(const Math::Geometry::Rectangle &rectangle,
 									  const Math::Geometry::Thickness &thickness,
 									  const KShared::Colors::Color    &color) {
-		DrawRectangleLinesEx(Rectangle{.x      = rectangle.position.x,
-									   .y      = rectangle.position.y,
+		DrawRectangleLinesEx(Rectangle{.x      = rectangle.left().value,
+									   .y      = rectangle.top().value,
 									   .width  = static_cast<float>(rectangle.width.value()),
 									   .height = static_cast<float>(rectangle.height.value())},
 							 thickness.value(),
