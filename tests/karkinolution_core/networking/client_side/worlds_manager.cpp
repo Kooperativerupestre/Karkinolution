@@ -15,7 +15,7 @@ namespace {
 	using Karkinolution::Networking::ClientSide::Protocol::RequestFailure;
 	using Karkinolution::Networking::ClientSide::Protocol::SystemSession;
 	using Karkinolution::Networking::ClientSide::Protocol::WorldSession;
-	using SystemResponse = Karkinolution::Networking::Frames::System::Models::SystemOutput::SystemOutput;
+	using SystemResponse = Karkinolution::Networking::Frames::System::Models::SystemOutput::Response;
 	using Karkinolution::Networking::ClientSide::World::SetWorldOutput;
 	using Karkinolution::Networking::ClientSide::World::WorldId;
 	using Karkinolution::Networking::ClientSide::World::WorldInexistenceReason;

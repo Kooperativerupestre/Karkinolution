@@ -8,17 +8,17 @@
 #include <optional>
 
 namespace Karkinolution::Networking::ServerSide::APIBYA::System {
-	Frames::System::Models::SystemOutput::SystemOutput
-	get_all_world_ids(const Frames::System::Models::SystemCall::SystemCall &call,
-					  Connection::SimulationAdapter::SimulationAdapter     &simulation);
+	Frames::System::Models::SystemOutput::Response
+	get_all_world_ids(const Frames::System::Models::SystemCall::Request &call,
+					  Connection::SimulationAdapter::SimulationAdapter  &simulation);
 
-	Frames::System::Models::SystemOutput::SystemOutput
-	config(const Frames::System::Models::SystemCall::SystemCall  &call,
+	Frames::System::Models::SystemOutput::Response
+	config(const Frames::System::Models::SystemCall::Request     &call,
 		   Connection::SimulationAdapter::SimulationAdapter      &simulation,
 		   std::optional<GiftLease<Karkinolution::World::World>> &world_lease);
 
-	Frames::System::Models::SystemOutput::SystemOutput
-	create_world(const Frames::System::Models::SystemCall::SystemCall  &call,
+	Frames::System::Models::SystemOutput::Response
+	create_world(const Frames::System::Models::SystemCall::Request     &call,
 				 Connection::SimulationAdapter::SimulationAdapter      &simulation,
 				 std::optional<GiftLease<Karkinolution::World::World>> &world_lease);
 } // namespace Karkinolution::Networking::ServerSide::APIBYA::System

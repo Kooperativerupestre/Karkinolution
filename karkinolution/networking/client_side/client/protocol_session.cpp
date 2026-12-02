@@ -125,9 +125,9 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 			const auto type = Frames::System::Parser::Internal::get_type(raw_frame.value());
 
-			std::optional<Frames::System::Models::SystemOutput::SystemOutput> response = std::nullopt;
+			std::optional<Frames::System::Models::SystemOutput::Response> response = std::nullopt;
 
-			if (type == Frames::System::Type::SystemOutput) {
+			if (type == Frames::System::Type::Response) {
 				response.emplace(Frames::System::Parser::parse_system_output_frame(raw_frame.value()));
 			} else {
 				throw ClientError("Client received a request frame from the server");

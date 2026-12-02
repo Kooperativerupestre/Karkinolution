@@ -15,8 +15,8 @@ namespace Karkinolution {
 
 
 			enum class Type : uint8_t {
-				SystemCall   = 2,
-				SystemOutput = 1
+				Request  = 2,
+				Response = 1
 			};
 
 			/*

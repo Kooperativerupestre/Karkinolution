@@ -31,7 +31,7 @@ namespace Karkinolution {
 						}
 					}
 
-					class SystemCall {
+					class Request {
 						private:
 
 							DeclaredSize                   declared_size;
@@ -62,11 +62,11 @@ namespace Karkinolution {
 								return extra;
 							}
 
-							SystemCall(DeclaredSize                   declared_size,
-									   const std::vector<std::byte>   payload,
-									   Frames::System::SystemCall::Id id,
-									   SystemCallSubTypes             sub_type,
-									   SystemCallExtra                extra = std::monostate{})
+							Request(DeclaredSize                   declared_size,
+									const std::vector<std::byte>   payload,
+									Frames::System::SystemCall::Id id,
+									SystemCallSubTypes             sub_type,
+									SystemCallExtra                extra = std::monostate{})
 								: declared_size(declared_size)
 								, payload(payload)
 								, id(id)
@@ -78,7 +78,7 @@ namespace Karkinolution {
 				} // namespace SystemCall
 
 				namespace SystemOutput {
-					class SystemOutput {
+					class Response {
 						private:
 
 							DeclaredSize                   declared_size;
@@ -89,10 +89,10 @@ namespace Karkinolution {
 						public:
 
 
-							SystemOutput(DeclaredSize                   declared_size,
-										 Frames::System::SystemCall::Id call_id,
-										 const std::vector<std::byte>  &payload,
-										 SystemOutputSubTypes           sub_type)
+							Response(DeclaredSize                   declared_size,
+									 Frames::System::SystemCall::Id call_id,
+									 const std::vector<std::byte>  &payload,
+									 SystemOutputSubTypes           sub_type)
 								: declared_size(declared_size)
 								, call_id(call_id)
 								, payload(payload)
@@ -117,7 +117,7 @@ namespace Karkinolution {
 
 				} // namespace SystemOutput
 
-				using FramesVariant = std::variant<SystemCall::SystemCall, SystemOutput::SystemOutput>;
+				using FramesVariant = std::variant<SystemCall::Request, SystemOutput::Response>;
 
 				class GenericFrame {
 					private:
@@ -127,10 +127,10 @@ namespace Karkinolution {
 					public:
 
 						Type get_type() const {
-							if (std::holds_alternative<SystemCall::SystemCall>(data)) {
-								return Type::SystemCall;
-							} else if (std::holds_alternative<SystemOutput::SystemOutput>(data)) {
-								return Type::SystemOutput;
+							if (std::holds_alternative<SystemCall::Request>(data)) {
+								return Type::Request;
+							} else if (std::holds_alternative<SystemOutput::Response>(data)) {
+								return Type::Response;
 							}
 							KShared::Functional::unreachable_or_throw("Invalid type of Frame (system)");
 						}
@@ -138,10 +138,10 @@ namespace Karkinolution {
 						DeclaredSize get_declared_size() const {
 							const auto type = get_type();
 
-							if (type == Type::SystemCall) {
-								return std::get<SystemCall::SystemCall>(data).get_declared_size();
-							} else if (type == Type::SystemOutput) {
-								return std::get<SystemOutput::SystemOutput>(data).get_declared_size();
+							if (type == Type::Request) {
+								return std::get<SystemCall::Request>(data).get_declared_size();
+							} else if (type == Type::Response) {
+								return std::get<SystemOutput::Response>(data).get_declared_size();
 							}
 							KShared::Functional::unreachable_or_throw();
 						}
@@ -149,10 +149,10 @@ namespace Karkinolution {
 						Detail::SubTypeVariant get_sub_type() const {
 							const auto type = get_type();
 
-							if (type == Type::SystemCall) {
-								return std::get<SystemCall::SystemCall>(data).get_sub_type();
-							} else if (type == Type::SystemOutput) {
-								return std::get<SystemOutput::SystemOutput>(data).get_sub_type();
+							if (type == Type::Request) {
+								return std::get<SystemCall::Request>(data).get_sub_type();
+							} else if (type == Type::Response) {
+								return std::get<SystemOutput::Response>(data).get_sub_type();
 							}
 							KShared::Functional::unreachable_or_throw();
 						}

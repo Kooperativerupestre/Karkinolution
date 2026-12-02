@@ -8,8 +8,8 @@
 #include <shared/functional/unreachable_or_throw.hpp>
 
 namespace Karkinolution::Networking::Frames::System {
-	Frames::System::Models::SystemOutput::SystemOutput
-	Processor::process(const Frames::System::Models::SystemCall::SystemCall         &call,
+	Frames::System::Models::SystemOutput::Response
+	Processor::process(const Frames::System::Models::SystemCall::Request            &call,
 					   ServerSide::Connection::SimulationAdapter::SimulationAdapter &simulation,
 					   std::optional<GiftLease<Karkinolution::World::World>>        &world_lease) {
 		const auto sub_type = call.get_sub_type();

@@ -41,11 +41,11 @@ namespace Karkinolution {
 				}
 
 				template <KShared::Binary::ByteRange T>
-				Models::SystemOutput::SystemOutput
+				Models::SystemOutput::Response
 				make_system_output(SystemOutputSubTypes sub_type, SystemCall::Id call_id, const T &payload) {
 					return {Parser::calculate_declared_size(
 								payload.size(),
-								Type::SystemOutput,
+								Type::Response,
 								Detail::SubTypeVariant{std::in_place_type<SystemOutputSubTypes>, sub_type}),
 							call_id,
 							copy_payload(payload),
@@ -53,19 +53,19 @@ namespace Karkinolution {
 				}
 
 				template <KShared::Binary::ByteRange T>
-				Models::SystemCall::SystemCall
+				Models::SystemCall::Request
 				make_system_call(SystemCallSubTypes                         sub_type,
 								 SystemCall::Id                             id,
 								 const T                                   &payload,
 								 const Models::SystemCall::SystemCallExtra &extra = std::monostate{}) {
-					return {Parser::calculate_declared_size(payload.size(), Type::SystemCall, sub_type),
+					return {Parser::calculate_declared_size(payload.size(), Type::Request, sub_type),
 							copy_payload(payload),
 							id,
 							sub_type,
 							extra};
 				}
 
-				Models::SystemOutput::SystemOutput make_none_system_output(SystemCall::Id call_id);
+				Models::SystemOutput::Response make_none_system_output(SystemCall::Id call_id);
 
 				template <KShared::Binary::ByteRange T>
 				std::vector<std::byte>
@@ -74,7 +74,7 @@ namespace Karkinolution {
 
 					const auto declared_size = Parser::calculate_declared_size(
 						payload.size(),
-						Type::SystemOutput,
+						Type::Response,
 						Detail::SubTypeVariant{std::in_place_type<SystemOutputSubTypes>, sub_type});
 
 					frame.reserve(declared_size + Layout::DeclaredSize::SIZE);
@@ -85,7 +85,7 @@ namespace Karkinolution {
 
 					// type
 
-					append_type(frame, Type::SystemOutput);
+					append_type(frame, Type::Response);
 
 					// sub type
 
@@ -106,8 +106,7 @@ namespace Karkinolution {
 									 const Models::SystemCall::SystemCallExtra &extra = std::monostate{}) {
 					std::vector<std::byte> frame;
 
-					const auto declared_size =
-						Parser::calculate_declared_size(payload.size(), Type::SystemCall, sub_type);
+					const auto declared_size = Parser::calculate_declared_size(payload.size(), Type::Request, sub_type);
 
 					frame.reserve(declared_size + Layout::DeclaredSize::SIZE);
 
@@ -117,7 +116,7 @@ namespace Karkinolution {
 
 					// type
 
-					append_type(frame, Type::SystemCall);
+					append_type(frame, Type::Request);
 
 					// sub type
 
@@ -127,7 +126,7 @@ namespace Karkinolution {
 
 					KShared::Binary::Utils::append_bytes(frame, KShared::Binary::Serializer::serialize(id));
 					if (sub_type == SystemCallSubTypes::CREATE_WORLD) {
-						Models::SystemCall::SystemCall{declared_size, copy_payload(payload), id, sub_type, extra};
+						Models::SystemCall::Request{declared_size, copy_payload(payload), id, sub_type, extra};
 						KShared::Binary::Utils::append_bytes(
 							frame,
 							KShared::Binary::Serializer::serialize(

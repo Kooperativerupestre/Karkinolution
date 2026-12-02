@@ -11,8 +11,8 @@ namespace Karkinolution {
 	namespace Networking {
 		namespace Frames::System {
 			namespace Processor {
-				Frames::System::Models::SystemOutput::SystemOutput
-				process(const Frames::System::Models::SystemCall::SystemCall         &call,
+				Frames::System::Models::SystemOutput::Response
+				process(const Frames::System::Models::SystemCall::Request            &call,
 						ServerSide::Connection::SimulationAdapter::SimulationAdapter &simulation,
 						std::optional<GiftLease<Karkinolution::World::World>>        &world_lease);
 			} // namespace Processor

@@ -5,17 +5,17 @@
 #include "karkinolution/networking/frame/system/motor.hpp"
 
 namespace Karkinolution::Networking::ServerSide::APIBYA::System {
-	Frames::System::Models::SystemOutput::SystemOutput
-	get_all_world_ids(const Frames::System::Models::SystemCall::SystemCall &call,
-					  Connection::SimulationAdapter::SimulationAdapter     &simulation) {
+	Frames::System::Models::SystemOutput::Response
+	get_all_world_ids(const Frames::System::Models::SystemCall::Request &call,
+					  Connection::SimulationAdapter::SimulationAdapter  &simulation) {
 		return Frames::System::Motor::make_system_output(
 			Frames::System::SystemOutputSubTypes::AllWorldIds,
 			call.get_id(),
 			Frames::System::Interpreter::SRI::serialize(simulation.get_all_world_ids()));
 	}
 
-	Frames::System::Models::SystemOutput::SystemOutput
-	config(const Frames::System::Models::SystemCall::SystemCall  &call,
+	Frames::System::Models::SystemOutput::Response
+	config(const Frames::System::Models::SystemCall::Request     &call,
 		   Connection::SimulationAdapter::SimulationAdapter      &simulation,
 		   std::optional<GiftLease<Karkinolution::World::World>> &world_lease) {
 		const auto result =
@@ -26,8 +26,8 @@ namespace Karkinolution::Networking::ServerSide::APIBYA::System {
 														 Frames::System::Interpreter::SRI::serialize(result));
 	}
 
-	Frames::System::Models::SystemOutput::SystemOutput
-	create_world(const Frames::System::Models::SystemCall::SystemCall  &call,
+	Frames::System::Models::SystemOutput::Response
+	create_world(const Frames::System::Models::SystemCall::Request     &call,
 				 Connection::SimulationAdapter::SimulationAdapter      &simulation,
 				 std::optional<GiftLease<Karkinolution::World::World>> &world_lease) {
 		const auto &extra   = std::get<Frames::System::Models::SystemCall::CreateWorldExtra>(call.get_extra());

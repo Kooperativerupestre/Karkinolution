@@ -50,7 +50,7 @@ TEST(FrameBase, ParsesSystemTypeAndNestedSubtypeVariant) {
 
 	ASSERT_TRUE(std::holds_alternative<Karkinolution::Networking::Frames::System::Type>(type));
 	EXPECT_EQ(std::get<Karkinolution::Networking::Frames::System::Type>(type),
-			  Karkinolution::Networking::Frames::System::Type::SystemOutput);
+			  Karkinolution::Networking::Frames::System::Type::Response);
 	ASSERT_TRUE(std::holds_alternative<Karkinolution::Networking::Frames::System::Detail::SubTypeVariant>(sub_type));
 	const auto &system_sub_type = std::get<Karkinolution::Networking::Frames::System::Detail::SubTypeVariant>(sub_type);
 	EXPECT_EQ(std::get<Karkinolution::Networking::Frames::System::SystemOutput::SubType>(system_sub_type),

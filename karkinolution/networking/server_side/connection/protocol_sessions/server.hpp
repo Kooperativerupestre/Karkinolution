@@ -27,10 +27,10 @@ namespace Karkinolution::Networking::ServerSide::Connection::ProtocolSessions {
 			explicit ServerSession(SimulationAdapter::SimulationAdapter &simulation)
 				: simulation(simulation) {}
 
-			void                                               receive(std::span<const std::byte> bytes);
-			bool                                               has_response() const;
-			Frames::System::Models::SystemOutput::SystemOutput pop_response();
-			bool                                               has_world() const;
-			World::World                                      &world();
+			void                                           receive(std::span<const std::byte> bytes);
+			bool                                           has_response() const;
+			Frames::System::Models::SystemOutput::Response pop_response();
+			bool                                           has_world() const;
+			World::World                                  &world();
 	};
 } // namespace Karkinolution::Networking::ServerSide::Connection::ProtocolSessions

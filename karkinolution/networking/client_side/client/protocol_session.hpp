@@ -155,7 +155,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 	};
 
 	class SystemSession
-		: public AbstractSession<Frames::System::Models::SystemOutput::SystemOutput, Frames::System::SystemCall::Id> {
+		: public AbstractSession<Frames::System::Models::SystemOutput::Response, Frames::System::SystemCall::Id> {
 		public:
 
 			BufferExistence                                has_frame() const;

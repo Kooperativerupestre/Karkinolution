@@ -31,11 +31,11 @@ namespace Karkinolution {
 
 				constexpr std::uint32_t
 				calculate_declared_size(std::uint32_t payload_size, Type type, const Detail::SubTypeVariant &sub_type) {
-					if (type == Type::SystemCall) {
+					if (type == Type::Request) {
 						if (const auto* system_call_sub_type = std::get_if<SystemCallSubTypes>(&sub_type)) {
 							return SystemCall::calculate_declared_size(payload_size, *system_call_sub_type);
 						}
-					} else if (type == Type::SystemOutput) {
+					} else if (type == Type::Response) {
 						if (const auto* system_output_sub_type = std::get_if<SystemOutputSubTypes>(&sub_type)) {
 							return SystemOutput::calculate_declared_size(payload_size, *system_output_sub_type);
 						}
@@ -45,11 +45,11 @@ namespace Karkinolution {
 
 				constexpr std::uint32_t
 				calculate_payload_size(std::uint32_t declared_size, Type type, const Detail::SubTypeVariant &sub_type) {
-					if (type == Type::SystemCall) {
+					if (type == Type::Request) {
 						if (const auto* system_call_sub_type = std::get_if<SystemCallSubTypes>(&sub_type)) {
 							return SystemCall::calculate_payload_size(declared_size, *system_call_sub_type);
 						}
-					} else if (type == Type::SystemOutput) {
+					} else if (type == Type::Response) {
 						if (const auto* system_output_sub_type = std::get_if<SystemOutputSubTypes>(&sub_type)) {
 							return SystemOutput::calculate_payload_size(declared_size, *system_output_sub_type);
 						}
@@ -66,9 +66,9 @@ namespace Karkinolution {
 				template <KShared::Binary::ByteRange T> std::vector<std::byte> get_payload(const T &bytes) {
 					const auto type = Internal::get_type(bytes);
 
-					if (type == Type::SystemCall) {
+					if (type == Type::Request) {
 						return SystemCall::get_payload(bytes);
-					} else if (type == Type::SystemOutput) {
+					} else if (type == Type::Response) {
 						return SystemOutput::get_payload(bytes);
 					}
 					KShared::Functional::unreachable_or_throw("Invalid type of Frame (system)");
@@ -79,7 +79,7 @@ namespace Karkinolution {
 				}
 
 				template <KShared::Binary::ByteRange T>
-				Models::SystemCall::SystemCall parse_system_call_frame(const T &bytes) {
+				Models::SystemCall::Request parse_system_call_frame(const T &bytes) {
 					const auto sub_type = std::get<SystemCallSubTypes>(Internal::get_sub_type(bytes));
 					Models::SystemCall::SystemCallExtra extra = std::monostate{};
 					if (sub_type == SystemCallSubTypes::CREATE_WORLD) {
@@ -95,7 +95,7 @@ namespace Karkinolution {
 				}
 
 				template <KShared::Binary::ByteRange T>
-				Models::SystemOutput::SystemOutput parse_system_output_frame(const T &bytes) {
+				Models::SystemOutput::Response parse_system_output_frame(const T &bytes) {
 					const auto sub_type = std::get<SystemOutputSubTypes>(Internal::get_sub_type(bytes));
 
 					return {Internal::get_declared_size(bytes),
@@ -110,9 +110,9 @@ namespace Karkinolution {
 					}
 					const auto type = Internal::get_type(bytes);
 
-					if (type == Type::SystemCall) {
+					if (type == Type::Request) {
 						return SystemCall::has_frame(bytes);
-					} else if (type == Type::SystemOutput) {
+					} else if (type == Type::Response) {
 						return SystemOutput::has_frame(bytes);
 					}
 					KShared::Functional::unreachable_or_throw();
