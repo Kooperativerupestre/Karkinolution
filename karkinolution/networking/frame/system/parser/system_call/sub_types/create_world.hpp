@@ -6,31 +6,30 @@
 
 #include <karkinolution/networking/frame/system/parser/internal.hpp>
 
-namespace Karkinolution::Networking::Frames::System::Parser::SystemCall::ST::CreateWorld {
+namespace Karkinolution::Networking::Frames::System::Parser::Request::ST::CreateWorld {
 	template <KShared::Binary::ByteRange T> bool get_auto_connect(const T &bytes) {
-		return KShared::Binary::Deserializer::read_bool(bytes,
-														Layout::SystemCall::ST::CreateWorld::AutoConnect::OFFSET);
+		return KShared::Binary::Deserializer::read_bool(bytes, Layout::Request::ST::CreateWorld::AutoConnect::OFFSET);
 	}
 
 	template <KShared::Binary::ByteRange T> std::vector<std::byte> get_payload(const T &bytes) {
 		std::vector<std::byte> payload;
 		payload.insert(
 			payload.end(),
-			bytes.begin() + Layout::SystemCall::ST::CreateWorld::Payload::OFFSET,
-			bytes.begin() + Layout::SystemCall::ST::CreateWorld::Payload::OFFSET
-				+ Internal::calculate_payload_size(bytes, Layout::SystemCall::ST::CreateWorld::FIXED_HEADER_SIZE));
+			bytes.begin() + Layout::Request::ST::CreateWorld::Payload::OFFSET,
+			bytes.begin() + Layout::Request::ST::CreateWorld::Payload::OFFSET
+				+ Internal::calculate_payload_size(bytes, Layout::Request::ST::CreateWorld::FIXED_HEADER_SIZE));
 		return payload;
 	}
 
 	constexpr std::uint32_t calculate_declared_size(std::uint32_t payload_size) {
-		return Internal::calculate_declared_size(payload_size, Layout::SystemCall::ST::CreateWorld::FIXED_HEADER_SIZE);
+		return Internal::calculate_declared_size(payload_size, Layout::Request::ST::CreateWorld::FIXED_HEADER_SIZE);
 	}
 
 	constexpr std::uint32_t calculate_payload_size(std::uint32_t declared_size) {
-		return Internal::calculate_payload_size(declared_size, Layout::SystemCall::ST::CreateWorld::FIXED_HEADER_SIZE);
+		return Internal::calculate_payload_size(declared_size, Layout::Request::ST::CreateWorld::FIXED_HEADER_SIZE);
 	}
 
 	template <KShared::Binary::ByteRange T> Internal::FrameExistence has_frame(const T &bytes) {
-		return Internal::has_frame(bytes, Layout::SystemCall::ST::CreateWorld::FIXED_HEADER_SIZE);
+		return Internal::has_frame(bytes, Layout::Request::ST::CreateWorld::FIXED_HEADER_SIZE);
 	}
-} // namespace Karkinolution::Networking::Frames::System::Parser::SystemCall::ST::CreateWorld
+} // namespace Karkinolution::Networking::Frames::System::Parser::Request::ST::CreateWorld

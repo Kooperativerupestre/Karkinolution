@@ -6,7 +6,7 @@
 namespace Karkinolution {
 	namespace Networking {
 		namespace Frames::System {
-			Models::SystemOutput::Response Motor::make_none_system_output(SystemCall::Id call_id) {
+			Models::Response::Response Motor::make_none_system_output(Request::Id call_id) {
 				return make_system_output(SystemOutputSubTypes::None, call_id, std::vector<std::byte>{});
 			}
 		} // namespace Frames::System

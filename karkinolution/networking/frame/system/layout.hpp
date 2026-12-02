@@ -13,8 +13,8 @@ namespace Karkinolution {
 				using Type         = Base::Layout::Type;
 				using SubType      = Base::Layout::SubType;
 
-				namespace SystemCall {
-					using Id             = KShared::Binary::Next<SubType, sizeof(Frames::System::SystemCall::Id)>;
+				namespace Request {
+					using Id             = KShared::Binary::Next<SubType, sizeof(Frames::System::Request::Id)>;
 					using GenericPayload = KShared::Binary::Field<Id::END, 0>;
 					inline constexpr std::size_t FIXED_HEADER_SIZE = GenericPayload::END;
 
@@ -38,10 +38,10 @@ namespace Karkinolution {
 							inline constexpr std::size_t FIXED_HEADER_SIZE = Payload::END;
 						} // namespace CreateWorld
 					} // namespace ST
-				} // namespace SystemCall
+				} // namespace Request
 
-				namespace SystemOutput {
-					using CallId         = KShared::Binary::Next<SubType, sizeof(Frames::System::SystemCall::Id)>;
+				namespace Response {
+					using CallId         = KShared::Binary::Next<SubType, sizeof(Frames::System::Request::Id)>;
 					using GenericPayload = KShared::Binary::Field<CallId::END, 0>;
 					inline constexpr std::size_t FIXED_HEADER_SIZE = GenericPayload::END;
 
@@ -64,7 +64,7 @@ namespace Karkinolution {
 							inline constexpr std::size_t FIXED_HEADER_SIZE = Payload::END;
 						} // namespace WorldCreated
 					} // namespace ST
-				} // namespace SystemOutput
+				} // namespace Response
 			} // namespace Layout
 		} // namespace Frames::System
 	} // namespace Networking

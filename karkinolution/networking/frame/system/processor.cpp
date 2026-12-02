@@ -8,8 +8,8 @@
 #include <shared/functional/unreachable_or_throw.hpp>
 
 namespace Karkinolution::Networking::Frames::System {
-	Frames::System::Models::SystemOutput::Response
-	Processor::process(const Frames::System::Models::SystemCall::Request            &call,
+	Frames::System::Models::Response::Response
+	Processor::process(const Frames::System::Models::Request::Request               &call,
 					   ServerSide::Connection::SimulationAdapter::SimulationAdapter &simulation,
 					   std::optional<GiftLease<Karkinolution::World::World>>        &world_lease) {
 		const auto sub_type = call.get_sub_type();
@@ -23,6 +23,6 @@ namespace Karkinolution::Networking::Frames::System {
 		} else if (sub_type == Frames::System::SystemCallSubTypes::CREATE_WORLD) {
 			return ServerSide::APIBYA::System::create_world(call, simulation, world_lease);
 		}
-		KShared::Functional::unreachable_or_throw("Invalid sub type of SystemCall");
+		KShared::Functional::unreachable_or_throw("Invalid sub type of Request");
 	}
 } // namespace Karkinolution::Networking::Frames::System

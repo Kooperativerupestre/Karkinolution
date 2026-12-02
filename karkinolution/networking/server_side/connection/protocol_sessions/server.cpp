@@ -73,7 +73,7 @@ namespace Karkinolution::Networking::ServerSide::Connection::ProtocolSessions {
 		return !system_outputs.view().empty();
 	}
 
-	Frames::System::Models::SystemOutput::Response ServerSession::pop_response() {
+	Frames::System::Models::Response::Response ServerSession::pop_response() {
 		return system_outputs.pop_front();
 	}
 

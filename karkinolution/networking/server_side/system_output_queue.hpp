@@ -8,8 +8,8 @@ namespace Karkinolution::Networking::ServerSide::Connection::ProtocolSessions {
 	class SystemOutputQueue {
 		private:
 
-			static constexpr std::size_t                               SYSTEM_OUTPUT_MAX_SIZE = 20;
-			std::queue<Frames::System::Models::SystemOutput::Response> frames;
+			static constexpr std::size_t                           SYSTEM_OUTPUT_MAX_SIZE = 20;
+			std::queue<Frames::System::Models::Response::Response> frames;
 
 		public:
 
@@ -17,7 +17,7 @@ namespace Karkinolution::Networking::ServerSide::Connection::ProtocolSessions {
 				return frames;
 			}
 
-			bool add(const Frames::System::Models::SystemOutput::Response &frame) {
+			bool add(const Frames::System::Models::Response::Response &frame) {
 				if (frames.size() >= SYSTEM_OUTPUT_MAX_SIZE) {
 					return false;
 				}
@@ -26,7 +26,7 @@ namespace Karkinolution::Networking::ServerSide::Connection::ProtocolSessions {
 				return true;
 			}
 
-			Frames::System::Models::SystemOutput::Response pop_front() {
+			Frames::System::Models::Response::Response pop_front() {
 				auto frame = std::move(frames.front());
 				frames.pop();
 				return frame;

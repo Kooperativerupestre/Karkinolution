@@ -236,7 +236,7 @@ namespace Karkinolution::Networking::ClientSide {
 			return output;
 		}
 
-		Frames::System::SystemCall::Id Client::send_without_waiting_system_scope(const SystemRequestData &data) {
+		Frames::System::Request::Id Client::send_without_waiting_system_scope(const SystemRequestData &data) {
 			Validator::validate_is_connected(*this);
 
 			const auto request_id = next_request_id.fetch_add(1);
@@ -254,7 +254,7 @@ namespace Karkinolution::Networking::ClientSide {
 			return request_id;
 		}
 
-		Frames::System::SystemCall::Id Client::handshake() {
+		Frames::System::Request::Id Client::handshake() {
 			return send_without_waiting_system_scope(
 				SystemRequestData{.sub_type = Frames::System::SystemCallSubTypes::HANDSHAKE, .payload = {}});
 		}
@@ -273,7 +273,7 @@ namespace Karkinolution::Networking::ClientSide {
 			return response;
 		}
 
-		SystemResponseResult Client::pop_response_system_scope(Frames::System::SystemCall::Id id) {
+		SystemResponseResult Client::pop_response_system_scope(Frames::System::Request::Id id) {
 			const auto output = session.pop_system_response(id);
 
 			if (!output) {
@@ -476,7 +476,7 @@ namespace Karkinolution::Networking::ClientSide {
 			}
 		}
 
-		SystemResponseResult RuntimeClient::pop_response_system_scope(Frames::System::SystemCall::Id id) {
+		SystemResponseResult RuntimeClient::pop_response_system_scope(Frames::System::Request::Id id) {
 			Validator::validate_is_connected(*this);
 
 			return client->pop_response_system_scope(id);
@@ -488,7 +488,7 @@ namespace Karkinolution::Networking::ClientSide {
 			return client->request_system_scope(data);
 		}
 
-		Frames::System::SystemCall::Id RuntimeClient::handshake() {
+		Frames::System::Request::Id RuntimeClient::handshake() {
 			Validator::validate_is_connected(*this);
 
 			return client->handshake();
@@ -500,7 +500,7 @@ namespace Karkinolution::Networking::ClientSide {
 			return client->handshake_and_await();
 		}
 
-		Frames::System::SystemCall::Id RuntimeClient::send_without_waiting_system_scope(const SystemRequestData &data) {
+		Frames::System::Request::Id RuntimeClient::send_without_waiting_system_scope(const SystemRequestData &data) {
 			Validator::validate_is_connected(*this);
 
 			return client->send_without_waiting_system_scope(data);

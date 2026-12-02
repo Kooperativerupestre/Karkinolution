@@ -5,7 +5,7 @@
 #include "shared/binary/serializer.hpp"
 
 namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
-	namespace SystemCall {
+	namespace Request {
 		std::array<std::byte, SRI::Layout::Config::TOTAL_SIZE>
 		SRI::make_config(Karkinolution::World::WorldId world_id) {
 			std::array<std::byte, SRI::Layout::Config::TOTAL_SIZE> bytes{};
@@ -29,7 +29,7 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 																std::size_t                   offset) {
 			return Interpreter::WorldPreset::DSI::deserialize(bytes, offset);
 		}
-	} // namespace SystemCall
+	} // namespace Request
 
 	namespace DSI {
 		Models::WorldCreatedOutput get_world_created(const std::vector<std::byte> &bytes, std::size_t offset) {
@@ -37,7 +37,7 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 		}
 	} // namespace DSI
 
-	namespace SystemOutput::SRI {
+	namespace Response::SRI {
 		std::array<std::byte,
 				   ::Karkinolution::Networking::Frames::System::Interpreter::SRI::Layout::ConfigOutput::TotalSize>
 		make_config_output(const ConfigOutput &output) {
@@ -51,5 +51,5 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 												 0);
 			return bytes;
 		}
-	} // namespace SystemOutput::SRI
+	} // namespace Response::SRI
 } // namespace Karkinolution::Networking::Frames::System::MessageInterpreters

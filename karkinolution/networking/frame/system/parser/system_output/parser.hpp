@@ -13,7 +13,7 @@ namespace Karkinolution {
 	namespace Networking {
 		namespace Frames::System {
 			namespace Parser {
-				namespace SystemOutput {
+				namespace Response {
 					inline constexpr std::uint32_t calculate_declared_size(std::uint32_t        payload_size,
 																		   SystemOutputSubTypes sub_type) {
 						switch (sub_type) {
@@ -29,7 +29,7 @@ namespace Karkinolution {
 								return ST::WorldCreated::calculate_declared_size(payload_size);
 						}
 
-						KShared::Functional::unreachable_or_throw("Invalid sub type of SystemOutput (frame)");
+						KShared::Functional::unreachable_or_throw("Invalid sub type of Response (frame)");
 					}
 
 					inline std::uint32_t calculate_payload_size(std::uint32_t        declared_size,
@@ -47,7 +47,7 @@ namespace Karkinolution {
 								return ST::WorldCreated::calculate_payload_size(declared_size);
 						}
 
-						KShared::Functional::unreachable_or_throw("Invalid sub type of SystemOutput (frame)");
+						KShared::Functional::unreachable_or_throw("Invalid sub type of Response (frame)");
 					}
 
 					template <KShared::Binary::ByteRange T>
@@ -71,7 +71,7 @@ namespace Karkinolution {
 								return ST::WorldCreated::get_payload(bytes);
 						}
 
-						KShared::Functional::unreachable_or_throw("Invalid sub type of SystemOutput (frame)");
+						KShared::Functional::unreachable_or_throw("Invalid sub type of Response (frame)");
 					}
 
 					template <KShared::Binary::ByteRange T> Internal::FrameExistence has_frame(const T &bytes) {
@@ -94,7 +94,7 @@ namespace Karkinolution {
 					}
 
 
-				} // namespace SystemOutput
+				} // namespace Response
 			} // namespace Parser
 		} // namespace Frames::System
 	} // namespace Networking

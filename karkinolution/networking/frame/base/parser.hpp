@@ -35,9 +35,9 @@ namespace Karkinolution::Networking::Frames::Base::Parser {
 		} else {
 			const auto type = std::get<System::Type>(get_type<ScopeType>(bytes));
 			if (type == System::Type::Request) {
-				return System::Detail::SubTypeVariant{System::SystemCall::SubType{raw}};
+				return System::Detail::SubTypeVariant{System::Request::SubType{raw}};
 			}
-			return System::Detail::SubTypeVariant{System::SystemOutput::SubType{raw}};
+			return System::Detail::SubTypeVariant{System::Response::SubType{raw}};
 		}
 	}
 

@@ -15,7 +15,7 @@ namespace {
 	using Karkinolution::Networking::ClientSide::Protocol::RequestFailure;
 	using Karkinolution::Networking::ClientSide::Protocol::SystemSession;
 	using Karkinolution::Networking::ClientSide::Protocol::WorldSession;
-	using SystemResponse = Karkinolution::Networking::Frames::System::Models::SystemOutput::Response;
+	using SystemResponse = Karkinolution::Networking::Frames::System::Models::Response::Response;
 	using Karkinolution::Networking::ClientSide::World::SetWorldOutput;
 	using Karkinolution::Networking::ClientSide::World::WorldId;
 	using Karkinolution::Networking::ClientSide::World::WorldInexistenceReason;
@@ -23,7 +23,7 @@ namespace {
 	using Karkinolution::Networking::ClientSide::World::WorldStorage;
 	using Karkinolution::Networking::Frames::System::SystemOutputSubTypes;
 	using Karkinolution::Networking::Frames::System::Interpreter::SRI::serialize;
-	using Karkinolution::Networking::Frames::System::MessageInterpreters::SystemOutput::SRI::make_config_output;
+	using Karkinolution::Networking::Frames::System::MessageInterpreters::Response::SRI::make_config_output;
 	using Karkinolution::Networking::Frames::System::Motor::make_system_output;
 
 	class FakeClient {

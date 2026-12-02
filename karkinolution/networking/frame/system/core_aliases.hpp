@@ -5,8 +5,8 @@
 namespace Karkinolution {
 	namespace Networking {
 		namespace Frames::System {
-			using SystemCallSubTypes   = SystemCall::SubType;
-			using SystemOutputSubTypes = SystemOutput::SubType;
+			using SystemCallSubTypes   = Request::SubType;
+			using SystemOutputSubTypes = Response::SubType;
 		} // namespace Frames::System
 	} // namespace Networking
 } // namespace Karkinolution

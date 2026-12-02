@@ -29,7 +29,7 @@ namespace Karkinolution {
 			These functions will always start with the "generic" prefix. They are then used in parser.hpp
 			(within that type's directory) instead of calling a dedicated implementation for that subtype.
 			*/
-			namespace SystemCall {
+			namespace Request {
 				using Id = KShared::Core::Id::BaseIdType;
 				enum class SubType : uint8_t {
 					CONFIG            = 0, // Yes
@@ -46,25 +46,25 @@ namespace Karkinolution {
 
 					namespace CreateWorld {}
 				} // namespace ST
-			} // namespace SystemCall
+			} // namespace Request
 
-			namespace SystemOutput {
+			namespace Response {
 				using CallId = KShared::Core::Id::BaseIdType;
 
 
 				enum class SubType : uint8_t {
-					// Can have more fields than SystemOutput base?
+					// Can have more fields than Response base?
 					AllWorldIds  = 1, // No
 					WorldState   = 2, // Yes
 					None         = 3, // No
 					ConfigOutput = 4, // No
 					WorldCreated = 5  // No
 				};
-			} // namespace SystemOutput
+			} // namespace Response
 
 			namespace Detail {
 				template <typename T> using UnderlyingType = std::underlying_type_t<T>;
-				using SubTypeVariant                       = std::variant<SystemCall::SubType, SystemOutput::SubType>;
+				using SubTypeVariant                       = std::variant<Request::SubType, Response::SubType>;
 			} // namespace Detail
 		} // namespace Frames::System
 	} // namespace Networking

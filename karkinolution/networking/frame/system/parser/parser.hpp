@@ -33,11 +33,11 @@ namespace Karkinolution {
 				calculate_declared_size(std::uint32_t payload_size, Type type, const Detail::SubTypeVariant &sub_type) {
 					if (type == Type::Request) {
 						if (const auto* system_call_sub_type = std::get_if<SystemCallSubTypes>(&sub_type)) {
-							return SystemCall::calculate_declared_size(payload_size, *system_call_sub_type);
+							return Request::calculate_declared_size(payload_size, *system_call_sub_type);
 						}
 					} else if (type == Type::Response) {
 						if (const auto* system_output_sub_type = std::get_if<SystemOutputSubTypes>(&sub_type)) {
-							return SystemOutput::calculate_declared_size(payload_size, *system_output_sub_type);
+							return Response::calculate_declared_size(payload_size, *system_output_sub_type);
 						}
 					}
 					KShared::Functional::unreachable_or_throw("Frame type and sub type do not match");
@@ -47,11 +47,11 @@ namespace Karkinolution {
 				calculate_payload_size(std::uint32_t declared_size, Type type, const Detail::SubTypeVariant &sub_type) {
 					if (type == Type::Request) {
 						if (const auto* system_call_sub_type = std::get_if<SystemCallSubTypes>(&sub_type)) {
-							return SystemCall::calculate_payload_size(declared_size, *system_call_sub_type);
+							return Request::calculate_payload_size(declared_size, *system_call_sub_type);
 						}
 					} else if (type == Type::Response) {
 						if (const auto* system_output_sub_type = std::get_if<SystemOutputSubTypes>(&sub_type)) {
-							return SystemOutput::calculate_payload_size(declared_size, *system_output_sub_type);
+							return Response::calculate_payload_size(declared_size, *system_output_sub_type);
 						}
 					}
 					KShared::Functional::unreachable_or_throw("Frame type and sub type do not match");
@@ -67,9 +67,9 @@ namespace Karkinolution {
 					const auto type = Internal::get_type(bytes);
 
 					if (type == Type::Request) {
-						return SystemCall::get_payload(bytes);
+						return Request::get_payload(bytes);
 					} else if (type == Type::Response) {
-						return SystemOutput::get_payload(bytes);
+						return Response::get_payload(bytes);
 					}
 					KShared::Functional::unreachable_or_throw("Invalid type of Frame (system)");
 				}
@@ -79,29 +79,26 @@ namespace Karkinolution {
 				}
 
 				template <KShared::Binary::ByteRange T>
-				Models::SystemCall::Request parse_system_call_frame(const T &bytes) {
+				Models::Request::Request parse_system_call_frame(const T &bytes) {
 					const auto sub_type = std::get<SystemCallSubTypes>(Internal::get_sub_type(bytes));
-					Models::SystemCall::SystemCallExtra extra = std::monostate{};
+					Models::Request::SystemCallExtra extra = std::monostate{};
 					if (sub_type == SystemCallSubTypes::CREATE_WORLD) {
-						extra = Models::SystemCall::CreateWorldExtra{
-							.auto_connect = SystemCall::ST::CreateWorld::get_auto_connect(bytes)};
+						extra = Models::Request::CreateWorldExtra{
+							.auto_connect = Request::ST::CreateWorld::get_auto_connect(bytes)};
 					}
 
 					return {Internal::get_declared_size(bytes),
 							get_payload(bytes),
-							SystemCall::get_id(bytes),
+							Request::get_id(bytes),
 							sub_type,
 							extra};
 				}
 
 				template <KShared::Binary::ByteRange T>
-				Models::SystemOutput::Response parse_system_output_frame(const T &bytes) {
+				Models::Response::Response parse_system_output_frame(const T &bytes) {
 					const auto sub_type = std::get<SystemOutputSubTypes>(Internal::get_sub_type(bytes));
 
-					return {Internal::get_declared_size(bytes),
-							SystemOutput::get_id(bytes),
-							get_payload(bytes),
-							sub_type};
+					return {Internal::get_declared_size(bytes), Response::get_id(bytes), get_payload(bytes), sub_type};
 				}
 
 				template <KShared::Binary::ByteRange T> Internal::FrameExistence has_frame(const T &bytes) {
@@ -111,9 +108,9 @@ namespace Karkinolution {
 					const auto type = Internal::get_type(bytes);
 
 					if (type == Type::Request) {
-						return SystemCall::has_frame(bytes);
+						return Request::has_frame(bytes);
 					} else if (type == Type::Response) {
-						return SystemOutput::has_frame(bytes);
+						return Response::has_frame(bytes);
 					}
 					KShared::Functional::unreachable_or_throw();
 				}

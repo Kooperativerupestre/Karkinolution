@@ -13,7 +13,7 @@ namespace Karkinolution {
 	namespace Networking {
 		namespace Frames::System {
 			namespace Parser {
-				namespace SystemCall {
+				namespace Request {
 					inline constexpr std::uint32_t calculate_declared_size(std::uint32_t      payload_size,
 																		   SystemCallSubTypes sub_type) {
 						switch (sub_type) {
@@ -27,7 +27,7 @@ namespace Karkinolution {
 								return ST::CreateWorld::calculate_declared_size(payload_size);
 						}
 
-						KShared::Functional::unreachable_or_throw("Invalid sub type of SystemCall (frame)");
+						KShared::Functional::unreachable_or_throw("Invalid sub type of Request (frame)");
 					}
 
 					inline std::uint32_t calculate_payload_size(std::uint32_t      declared_size,
@@ -42,7 +42,7 @@ namespace Karkinolution {
 							case SystemCallSubTypes::CREATE_WORLD:
 								return ST::CreateWorld::calculate_payload_size(declared_size);
 						}
-						KShared::Functional::unreachable_or_throw("Invalid sub type of SystemCall (frame)");
+						KShared::Functional::unreachable_or_throw("Invalid sub type of Request (frame)");
 					}
 
 					template <KShared::Binary::ByteRange T>
@@ -62,7 +62,7 @@ namespace Karkinolution {
 						} else if (sub_type == SystemCallSubTypes::CREATE_WORLD) {
 							return ST::CreateWorld::get_payload(bytes);
 						}
-						KShared::Functional::unreachable_or_throw("Invalid sub type of SystemCall (frame))");
+						KShared::Functional::unreachable_or_throw("Invalid sub type of Request (frame))");
 					}
 
 					template <KShared::Binary::ByteRange T> Internal::FrameExistence has_frame(const T &bytes) {
@@ -80,7 +80,7 @@ namespace Karkinolution {
 						KShared::Functional::unreachable_or_throw();
 					}
 
-				} // namespace SystemCall
+				} // namespace Request
 			} // namespace Parser
 		} // namespace Frames::System
 	} // namespace Networking

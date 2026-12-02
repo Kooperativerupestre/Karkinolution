@@ -86,7 +86,7 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 		sending_state.bytes = std::visit(
 			[](const auto &response) {
 				using Response = std::decay_t<decltype(response)>;
-				if constexpr (std::is_same_v<Response, Frames::System::Models::SystemOutput::Response>) {
+				if constexpr (std::is_same_v<Response, Frames::System::Models::Response::Response>) {
 					return Scope::Motor::make_system_frame(
 						Frames::System::Motor::make_raw_system_output(response.get_sub_type(),
 																	  response.get_call_id(),

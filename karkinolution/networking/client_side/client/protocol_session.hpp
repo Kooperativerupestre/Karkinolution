@@ -155,7 +155,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 	};
 
 	class SystemSession
-		: public AbstractSession<Frames::System::Models::SystemOutput::Response, Frames::System::SystemCall::Id> {
+		: public AbstractSession<Frames::System::Models::Response::Response, Frames::System::Request::Id> {
 		public:
 
 			BufferExistence                                has_frame() const;
@@ -262,13 +262,13 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			WorldResponseResult pop_world_response(Frames::World::RequestId id);
 
 			// doesn't block caller thread. If it has response, send, if it doesn't have, doesn't send
-			SystemResponseResult pop_system_response(Frames::System::SystemCall::Id id);
+			SystemResponseResult pop_system_response(Frames::System::Request::Id id);
 
 			// block the thread until the response arrives (stops if it reaches timeout)
 			WorldResponseResult await_world_response(Frames::World::RequestId id);
 
 			// block the thread until the response arrives (stops if it reaches timeout)
-			SystemResponseResult await_system_response(Frames::System::SystemCall::Id id);
+			SystemResponseResult await_system_response(Frames::System::Request::Id id);
 
 			void fail_pending_requests();
 
@@ -276,7 +276,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 			void register_world_request(Frames::World::RequestId id);
 
-			void register_system_request(Frames::System::SystemCall::Id id);
+			void register_system_request(Frames::System::Request::Id id);
 
 			void enqueue_world_request(std::span<const std::byte> new_bytes);
 
@@ -353,15 +353,15 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			// doesn't block caller thread. If it has response, send, if it doesn't have, doesn't send
 
 
-			SystemResponseResult pop_system_response(Frames::System::SystemCall::Id id);
+			SystemResponseResult pop_system_response(Frames::System::Request::Id id);
 
 			WorldResponseResult await_world_response(Frames::World::RequestId id);
 
-			SystemResponseResult await_system_response(Frames::System::SystemCall::Id id);
+			SystemResponseResult await_system_response(Frames::System::Request::Id id);
 
 			void register_world_request(Frames::World::RequestId id);
 
-			void register_system_request(Frames::System::SystemCall::Id id);
+			void register_system_request(Frames::System::Request::Id id);
 
 			SessionManager() {}
 

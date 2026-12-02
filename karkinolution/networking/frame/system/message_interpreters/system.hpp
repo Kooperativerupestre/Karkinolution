@@ -8,7 +8,7 @@
 #include <vector>
 
 namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
-	namespace SystemCall {
+	namespace Request {
 		namespace SRI {
 			namespace Layout {
 				namespace Config {
@@ -30,16 +30,16 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 			Karkinolution::World::WorldPreset get_create_world(const std::vector<std::byte> &bytes,
 															   std::size_t                   offset = 0);
 		} // namespace DSI
-	} // namespace SystemCall
+	} // namespace Request
 
 	namespace DSI {
 		Models::WorldCreatedOutput get_world_created(const std::vector<std::byte> &bytes, std::size_t offset = 0);
 	} // namespace DSI
 
-	namespace SystemOutput::SRI {
+	namespace Response::SRI {
 		std::array<std::byte,
 				   ::Karkinolution::Networking::Frames::System::Interpreter::SRI::Layout::ConfigOutput::TotalSize>
 											make_config_output(const ConfigOutput &output);
 		std::array<std::byte, sizeof(bool)> make_world_created(const Models::WorldCreatedOutput &output);
-	} // namespace SystemOutput::SRI
+	} // namespace Response::SRI
 } // namespace Karkinolution::Networking::Frames::System::MessageInterpreters

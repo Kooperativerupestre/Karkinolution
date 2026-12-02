@@ -6,28 +6,26 @@
 
 #include <karkinolution/networking/frame/system/parser/internal.hpp>
 
-namespace Karkinolution::Networking::Frames::System::Parser::SystemOutput::ST::WorldCreated {
+namespace Karkinolution::Networking::Frames::System::Parser::Response::ST::WorldCreated {
 	template <KShared::Binary::ByteRange T> std::vector<std::byte> get_payload(const T &bytes) {
 		std::vector<std::byte> payload;
 		payload.insert(
 			payload.end(),
-			bytes.begin() + Layout::SystemOutput::ST::WorldCreated::Payload::OFFSET,
-			bytes.begin() + Layout::SystemOutput::ST::WorldCreated::Payload::OFFSET
-				+ Internal::calculate_payload_size(bytes, Layout::SystemOutput::ST::WorldCreated::FIXED_HEADER_SIZE));
+			bytes.begin() + Layout::Response::ST::WorldCreated::Payload::OFFSET,
+			bytes.begin() + Layout::Response::ST::WorldCreated::Payload::OFFSET
+				+ Internal::calculate_payload_size(bytes, Layout::Response::ST::WorldCreated::FIXED_HEADER_SIZE));
 		return payload;
 	}
 
 	constexpr std::uint32_t calculate_declared_size(std::uint32_t payload_size) {
-		return Internal::calculate_declared_size(payload_size,
-												 Layout::SystemOutput::ST::WorldCreated::FIXED_HEADER_SIZE);
+		return Internal::calculate_declared_size(payload_size, Layout::Response::ST::WorldCreated::FIXED_HEADER_SIZE);
 	}
 
 	constexpr std::uint32_t calculate_payload_size(std::uint32_t declared_size) {
-		return Internal::calculate_payload_size(declared_size,
-												Layout::SystemOutput::ST::WorldCreated::FIXED_HEADER_SIZE);
+		return Internal::calculate_payload_size(declared_size, Layout::Response::ST::WorldCreated::FIXED_HEADER_SIZE);
 	}
 
 	template <KShared::Binary::ByteRange T> Internal::FrameExistence has_frame(const T &bytes) {
-		return Internal::has_frame(bytes, Layout::SystemOutput::ST::WorldCreated::FIXED_HEADER_SIZE);
+		return Internal::has_frame(bytes, Layout::Response::ST::WorldCreated::FIXED_HEADER_SIZE);
 	}
-} // namespace Karkinolution::Networking::Frames::System::Parser::SystemOutput::ST::WorldCreated
+} // namespace Karkinolution::Networking::Frames::System::Parser::Response::ST::WorldCreated

@@ -10,11 +10,11 @@
 namespace {
 	using namespace Karkinolution::Networking::Frames::System;
 
-	constexpr SystemCall::Id call_id = 42;
+	constexpr Request::Id call_id = 42;
 } // namespace
 
 TEST(SystemFrames, RawSystemCallRoundTripsItsTypeSubtypeIdAndPayload) {
-	const auto payload = MessageInterpreters::SystemCall::SRI::make_config(123);
+	const auto payload = MessageInterpreters::Request::SRI::make_config(123);
 	const auto raw     = Motor::make_raw_system_call(SystemCallSubTypes::CONFIG, call_id, payload);
 
 	ASSERT_EQ(Parser::has_frame(raw), Parser::Internal::FrameExistence::YES);
@@ -22,7 +22,7 @@ TEST(SystemFrames, RawSystemCallRoundTripsItsTypeSubtypeIdAndPayload) {
 
 	EXPECT_EQ(parsed.get_id(), call_id);
 	EXPECT_EQ(parsed.get_sub_type(), SystemCallSubTypes::CONFIG);
-	EXPECT_EQ(MessageInterpreters::SystemCall::DSI::get_config(parsed.get_payload()), 123);
+	EXPECT_EQ(MessageInterpreters::Request::DSI::get_config(parsed.get_payload()), 123);
 }
 
 TEST(SystemFrames, HandshakeSystemCallRoundTripsWithoutPayload) {
@@ -37,7 +37,7 @@ TEST(SystemFrames, HandshakeSystemCallRoundTripsWithoutPayload) {
 }
 
 TEST(SystemFrames, RawSystemOutputRoundTripsItsTypeSubtypeCallIdAndPayload) {
-	const auto payload = MessageInterpreters::SystemOutput::SRI::make_config_output({.could_connect = true});
+	const auto payload = MessageInterpreters::Response::SRI::make_config_output({.could_connect = true});
 	const auto raw     = Motor::make_raw_system_output(SystemOutputSubTypes::ConfigOutput, call_id, payload);
 
 	ASSERT_EQ(Parser::has_frame(raw), Parser::Internal::FrameExistence::YES);
@@ -53,23 +53,23 @@ TEST(SystemFrames, CreateWorldPreservesItsAutoConnectHeaderAndPresetPayload) {
 		.seed    = 42,
 		.size    = {.width = KShared::Math::Units::Width{100.0}, .height = KShared::Math::Units::Height{200.0}},
 		.epsilon = 5.0f};
-	const auto payload = MessageInterpreters::SystemCall::SRI::make_create_world(preset);
+	const auto payload = MessageInterpreters::Request::SRI::make_create_world(preset);
 	const auto raw     = Motor::make_raw_system_call(SystemCallSubTypes::CREATE_WORLD,
                                                  call_id,
                                                  payload,
-                                                 Models::SystemCall::CreateWorldExtra{.auto_connect = true});
+                                                 Models::Request::CreateWorldExtra{.auto_connect = true});
 
 	ASSERT_EQ(Parser::has_frame(raw), Parser::Internal::FrameExistence::YES);
 	const auto parsed = Parser::parse_system_call_frame(raw);
-	ASSERT_TRUE(std::holds_alternative<Models::SystemCall::CreateWorldExtra>(parsed.get_extra()));
-	EXPECT_TRUE(std::get<Models::SystemCall::CreateWorldExtra>(parsed.get_extra()).auto_connect);
-	EXPECT_EQ(MessageInterpreters::SystemCall::DSI::get_create_world(parsed.get_payload()).seed, preset.seed);
-	EXPECT_DOUBLE_EQ(MessageInterpreters::SystemCall::DSI::get_create_world(parsed.get_payload()).size.width.value,
+	ASSERT_TRUE(std::holds_alternative<Models::Request::CreateWorldExtra>(parsed.get_extra()));
+	EXPECT_TRUE(std::get<Models::Request::CreateWorldExtra>(parsed.get_extra()).auto_connect);
+	EXPECT_EQ(MessageInterpreters::Request::DSI::get_create_world(parsed.get_payload()).seed, preset.seed);
+	EXPECT_DOUBLE_EQ(MessageInterpreters::Request::DSI::get_create_world(parsed.get_payload()).size.width.value,
 					 preset.size.width.value);
 }
 
 TEST(SystemFrames, WorldCreatedOutputRoundTripsItsBooleanPayload) {
-	const auto payload = MessageInterpreters::SystemOutput::SRI::make_world_created({.world_created = true});
+	const auto payload = MessageInterpreters::Response::SRI::make_world_created({.world_created = true});
 	const auto raw     = Motor::make_raw_system_output(SystemOutputSubTypes::WorldCreated, call_id, payload);
 
 	ASSERT_EQ(Parser::has_frame(raw), Parser::Internal::FrameExistence::YES);
