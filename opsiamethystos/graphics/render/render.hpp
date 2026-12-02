@@ -8,6 +8,16 @@
 
 namespace Opsiamethystos {
 	namespace Render {
+		class Scissor {
+			public:
+
+				explicit Scissor(const Math::Geometry::Rectangle &rectangle);
+				~Scissor();
+
+				Scissor(const Scissor &)            = delete;
+				Scissor &operator=(const Scissor &) = delete;
+		};
+
 		void draw_rectangle(const Math::Geometry::Rectangle &rectangle, const KShared::Colors::Color &color);
 		void draw_rectangle_lines(const Math::Geometry::Rectangle &rectangle,
 								  const Math::Geometry::Thickness &thickness,

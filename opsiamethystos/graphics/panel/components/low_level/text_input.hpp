@@ -22,9 +22,8 @@ namespace Opsiamethystos {
 				namespace LowLevel {
 					// A single-line text box: the user types and the text grows.
 					//
-					// This is a deliberately simple version. A text longer than the box is drawn past
-					// its right edge (there is no scrolling or clipping yet). That is added in a later
-					// version.
+					// When the text is wider than the box, the view scrolls horizontally to keep the
+					// cursor visible. The text, selection and cursor are clipped to the box.
 					//
 					// Cursor: the box keeps an editing position between two characters, as a byte
 					// offset into the text. It is always on a character boundary, never inside a
@@ -97,6 +96,8 @@ namespace Opsiamethystos {
 							Rectangle   background_;
 							std::string text_;
 							std::size_t cursor_ = 0;
+							// Horizontal text offset, adjusted to keep the cursor in the visible area.
+							float horizontal_scroll_ = 0.0F;
 							// Where the selection started. Equal to cursor_ when nothing is selected.
 							std::size_t                                                              anchor_ = 0;
 							Drivers::Keyboard::Source                                                keyboard_;
@@ -125,6 +126,9 @@ namespace Opsiamethystos {
 							// Moves the cursor to `target`. The anchor goes with it unless the selection is
 							// being extended, in which case it stays and the text between the two is selected.
 							void move_cursor(std::size_t target, bool extend_selection);
+
+							// Adjusts the horizontal view so the cursor remains inside the text viewport.
+							void keep_cursor_visible();
 
 							// Removes the selected text and puts the cursor and the anchor where it was.
 							void delete_selection();
@@ -233,8 +237,7 @@ namespace Opsiamethystos {
 							}
 
 							// The horizontal position of the cursor, in the same coordinates as
-							// get_bounds() (relative to the panel): the left edge of the box, plus the
-							// padding, plus the measured width of the text before the cursor.
+							// get_bounds() (relative to the panel), after horizontal scrolling.
 							[[nodiscard]]
 							float cursor_x() const;
 
@@ -255,9 +258,13 @@ namespace Opsiamethystos {
 							void set_text(std::string text);
 
 							// The box has a fixed size, so any slot is accepted. The text does not
-							// change the size of the box.
+							// change the size of the box. A new width may change the horizontal view.
 							bool set_slot(const Math::Geometry::Rectangle &slot) {
-								return background_.set_slot(slot);
+								if (!background_.set_slot(slot)) {
+									return false;
+								}
+								keep_cursor_visible();
+								return true;
 							}
 
 							[[nodiscard]]
@@ -292,9 +299,8 @@ namespace Opsiamethystos {
 							// remove only the selection when there is one, not one more character.
 							void handle_input(const Math::Geometry::Position &origin);
 
-							// Draws the box, the selection highlight behind the text, the text, and a border
-							// and the cursor while the box has focus. The text starts at the left edge of
-							// the box and is vertically centered.
+							// Draws the box, clipped selection and text, and a border and cursor while
+							// focused. The text is vertically centered.
 							void draw(const Math::Geometry::Position &origin) const;
 
 							// What the panel calls every frame: input first, then drawing. Splitting

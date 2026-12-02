@@ -3,10 +3,23 @@
 #include "shared/core/color.hpp"
 #include "shared/math/stats/compile_values.hpp"
 
+#include <cmath>
 #include <opsiamethystos/graphics/render/render.hpp>
 #include <raylib.h>
 
 namespace Opsiamethystos {
+	Render::Scissor::Scissor(const Math::Geometry::Rectangle &rectangle) {
+		const int left   = static_cast<int>(std::floor(rectangle.left().value));
+		const int top    = static_cast<int>(std::floor(rectangle.top().value));
+		const int right  = static_cast<int>(std::ceil(rectangle.right().value));
+		const int bottom = static_cast<int>(std::ceil(rectangle.floor().value));
+		BeginScissorMode(left, top, right - left, bottom - top);
+	}
+
+	Render::Scissor::~Scissor() {
+		EndScissorMode();
+	}
+
 	void Render::draw_line(const Math::Geometry::Position  &begin,
 						   const Math::Geometry::Position  &end,
 						   const Math::Geometry::Thickness &thickness,

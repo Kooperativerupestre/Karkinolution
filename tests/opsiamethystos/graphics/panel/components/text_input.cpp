@@ -809,6 +809,74 @@ TEST_F(GuiTextInput, TheCursorAddsTheMeasuredWidthOfTheTextBeforeIt) {
 	EXPECT_EQ(last_measured, "ab");
 }
 
+TEST_F(GuiTextInput, TheCursorStaysVisibleWhenTextExtendsPastTheBox) {
+	input.set_text("abcdefghijklm");
+
+	const auto bounds = input.get_bounds();
+
+	EXPECT_LE(input.cursor_x(), bounds.right().value - LowLevel::TextInput::text_padding);
+	EXPECT_GE(input.cursor_x(), bounds.left().value + LowLevel::TextInput::text_padding);
+}
+
+TEST_F(GuiTextInput, MovingTheCursorToTheStartScrollsBackToTheBeginning) {
+	input.set_text("abcdefghijklm");
+	focus();
+	press(Keyboard::Key::HOME);
+
+	EXPECT_FLOAT_EQ(input.cursor_x(), input.get_bounds().left().value + LowLevel::TextInput::text_padding);
+}
+
+TEST_F(GuiTextInput, ClickingUsesTheScrolledTextPosition) {
+	input.set_text("abcdefghijkl");
+
+	click(input, mouse, Geometry::Position{2.0F, 0.0F});
+
+	EXPECT_EQ(input.get_cursor(), 8U);
+	EXPECT_FLOAT_EQ(input.cursor_x(), 2.0F);
+}
+
+TEST_F(GuiTextInput, SelectionGeometryUsesTheScrolledTextPosition) {
+	input.set_text("abcdefghijkl");
+	focus();
+	press(Keyboard::Key::LEFT, true);
+
+	const auto selection = input.selection_bounds(no_origin);
+	ASSERT_TRUE(selection.has_value());
+	EXPECT_FLOAT_EQ(selection->left().value, 32.0F);
+	EXPECT_FLOAT_EQ(selection->right().value, 42.0F);
+}
+
+TEST_F(GuiTextInput, ClearingLongTextResetsTheHorizontalScroll) {
+	input.set_text("abcdefghijklm");
+	focus();
+	press(Keyboard::Key::A, false, true);
+	press(Keyboard::Key::BACKSPACE);
+
+	EXPECT_TRUE(input.get_text().empty());
+	EXPECT_FLOAT_EQ(input.cursor_x(), input.get_bounds().left().value + LowLevel::TextInput::text_padding);
+}
+
+TEST_F(GuiTextInput, TypingPastTheRightEdgeScrollsTheCursorIntoView) {
+	focus();
+	for (const char character : std::string{"abcdefghijklm"}) {
+		keyboard.typed.push_back(static_cast<char32_t>(character));
+	}
+	frame();
+
+	EXPECT_LE(input.cursor_x(), input.get_bounds().right().value - LowLevel::TextInput::text_padding);
+	EXPECT_EQ(input.get_text(), "abcdefghijklm");
+}
+
+TEST_F(GuiTextInput, SelectingAllKeepsTheCursorVisible) {
+	input.set_text("abcdefghijklm");
+	focus();
+	press(Keyboard::Key::HOME);
+	press(Keyboard::Key::A, false, true);
+
+	EXPECT_TRUE(input.has_selection());
+	EXPECT_LE(input.cursor_x(), input.get_bounds().right().value - LowLevel::TextInput::text_padding);
+}
+
 // The measured piece must stop exactly at the cursor, even when the characters before it
 // have several bytes, or the cursor would be drawn in the wrong place.
 TEST_F(GuiTextInput, TheMeasuredTextEndsExactlyAtTheCursorWithMultiByteCharacters) {

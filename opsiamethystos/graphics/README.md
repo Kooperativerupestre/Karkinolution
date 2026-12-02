@@ -10,6 +10,10 @@ Text measurement is provided by the font driver. It uses the same default-font
 size clamp and character spacing rules as `DrawText`, so measured bounds match
 the rendered text.
 
+Clipped drawing uses the scoped `Render::Scissor` boundary. Its implementation
+owns Raylib's scissor calls, so callers can clip content without exposing
+Raylib types through public headers.
+
 ## Layout and geometric shapes
 
 Layout is rectangular. Every component receives a rectangular slot from its

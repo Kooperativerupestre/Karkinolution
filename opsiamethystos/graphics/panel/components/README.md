@@ -21,7 +21,11 @@ bound for drawing. The current bound is centered on the slot and may be larger
 than it: text never rejects a slot, and changing the text never fails for lack
 of space, so overflow is drawn as is. This keeps what a text can do independent
 of the slot of an earlier layout pass. The slot changes only through the panel.
-Clipping the overflow with a scissor region is a possible future mechanic.
+
+A `TextInput` is a single-line editor. When its text is wider than the box, it
+scrolls horizontally to keep the cursor visible. Cursor placement, selection
+geometry and drawing use the same scroll offset; the text, selection and cursor
+are clipped to the box. The text does not change the box's bounds.
 
 ## Board ownership
 

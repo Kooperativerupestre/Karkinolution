@@ -105,6 +105,23 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (!extend_selection) {
 			anchor_ = cursor_;
 		}
+		keep_cursor_visible();
+	}
+
+	void LowLevel::TextInput::keep_cursor_visible() {
+		const auto  bounds          = background_.get_bounds();
+		const float viewport_width  = std::max(0.0F, static_cast<float>(bounds.width.value()) - 2.0F * text_padding);
+		const float text_width      = measure_(text_, font_size_.value()).width;
+		const auto  before_cursor   = std::string_view{text_}.substr(0, cursor_);
+		const float cursor_position = measure_(before_cursor, font_size_.value()).width;
+		const float maximum_scroll  = std::max(0.0F, text_width - viewport_width);
+
+		if (cursor_position < horizontal_scroll_) {
+			horizontal_scroll_ = cursor_position;
+		} else if (cursor_position > horizontal_scroll_ + viewport_width - cursor_thickness) {
+			horizontal_scroll_ = cursor_position - std::max(0.0F, viewport_width - cursor_thickness);
+		}
+		horizontal_scroll_ = std::clamp(horizontal_scroll_, 0.0F, maximum_scroll);
 	}
 
 	void LowLevel::TextInput::delete_selection() {
@@ -141,9 +158,11 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 
 	float LowLevel::TextInput::position_of(const std::size_t offset) const {
 		// The text before the offset is measured as it will be drawn, so the position lands on the
-		// edge of the last character before it. An empty prefix measures as zero width.
+		// edge of the last character before it. The same scroll offset is used by drawing, and an
+		// empty prefix measures as zero width.
 		const auto before = std::string_view{text_}.substr(0, offset);
-		return background_.get_bounds().left().value + text_padding + measure_(before, font_size_.value()).width;
+		return background_.get_bounds().left().value + text_padding - horizontal_scroll_
+			+ measure_(before, font_size_.value()).width;
 	}
 
 	float LowLevel::TextInput::cursor_x() const {
@@ -243,9 +262,16 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		}
 
 		// Only the cursor moves: the anchor stays where the press put it, so the text between the
-		// two is selected. The mouse can be outside the box, and nearest_boundary accepts any x, so
-		// dragging past an edge selects up to that end of the text.
-		move_cursor(nearest_boundary(mouse_.cursor_position().x - origin.x), true);
+		// two is selected. Dragging beyond the box still selects to the corresponding end of the
+		// text, even when that end is currently scrolled out of view.
+		const float mouse_x = mouse_.cursor_position().x - origin.x;
+		if (mouse_x < background_.get_bounds().left().value) {
+			move_cursor(0, true);
+		} else if (mouse_x > background_.get_bounds().right().value) {
+			move_cursor(text_.size(), true);
+		} else {
+			move_cursor(nearest_boundary(mouse_x), true);
+		}
 	}
 
 	void LowLevel::TextInput::set_text(std::string text) {
@@ -304,6 +330,7 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (keyboard_.control_down() && keyboard_.key_pressed(Key::A)) {
 			anchor_ = 0;
 			cursor_ = text_.size();
+			keep_cursor_visible();
 		}
 
 		// Copy and cut act on the selection. With nothing selected there is nothing to copy, so
@@ -343,6 +370,7 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 			} else if (cursor_ < text_.size()) {
 				const std::size_t end = Utf8::next_boundary(text_, cursor_);
 				text_.erase(cursor_, end - cursor_);
+				keep_cursor_visible();
 			}
 		}
 	}
@@ -350,34 +378,36 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 	void LowLevel::TextInput::draw(const Math::Geometry::Position &origin) const {
 		background_.draw(origin);
 
-		// The highlight goes right after the background and before the text, so the text is drawn
-		// over it and not hidden by it.
-		if (const auto selection = selection_bounds(origin)) {
-			Render::draw_rectangle(*selection, selection_color_);
-		}
+		{
+			const Render::Scissor clip{screen_bounds(origin)};
 
-		// The default Raylib font is as tall as its font size, so the font size is used as the
-		// text height to center the line vertically.
-		const auto  bounds = background_.get_bounds();
-		const float x      = bounds.left().value + origin.x + text_padding;
-		const float y      = bounds.position.y + origin.y - static_cast<float>(font_size_.value()) / 2.0F;
-		Render::draw_simple_text(text_, Math::Geometry::Position{x, y}, font_size_, text_color_);
+			// The highlight goes after the background and before the text, so the text stays on top.
+			if (const auto selection = selection_bounds(origin)) {
+				Render::draw_rectangle(*selection, selection_color_);
+			}
+
+			// The default Raylib font is as tall as its font size, so the font size is used to
+			// center the line vertically.
+			const auto  bounds = background_.get_bounds();
+			const float x      = bounds.left().value + origin.x + text_padding - horizontal_scroll_;
+			const float y      = bounds.position.y + origin.y - static_cast<float>(font_size_.value()) / 2.0F;
+			Render::draw_simple_text(text_, Math::Geometry::Position{x, y}, font_size_, text_color_);
+
+			if (focused_) {
+				// The cursor is always visible while focused. Blinking needs an injected time source
+				// so tests can control when it is hidden and shown.
+				const float cursor_screen_x = cursor_x() + origin.x;
+				Render::draw_line(Math::Geometry::Position{cursor_screen_x, y},
+								  Math::Geometry::Position{cursor_screen_x, y + static_cast<float>(font_size_.value())},
+								  Math::Geometry::Thickness{cursor_thickness},
+								  text_color_);
+			}
+		}
 
 		if (focused_) {
 			Render::draw_rectangle_lines(screen_bounds(origin),
 										 Math::Geometry::Thickness{border_thickness},
 										 text_color_);
-
-			// The cursor is a vertical line as tall as the text, always visible while the box has
-			// focus. Future improvement: make it blink, visible for about half a second and hidden
-			// for the next half. That needs a time source injected like the keyboard and the mouse,
-			// so tests can control it, and a rule that typing or moving the cursor makes it visible
-			// again, so it never disappears while the user is editing.
-			const float cursor_screen_x = cursor_x() + origin.x;
-			Render::draw_line(Math::Geometry::Position{cursor_screen_x, y},
-							  Math::Geometry::Position{cursor_screen_x, y + static_cast<float>(font_size_.value())},
-							  Math::Geometry::Thickness{cursor_thickness},
-							  text_color_);
 		}
 	}
 
