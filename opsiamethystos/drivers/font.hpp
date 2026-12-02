@@ -15,8 +15,8 @@ namespace Opsiamethystos {
 			};
 
 			// Measures with the same default-font size clamp and spacing that the
-			// rendering call uses. The Raylib default font must already be initialized
-			// by the window layer before production code calls this function.
+			// rendering call uses. The view need not be null-terminated. The Raylib
+			// default font must already be initialized by the window layer.
 			[[nodiscard]] TextMeasurement measure_text(std::string_view text, int32_t font_size);
 		} // namespace Font
 	} // namespace Drivers
