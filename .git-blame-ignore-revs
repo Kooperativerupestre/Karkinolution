@@ -15,3 +15,4 @@ c63d731a50a4d1e8ec980831c5bfe258b44870fe # style: apply clang-format across src,
 a8e8cdaa9ff64ace39a6b076a3a706af29d72e35 # style: apply
 1a36beec4f855e45bb006fa1c61f152cf1cc97ac # style(text-input-demo): lighten demo text
 eb9060109bdaa2df63610612806bb37198d5a8d3 # style: apply
+1787ed2e839d053840816a7a096ae254687d9efe # style(tests): apply
