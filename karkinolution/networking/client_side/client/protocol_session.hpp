@@ -8,7 +8,7 @@
 #include "karkinolution/networking/frame/system/parser/internal.hpp"
 #include "karkinolution/networking/frame/world/core_aliases.hpp"
 #include "karkinolution/networking/frame/world/models.hpp"
-#include "karkinolution/networking/raw_frame_buffer.hpp"
+#include "karkinolution/networking/frame/frame_accumulator.hpp"
 #include "karkinolution/networking/scope/layout.hpp"
 #include "karkinolution/networking/scope/parser.hpp"
 #include "shared/binary/byte_range.hpp"
@@ -27,9 +27,9 @@
 #include <vector>
 
 namespace Karkinolution::Networking::ClientSide::Protocol {
-	using FrameExistence = Frames::System::Parser::Internal::FrameExistence;
+	using BufferExistence = Frames::FrameExistence;
 
-	template <typename Response, typename RequestId> class AbstractSession {
+	template <typename Response, typename RequestId, Scope::Scope scope> class AbstractSession {
 
 
 		public:
@@ -49,56 +49,22 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 			*/
 
-			RawFrameBuffer incoming_responses;
-			RequestQueue   requests;
+			Frames::FrameAccumulator<scope> incoming_responses;
+			RequestQueue                    requests;
 
 
 		protected:
 
-			template <Scope::Scope scope> BufferExistence has_frame_() const {
-				if constexpr (scope == Scope::Scope::SERVER) {
-					return FrameBufferAnalyzer::has_frame(incoming_responses, scope);
-				} else if constexpr (scope == Scope::Scope::WORLD) {
-					return FrameBufferAnalyzer::has_frame(incoming_responses, scope);
-				}
-				KShared::Functional::unreachable_or_throw();
+			BufferExistence has_frame_() const {
+				return incoming_responses.has_frame();
 			}
 
-			template <Scope::Scope scope> std::optional<std::vector<std::byte>> pop_complete_raw_frame_() {
-				if constexpr (scope == Scope::Scope::SERVER) {
-
-					const auto raw_frame = FrameBufferAnalyzer::get_frame(incoming_responses, Scope::Scope::SERVER);
-					if (!raw_frame) {
-						return std::nullopt;
-					}
-					for (size_t i = 0; i < raw_frame->size(); i++) {
-						incoming_responses.pop_front(); // clears the buffer
-					}
-					return raw_frame;
-
-				} else if constexpr (scope == Scope::Scope::WORLD) {
-					const auto raw_frame = FrameBufferAnalyzer::get_frame(incoming_responses, Scope::Scope::WORLD);
-					if (!raw_frame) {
-						return std::nullopt;
-					}
-					assert(raw_frame);
-
-					for (size_t i = 0; i < raw_frame->size(); i++) {
-						incoming_responses.pop_front();
-					}
-					return raw_frame;
-				}
-				KShared::Functional::unreachable_or_throw();
+			std::optional<std::vector<std::byte>> pop_complete_raw_frame_() {
+				return incoming_responses.pop_frame();
 			}
 
-			template <Scope::Scope scope>
-			std::optional<FrameBufferAnalyzer::EndOfFrame> get_end_of_frame_(std::span<const std::byte> new_bytes) {
-				if constexpr (scope == Scope::Scope::SERVER) {
-					return FrameBufferAnalyzer::get_end_of_frame(incoming_responses, new_bytes, Scope::Scope::SERVER);
-				} else if constexpr (scope == Scope::Scope::WORLD) {
-					return FrameBufferAnalyzer::get_end_of_frame(incoming_responses, new_bytes, Scope::Scope::WORLD);
-				}
-				KShared::Functional::unreachable_or_throw();
+			std::optional<Frames::EndOfFrame> get_end_of_frame_(std::span<const std::byte> new_bytes) {
+				return incoming_responses.get_end_of_frame(new_bytes);
 			}
 
 		public:
@@ -142,25 +108,30 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			}
 
 			void receive(std::span<const std::byte> new_bytes) {
-				incoming_responses.add(new_bytes);
+				if (!incoming_responses.add(new_bytes)) {
+					throw ClientError("Client response frame buffer overflow");
+				}
 			}
 	};
 
-	class WorldSession : public AbstractSession<Frames::World::Models::ResponseVariant, Frames::World::RequestId> {
+	class WorldSession
+		: public AbstractSession<Frames::World::Models::ResponseVariant, Frames::World::RequestId, Scope::Scope::WORLD> {
 		public:
 
-			BufferExistence                                has_frame() const;
-			std::optional<std::vector<std::byte>>          pop_complete_raw_frame();
-			std::optional<FrameBufferAnalyzer::EndOfFrame> get_end_of_frame(std::span<const std::byte> new_bytes);
+			BufferExistence                  has_frame() const;
+			std::optional<std::vector<std::byte>> pop_complete_raw_frame();
+			std::optional<Frames::EndOfFrame> get_end_of_frame(std::span<const std::byte> new_bytes);
 	};
 
 	class SystemSession
-		: public AbstractSession<Frames::System::Models::Response::Response, Frames::System::Request::Id> {
+		: public AbstractSession<Frames::System::Models::Response::Response,
+								Frames::System::Request::Id,
+								Scope::Scope::SERVER> {
 		public:
 
-			BufferExistence                                has_frame() const;
-			std::optional<std::vector<std::byte>>          pop_complete_raw_frame();
-			std::optional<FrameBufferAnalyzer::EndOfFrame> get_end_of_frame(std::span<const std::byte> new_bytes);
+			BufferExistence                  has_frame() const;
+			std::optional<std::vector<std::byte>> pop_complete_raw_frame();
+			std::optional<Frames::EndOfFrame> get_end_of_frame(std::span<const std::byte> new_bytes);
 	};
 
 	class SendingFrameState {
@@ -247,8 +218,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			}
 
 			template <Scope::Scope scope>
-			std::optional<FrameBufferAnalyzer::EndOfFrame>
-			get_end_of_frame_with_new_bytes(std::span<const std::byte> new_bytes) {
+			std::optional<Frames::EndOfFrame> get_end_of_frame_with_new_bytes(std::span<const std::byte> new_bytes) {
 				if constexpr (scope == Scope::Scope::SERVER) {
 					return system_session.get_end_of_frame(new_bytes);
 				} else if constexpr (scope == Scope::Scope::WORLD) {
@@ -338,7 +308,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			bool receive_on_current_scoped_session(std::span<const std::byte> bytes);
 
 			// look only at the buffer. If it returns null, it means there was no current scope
-			std::optional<FrameExistence> has_frame_on_current_scoped_session();
+			std::optional<BufferExistence> has_frame_on_current_scoped_session();
 
 
 		public:

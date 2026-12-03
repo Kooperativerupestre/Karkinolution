@@ -6,7 +6,6 @@
 #include "karkinolution/networking/frame/system/contract.hpp"
 #include "karkinolution/networking/frame/system/core_aliases.hpp"
 #include "karkinolution/networking/port.hpp"
-#include "karkinolution/networking/raw_frame_buffer.hpp"
 #include "karkinolution/networking/scope/layout.hpp"
 #include "shared/core/error.hpp"
 #include "shared/core/id.hpp"
@@ -93,8 +92,6 @@ namespace Karkinolution::Networking::ClientSide {
 				std::string   host = "127.0.0.1";
 				std::uint16_t port = Karkinolution::Networking::PORT;
 		};
-
-		using ClientSideResponseBuffer = Karkinolution::Networking::RawFrameBuffer;
 
 		class AsyncOperationsRunning {
 			private:

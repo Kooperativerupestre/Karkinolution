@@ -8,8 +8,8 @@
 #include <karkinolution/global_aliasses.hpp>
 #include <karkinolution/networking/asio_types.hpp>
 #include <karkinolution/networking/connection_id.hpp>
-#include <karkinolution/networking/server_side/connection/protocol_sessions/server.hpp>
-#include <karkinolution/networking/server_side/connection/protocol_sessions/session_manager.hpp>
+#include <karkinolution/networking/response_queue.hpp>
+#include <karkinolution/networking/server_side/connection/protocol_sessions/protocol_session.hpp>
 #include <karkinolution/networking/server_side/connection/simulation_adapter/simulation_adapter.hpp>
 #include <karkinolution/networking/server_side/simulation/simulation.hpp>
 #include <karkinolution/world/world.hpp>
@@ -48,14 +48,13 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 
 			inline static std::atomic<ConnectionId> next_id = 0;
 
-			ConnectionId                         id;
-			SimulationAdapter::SimulationAdapter simulation_adapter;
-			void                                 clear_sending_state();
-
-			ProtocolSessions::SessionManager protocol_session;
-			Socket                           socket_;
-
+			ConnectionId                           id;
+			SimulationAdapter::SimulationAdapter   simulation_adapter;
 			std::optional<GiftLease<World::World>> world_ = std::nullopt;
+			void                                   clear_sending_state();
+
+			SessionManager protocol_session;
+			Socket         socket_;
 
 			std::array<std::byte, RESPONSE_QUEUE_MAX_SIZE> temporary_requests;
 			SendingState                                   sending_state;

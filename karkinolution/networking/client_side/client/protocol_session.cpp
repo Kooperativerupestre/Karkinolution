@@ -10,29 +10,27 @@
 namespace Karkinolution::Networking::ClientSide::Protocol {
 
 	BufferExistence WorldSession::has_frame() const {
-		return has_frame_<Scope::Scope::WORLD>();
+		return has_frame_();
 	}
 
 	std::optional<std::vector<std::byte>> WorldSession::pop_complete_raw_frame() {
-		return pop_complete_raw_frame_<Scope::Scope::WORLD>();
+		return pop_complete_raw_frame_();
 	}
 
-	std::optional<FrameBufferAnalyzer::EndOfFrame>
-	WorldSession::get_end_of_frame(std::span<const std::byte> new_bytes) {
-		return get_end_of_frame_<Scope::Scope::WORLD>(new_bytes);
+	std::optional<Frames::EndOfFrame> WorldSession::get_end_of_frame(std::span<const std::byte> new_bytes) {
+		return get_end_of_frame_(new_bytes);
 	}
 
 	BufferExistence SystemSession::has_frame() const {
-		return has_frame_<Scope::Scope::SERVER>();
+		return has_frame_();
 	}
 
 	std::optional<std::vector<std::byte>> SystemSession::pop_complete_raw_frame() {
-		return pop_complete_raw_frame_<Scope::Scope::SERVER>();
+		return pop_complete_raw_frame_();
 	}
 
-	std::optional<FrameBufferAnalyzer::EndOfFrame>
-	SystemSession::get_end_of_frame(std::span<const std::byte> new_bytes) {
-		return get_end_of_frame_<Scope::Scope::SERVER>(new_bytes);
+	std::optional<Frames::EndOfFrame> SystemSession::get_end_of_frame(std::span<const std::byte> new_bytes) {
+		return get_end_of_frame_(new_bytes);
 	}
 
 	std::optional<Scope::Scope> SendingFrameState::current_scope() const {
@@ -252,7 +250,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		return true;
 	}
 
-	std::optional<FrameExistence> SessionManager::has_frame_on_current_scoped_session() {
+	std::optional<BufferExistence> SessionManager::has_frame_on_current_scoped_session() {
 		if (!receiving_frame_state.is_receiving_frame()) {
 			return std::nullopt;
 		}
@@ -285,7 +283,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 		assert(!receiving_frame_state.is_reseted());
 
-		std::optional<FrameBufferAnalyzer::EndOfFrame> end_of_frame;
+		std::optional<Frames::EndOfFrame> end_of_frame;
 
 		switch (receiving_frame_state.current_scope().value()) {
 			case Scope::Scope::SERVER:
@@ -302,14 +300,14 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		// if the frame does not end even with the new bytes, then it is safe to add the new bytes
 		if (!end_of_frame) {
 			receive_on_current_scoped_session(bytes);
-			if (has_frame_on_current_scoped_session() == FrameExistence::YES) {
+			if (has_frame_on_current_scoped_session() == BufferExistence::YES) {
 				receiving_frame_state.reset();
 				return;
 			}
 			return;
 		}
 
-		if (end_of_frame->place == FrameBufferAnalyzer::PlacesOfEndOfFrame::NEW_BYTES) {
+		if (end_of_frame->place == Frames::PlacesOfEndOfFrame::NEW_BYTES) {
 			receive_on_current_scoped_session(bytes.first(end_of_frame->index));
 			receiving_frame_state.reset();
 

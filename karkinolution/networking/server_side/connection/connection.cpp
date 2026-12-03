@@ -10,6 +10,7 @@
 #include <format>
 #include <iostream>
 #include <karkinolution/networking/frame/system/motor.hpp>
+#include <karkinolution/networking/frame/world/motor.hpp>
 #include <karkinolution/networking/scope/motor.hpp>
 #include <variant>
 
@@ -35,7 +36,7 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 	Connection::Connection(Socket socket, Simulation::Simulation &simulation)
 		: id(next_id.fetch_add(1))
 		, simulation_adapter(simulation, id)
-		, protocol_session(simulation_adapter)
+		, protocol_session(simulation_adapter, world_)
 		, socket_(std::move(socket)) {}
 
 	void Connection::receive() {
