@@ -3,12 +3,12 @@
 #include "karkinolution/networking/client_side/client/pending_request.hpp"
 #include "karkinolution/networking/client_side/client/request_queue.hpp"
 #include "karkinolution/networking/client_side/error.hpp"
+#include "karkinolution/networking/frame/frame_accumulator.hpp"
 #include "karkinolution/networking/frame/system/contract.hpp"
 #include "karkinolution/networking/frame/system/models.hpp"
 #include "karkinolution/networking/frame/system/parser/internal.hpp"
 #include "karkinolution/networking/frame/world/core_aliases.hpp"
 #include "karkinolution/networking/frame/world/models.hpp"
-#include "karkinolution/networking/frame/frame_accumulator.hpp"
 #include "karkinolution/networking/scope/layout.hpp"
 #include "karkinolution/networking/scope/parser.hpp"
 #include "shared/binary/byte_range.hpp"
@@ -114,24 +114,24 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			}
 	};
 
-	class WorldSession
-		: public AbstractSession<Frames::World::Models::ResponseVariant, Frames::World::RequestId, Scope::Scope::WORLD> {
+	class WorldSession : public AbstractSession<Frames::World::Models::ResponseVariant,
+												Frames::World::RequestId,
+												Scope::Scope::WORLD> {
 		public:
 
-			BufferExistence                  has_frame() const;
+			BufferExistence                       has_frame() const;
 			std::optional<std::vector<std::byte>> pop_complete_raw_frame();
-			std::optional<Frames::EndOfFrame> get_end_of_frame(std::span<const std::byte> new_bytes);
+			std::optional<Frames::EndOfFrame>     get_end_of_frame(std::span<const std::byte> new_bytes);
 	};
 
-	class SystemSession
-		: public AbstractSession<Frames::System::Models::Response::Response,
-								Frames::System::Request::Id,
-								Scope::Scope::SERVER> {
+	class SystemSession : public AbstractSession<Frames::System::Models::Response::Response,
+												 Frames::System::Request::Id,
+												 Scope::Scope::SERVER> {
 		public:
 
-			BufferExistence                  has_frame() const;
+			BufferExistence                       has_frame() const;
 			std::optional<std::vector<std::byte>> pop_complete_raw_frame();
-			std::optional<Frames::EndOfFrame> get_end_of_frame(std::span<const std::byte> new_bytes);
+			std::optional<Frames::EndOfFrame>     get_end_of_frame(std::span<const std::byte> new_bytes);
 	};
 
 	class SendingFrameState {
