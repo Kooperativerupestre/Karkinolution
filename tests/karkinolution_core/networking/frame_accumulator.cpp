@@ -1,6 +1,7 @@
+#include "karkinolution/networking/frame/frame_accumulator.hpp"
+
 #include "karkinolution/networking/frame/world/core_aliases.hpp"
 #include "karkinolution/networking/frame/world/models.hpp"
-#include "karkinolution/networking/frame/frame_accumulator.hpp"
 #include "karkinolution/networking/scope/layout.hpp"
 
 #include <gtest/gtest.h>
@@ -23,11 +24,10 @@ TEST(FrameAccumulator, FindsFrameEndWithCompleteOrAdditionalBytes) {
 	{
 		const std::vector<std::byte> incomplete_declared_size{std::byte{0x1}};
 
-		EXPECT_ANY_THROW(
-			Networking::Frames::Analyzer::get_size_of_frame<Networking::Scope::Scope::SERVER>(
-				incomplete_declared_size));
-		EXPECT_ANY_THROW(Networking::Frames::Analyzer::get_size_of_frame<Networking::Scope::Scope::WORLD>(
+		EXPECT_ANY_THROW(Networking::Frames::Analyzer::get_size_of_frame<Networking::Scope::Scope::SERVER>(
 			incomplete_declared_size));
+		EXPECT_ANY_THROW(
+			Networking::Frames::Analyzer::get_size_of_frame<Networking::Scope::Scope::WORLD>(incomplete_declared_size));
 
 		// Tests whether a frame with an incomplete declared size throws an error when we try to retrieve its bytes.
 	}
@@ -45,7 +45,7 @@ TEST(FrameAccumulator, FindsFrameEndWithCompleteOrAdditionalBytes) {
 		// even when new bytes are added.
 
 		Networking::Frames::FrameAccumulator<Networking::Scope::Scope::WORLD> buffer;
-		std::vector<std::byte> new_bytes;
+		std::vector<std::byte>                                                new_bytes;
 
 		new_bytes.push_back(static_cast<std::byte>(0x02));
 		new_bytes.push_back(static_cast<std::byte>(0x03));
