@@ -90,7 +90,7 @@ namespace KShared {
 				mutable std::mutex mutex;
 				T                  value;
 
-				std::atomic<bool> was_taken_ = false;
+				mutable std::atomic<bool> was_taken_ = false;
 
 				void give_back(GiftLease<T> &gift_lease) {
 					assert(&gift_lease.original_gift == this && "give_back called with lease from another gift");
@@ -130,6 +130,18 @@ namespace KShared {
 						was_taken_ = true;
 					}
 					return GiftLease<T>{*this, value};
+				}
+
+				GiftLease<const T> take() const {
+					{
+						std::lock_guard lock{mutex};
+
+						if (was_taken_) {
+							throw BadGiftAccess("Cannot take a gift if it is already taken");
+						}
+						was_taken_ = true;
+					}
+					return GiftLease<const T>{*this, value};
 				}
 		};
 
