@@ -7,6 +7,7 @@
 #include <latch>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <thread>
 #include <type_traits>
 #include <vector>
@@ -273,4 +274,38 @@ TEST(UniqueGiftConcurrencyTest, AwaitAndTakeRejectsClosedAndExtractedGifts) {
 	EXPECT_FALSE(extracted_gift.await_and_take(0s).has_value());
 	EXPECT_THROW(extracted_gift.take(), BadGiftAccess);
 	EXPECT_FALSE(extracted_gift.close());
+}
+
+// Verifies a throwing move during extract marks the gift valueless and prevents later acquisitions.
+TEST(UniqueGiftTest, ExtractMoveFailureLeavesGiftValuelessAndUnusable) {
+	struct ThrowOnMove {
+			bool throw_on_move = false;
+
+			ThrowOnMove() = default;
+
+			ThrowOnMove(ThrowOnMove &&other)
+				: throw_on_move(other.throw_on_move) {
+				if (other.throw_on_move) {
+					throw std::runtime_error("move construction failed");
+				}
+			}
+	};
+
+	UniqueGift<ThrowOnMove> gift{ThrowOnMove{}};
+	{
+		auto lease                = gift.take();
+		lease.get().throw_on_move = true;
+	}
+
+	EXPECT_THROW(gift.extract(), std::runtime_error);
+	EXPECT_TRUE(gift.is_valueless_by_move_exception());
+	EXPECT_TRUE(gift.is_unusable());
+	EXPECT_FALSE(gift.is_available());
+	EXPECT_FALSE(gift.was_taken());
+	EXPECT_FALSE(gift.was_extracted());
+	EXPECT_FALSE(gift.is_takeable());
+	EXPECT_FALSE(gift.await_and_take(0s).has_value());
+	EXPECT_THROW(gift.take(), BadGiftAccess);
+	EXPECT_THROW(gift.extract(), BadGiftAccess);
+	EXPECT_FALSE(gift.close());
 }

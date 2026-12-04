@@ -89,3 +89,27 @@ TEST(UniqueGiftStateMachineTest, ReturningToAvailableEnablesExactlyOneNewTransit
 	EXPECT_FALSE(state.make_available());
 	EXPECT_FALSE(state.make_taken());
 }
+
+// Verifies that only an extracted state can become valueless and that the result is terminal.
+TEST(UniqueGiftStateMachineTest, ValuelessStateCanOnlyFollowExtractionAndIsTerminal) {
+	UniqueGiftStateMachine state;
+
+	EXPECT_FALSE(state.can_be_made_valueless_by_move_exception());
+	EXPECT_FALSE(state.make_valueless_by_move_exception());
+	ASSERT_TRUE(state.make_extracted());
+	EXPECT_TRUE(state.can_be_made_valueless_by_move_exception());
+	ASSERT_TRUE(state.make_valueless_by_move_exception());
+
+	EXPECT_TRUE(state.is_valueless_by_move_exception());
+	EXPECT_TRUE(state.is_unusable());
+	EXPECT_FALSE(state.is_available());
+	EXPECT_FALSE(state.was_taken());
+	EXPECT_FALSE(state.was_extracted());
+	EXPECT_FALSE(state.is_closed());
+	EXPECT_FALSE(state.can_be_made_valueless_by_move_exception());
+	EXPECT_FALSE(state.make_valueless_by_move_exception());
+	EXPECT_FALSE(state.make_available());
+	EXPECT_FALSE(state.make_closed());
+	EXPECT_FALSE(state.make_extracted());
+	EXPECT_FALSE(state.make_taken());
+}

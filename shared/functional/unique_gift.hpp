@@ -48,7 +48,6 @@ namespace KShared {
 		// GiftLease must not have a noexcept constructor. State changes that depend on its construction must roll back
 		// if construction fails.
 		template <typename T> class GiftLease {
-				static_assert(std::is_nothrow_move_constructible_v<T>);
 				friend class UniqueGift<std::remove_const_t<T>>;
 
 			private:
@@ -96,8 +95,12 @@ namespace KShared {
 		enum class UniqueGiftState : uint8_t {
 			Taken,
 			Available,
+			// The stored value has been removed; the gift is unusable.
 			Extracted,
-			Closed
+			// Prevents new awaiters and makes the gift unusable; close before destruction.
+			Closed,
+			// A move operation failed during extraction, leaving the gift unusable.
+			ValuelessByMoveException
 		};
 
 		class UniqueGiftStateMachine {
@@ -126,6 +129,10 @@ namespace KShared {
 					return state == UniqueGiftState::Closed;
 				}
 
+				bool is_valueless_by_move_exception() const {
+					return state == UniqueGiftState::ValuelessByMoveException;
+				}
+
 				// It can only be closed while available.
 				bool can_be_made_closed() const {
 					return is_available();
@@ -144,6 +151,11 @@ namespace KShared {
 				// It can only become available again after being taken.
 				bool can_be_made_available() const {
 					return was_taken();
+				}
+
+				// Extraction first marks the gift as extracted; only then can its move fail.
+				bool can_be_made_valueless_by_move_exception() const {
+					return was_extracted();
 				}
 
 				bool make_closed() {
@@ -177,10 +189,21 @@ namespace KShared {
 					state = UniqueGiftState::Available;
 					return true;
 				}
+
+				bool make_valueless_by_move_exception() {
+					if (!can_be_made_valueless_by_move_exception()) {
+						return false;
+					}
+					state = UniqueGiftState::ValuelessByMoveException;
+					return true;
+				}
+
+				bool is_unusable() const {
+					return is_closed() || was_extracted() || is_valueless_by_move_exception();
+				}
 		};
 
 		template <typename T> class UniqueGift {
-				static_assert(std::is_nothrow_move_constructible_v<T>);
 
 				template <typename> friend class GiftLease;
 
@@ -248,9 +271,19 @@ namespace KShared {
 					return state_.was_extracted();
 				}
 
+				bool is_unusable() const {
+					std::lock_guard lock{mutex};
+					return state_.is_unusable();
+				}
+
 				bool is_takeable() const {
 					std::lock_guard lock{mutex};
 					return state_.can_be_made_taken();
+				}
+
+				bool is_valueless_by_move_exception() const {
+					std::lock_guard lock{mutex};
+					return state_.is_valueless_by_move_exception();
 				}
 
 				// Closes the gift to future acquisitions. It succeeds only while available; call it successfully before
@@ -271,7 +304,13 @@ namespace KShared {
 					assert(has_made);
 
 					awaiter.notify_all();
-					return std::move(value);
+					try {
+						return std::move(value);
+					} catch (...) {
+						const auto has_made = state_.make_valueless_by_move_exception();
+						assert(has_made);
+						throw;
+					}
 				}
 
 				GiftLease<T> take() {
@@ -320,7 +359,7 @@ namespace KShared {
 						return std::nullopt;
 					}
 
-					if (state_.was_extracted() || state_.is_closed()) {
+					if (state_.is_unusable()) {
 						return std::nullopt;
 					}
 
@@ -346,7 +385,7 @@ namespace KShared {
 						return std::nullopt;
 					}
 
-					if (state_.was_extracted() || state_.is_closed()) {
+					if (state_.is_unusable()) {
 						return std::nullopt;
 					}
 					const auto has_made = state_.make_taken();
