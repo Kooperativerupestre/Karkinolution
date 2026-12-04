@@ -2,10 +2,15 @@
 #include "shared/core/error.hpp"
 #include "shared/functional/optional_reference.hpp"
 
-#include <atomic>
 #include <cassert>
+#include <chrono>
+#include <condition_variable>
+#include <cstdint>
 #include <mutex>
+#include <optional>
 #include <shared/functional/terminate.hpp>
+#include <type_traits>
+#include <utility>
 
 namespace KShared {
 	namespace Functional {
@@ -37,15 +42,21 @@ namespace KShared {
 		 */
 		template <typename T> class UniqueGift;
 
+		// These checks ensure that state-changing functions cannot leave the object in an invalid state if moving
+		// throws.
+
+		// GiftLease must not have a noexcept constructor. State changes that depend on its construction must roll back
+		// if construction fails.
 		template <typename T> class GiftLease {
-				friend UniqueGift<T>;
+				static_assert(std::is_nothrow_move_constructible_v<T>);
+				friend class UniqueGift<std::remove_const_t<T>>;
 
 			private:
 
-				UniqueGift<T>       &original_gift;
-				OptionalReference<T> ref;
+				const UniqueGift<std::remove_const_t<T>> &original_gift;
+				OptionalReference<T>                      ref;
 
-				GiftLease(UniqueGift<T> &original, T &value)
+				GiftLease(const UniqueGift<std::remove_const_t<T>> &original, T &value)
 					: original_gift(original)
 					, ref(value) {}
 
@@ -82,22 +93,129 @@ namespace KShared {
 				bool release();
 		};
 
+		enum class UniqueGiftState : uint8_t {
+			Taken,
+			Available,
+			Extracted,
+			Closed
+		};
+
+		class UniqueGiftStateMachine {
+			private:
+
+				UniqueGiftState state = UniqueGiftState::Available;
+
+
+			public:
+
+				UniqueGiftStateMachine() {}
+
+				bool is_available() const {
+					return state == UniqueGiftState::Available;
+				}
+
+				bool was_extracted() const {
+					return state == UniqueGiftState::Extracted;
+				}
+
+				bool was_taken() const {
+					return state == UniqueGiftState::Taken;
+				}
+
+				bool is_closed() const {
+					return state == UniqueGiftState::Closed;
+				}
+
+				// It can only be closed while available.
+				bool can_be_made_closed() const {
+					return is_available();
+				}
+
+				// It can only be extracted while available.
+				bool can_be_made_extracted() const {
+					return is_available();
+				}
+
+				// It can only be taken while available.
+				bool can_be_made_taken() const {
+					return is_available();
+				}
+
+				// It can only become available again after being taken.
+				bool can_be_made_available() const {
+					return was_taken();
+				}
+
+				bool make_closed() {
+					if (!can_be_made_closed()) {
+						return false;
+					}
+					state = UniqueGiftState::Closed;
+					return true;
+				}
+
+				bool make_extracted() {
+					if (!can_be_made_extracted()) {
+						return false;
+					}
+					state = UniqueGiftState::Extracted;
+					return true;
+				}
+
+				bool make_taken() {
+					if (!can_be_made_taken()) {
+						return false;
+					}
+					state = UniqueGiftState::Taken;
+					return true;
+				}
+
+				bool make_available() {
+					if (!can_be_made_available()) {
+						return false;
+					}
+					state = UniqueGiftState::Available;
+					return true;
+				}
+		};
+
 		template <typename T> class UniqueGift {
-				friend GiftLease<T>;
+				static_assert(std::is_nothrow_move_constructible_v<T>);
+
+				template <typename> friend class GiftLease;
 
 			private:
 
 				mutable std::mutex mutex;
 				T                  value;
 
-				mutable std::atomic<bool> was_taken_ = false;
+				mutable UniqueGiftStateMachine  state_;
+				mutable std::condition_variable awaiter;
 
-				void give_back(GiftLease<T> &gift_lease) {
+				template <typename GiftType> void give_back(GiftLease<GiftType> &gift_lease) const {
+					static_assert(std::is_same_v<T, std::remove_const_t<GiftType>>);
 					assert(&gift_lease.original_gift == this && "give_back called with lease from another gift");
-					std::lock_guard lock{mutex};
-					gift_lease.ref.reset();
-					was_taken_ = false;
+					{
+						std::lock_guard lock{mutex};
+						gift_lease.ref.reset();
+						const auto has_made = state_.make_available();
+						assert(has_made);
+					}
+					awaiter.notify_all();
 				}
+
+				void must_be_takeable_unlocked_() const {
+					if (!state_.can_be_made_taken()) {
+						throw BadGiftAccess("Cannot take a gift if it cannot be takeable");
+					}
+				}
+
+				void must_be_extractable_unlocked_() const {
+					if (!state_.can_be_made_extracted()) {
+						throw BadGiftAccess("Cannot extract a gift if it cannot be extractable");
+					}
+				}
+
 
 			public:
 
@@ -110,38 +228,136 @@ namespace KShared {
 					: value(std::move(value)) {}
 
 				~UniqueGift() {
-					if (was_taken_.load(std::memory_order_relaxed)) {
+					if (state_.was_taken()) {
 						terminate("Tried to delete an UniqueGift while it was taken");
 					}
 				}
 
-				bool was_taken() const noexcept {
+				bool is_available() const {
 					std::lock_guard lock{mutex};
-					return was_taken_;
+					return state_.is_available();
+				}
+
+				bool was_taken() const {
+					std::lock_guard lock{mutex};
+					return state_.was_taken();
+				}
+
+				bool was_extracted() const {
+					std::lock_guard lock{mutex};
+					return state_.was_extracted();
+				}
+
+				bool is_takeable() const {
+					std::lock_guard lock{mutex};
+					return state_.can_be_made_taken();
+				}
+
+				// Closes the gift to future acquisitions. It succeeds only while available; call it successfully before
+				// destruction to prevent waiting threads from obtaining a new lease.
+				bool close() {
+					std::lock_guard lock{mutex};
+
+					const auto has_made = state_.make_closed();
+					return has_made;
+				}
+
+				// Extract the stored value and leave the gift unusable.
+				T extract() {
+					std::lock_guard lock{mutex};
+
+					must_be_extractable_unlocked_();
+					const auto has_made = state_.make_extracted();
+					assert(has_made);
+
+					awaiter.notify_all();
+					return std::move(value);
 				}
 
 				GiftLease<T> take() {
 					{
 						std::lock_guard lock{mutex};
 
-						if (was_taken_) {
-							throw BadGiftAccess("Cannot take a gift if it is already taken");
-						}
-						was_taken_ = true;
+						must_be_takeable_unlocked_();
+						const auto has_made = state_.make_taken();
+						assert(has_made);
 					}
-					return GiftLease<T>{*this, value};
+					try {
+						return GiftLease<T>{*this, value};
+					} catch (...) {
+						std::lock_guard lock{mutex};
+						const auto      has_made = state_.make_available();
+						assert(has_made);
+						throw;
+					}
 				}
 
 				GiftLease<const T> take() const {
 					{
 						std::lock_guard lock{mutex};
 
-						if (was_taken_) {
-							throw BadGiftAccess("Cannot take a gift if it is already taken");
-						}
-						was_taken_ = true;
+						must_be_takeable_unlocked_();
+						const auto has_made = state_.make_taken();
+						assert(has_made);
 					}
-					return GiftLease<const T>{*this, value};
+					try {
+						return GiftLease<const T>{*this, value};
+					} catch (...) {
+						std::lock_guard lock{mutex};
+						const auto      has_made = state_.make_available();
+						assert(has_made);
+						throw;
+					}
+				}
+
+				std::optional<GiftLease<T>> await_and_take(std::chrono::seconds timeout = std::chrono::seconds{5}) {
+					std::unique_lock lock{mutex};
+
+
+					if (!awaiter.wait_for(lock, timeout, [this] {
+							return !state_.was_taken();
+						})) {
+						return std::nullopt;
+					}
+
+					if (state_.was_extracted() || state_.is_closed()) {
+						return std::nullopt;
+					}
+
+					const auto has_made = state_.make_taken();
+					assert(has_made);
+					try {
+
+						return GiftLease<T>{*this, value};
+					} catch (...) {
+						const auto has_made = state_.make_available();
+						assert(has_made);
+						throw;
+					}
+				}
+
+				std::optional<GiftLease<const T>> await_and_take(std::chrono::seconds timeout = std::chrono::seconds{
+																	 5}) const {
+					std::unique_lock lock{mutex};
+
+					if (!awaiter.wait_for(lock, timeout, [this] {
+							return !state_.was_taken();
+						})) {
+						return std::nullopt;
+					}
+
+					if (state_.was_extracted() || state_.is_closed()) {
+						return std::nullopt;
+					}
+					const auto has_made = state_.make_taken();
+					assert(has_made);
+					try {
+						return GiftLease<const T>{*this, value};
+					} catch (...) {
+						const auto has_made = state_.make_available();
+						assert(has_made);
+						throw;
+					}
 				}
 		};
 
