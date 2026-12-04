@@ -68,12 +68,23 @@ TEST(SystemFrames, CreateWorldPreservesItsAutoConnectHeaderAndPresetPayload) {
 					 preset.size.width.value);
 }
 
-TEST(SystemFrames, WorldCreatedOutputRoundTripsItsBooleanPayload) {
-	const auto payload = MessageInterpreters::Response::SRI::make_world_created({.world_created = true});
+TEST(SystemFrames, WorldCreatedOutputRoundTripsWorldIdWhenCreationSucceeds) {
+	const Karkinolution::World::WorldId world_id = 42;
+	const auto payload = MessageInterpreters::Response::SRI::make_world_created({.world_id = world_id});
 	const auto raw     = Motor::make_raw_system_output(SystemOutputSubTypes::WorldCreated, call_id, payload);
 
 	ASSERT_EQ(Parser::has_frame(raw), Parser::Internal::FrameExistence::YES);
 	const auto parsed = Parser::parse_system_output_frame(raw);
 	EXPECT_EQ(parsed.get_sub_type(), SystemOutputSubTypes::WorldCreated);
-	EXPECT_TRUE(MessageInterpreters::DSI::get_world_created(parsed.get_payload()).world_created);
+	EXPECT_EQ(MessageInterpreters::DSI::get_world_created(parsed.get_payload()).world_id, world_id);
+}
+
+TEST(SystemFrames, WorldCreatedOutputRoundTripsNoIdWhenCreationFails) {
+	const auto payload = MessageInterpreters::Response::SRI::make_world_created({.world_id = std::nullopt});
+	const auto raw     = Motor::make_raw_system_output(SystemOutputSubTypes::WorldCreated, call_id, payload);
+
+	ASSERT_EQ(Parser::has_frame(raw), Parser::Internal::FrameExistence::YES);
+	const auto parsed = Parser::parse_system_output_frame(raw);
+	EXPECT_EQ(parsed.get_sub_type(), SystemOutputSubTypes::WorldCreated);
+	EXPECT_FALSE(MessageInterpreters::DSI::get_world_created(parsed.get_payload()).world_id.has_value());
 }

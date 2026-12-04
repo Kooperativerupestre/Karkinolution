@@ -32,6 +32,13 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 		} // namespace DSI
 	} // namespace Request
 
+	namespace Layout::WorldCreated {
+		using HasWorldId = KShared::Binary::Field<0, sizeof(bool)>;
+		using WorldId    = KShared::Binary::Next<HasWorldId, sizeof(Karkinolution::World::WorldId)>;
+
+		inline constexpr std::size_t TOTAL_SIZE = WorldId::END;
+	} // namespace Layout::WorldCreated
+
 	namespace DSI {
 		Models::WorldCreatedOutput get_world_created(const std::vector<std::byte> &bytes, std::size_t offset = 0);
 	} // namespace DSI
@@ -39,7 +46,8 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 	namespace Response::SRI {
 		std::array<std::byte,
 				   ::Karkinolution::Networking::Frames::System::Interpreter::SRI::Layout::ConfigOutput::TotalSize>
-											make_config_output(const ConfigOutput &output);
-		std::array<std::byte, sizeof(bool)> make_world_created(const Models::WorldCreatedOutput &output);
+		make_config_output(const ConfigOutput &output);
+		std::array<std::byte, Layout::WorldCreated::TOTAL_SIZE>
+		make_world_created(const Models::WorldCreatedOutput &output);
 	} // namespace Response::SRI
 } // namespace Karkinolution::Networking::Frames::System::MessageInterpreters

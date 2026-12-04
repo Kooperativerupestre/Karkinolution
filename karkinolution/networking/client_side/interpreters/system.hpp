@@ -10,7 +10,8 @@
 
 namespace Karkinolution::Networking::ClientSide::Interpreters::System {
 	template <CanRequestSystemScope T>
-	bool create_world(T &client, const Karkinolution::World::WorldPreset &preset, bool auto_connect) {
+	std::optional<Karkinolution::World::WorldId>
+	create_world(T &client, const Karkinolution::World::WorldPreset &preset, bool auto_connect) {
 		const auto payload =
 			Karkinolution::Networking::Frames::System::MessageInterpreters::Request::SRI::make_create_world(preset);
 		const Client::SystemRequestData request{
@@ -19,7 +20,7 @@ namespace Karkinolution::Networking::ClientSide::Interpreters::System {
 			.extra    = Karkinolution::Networking::Frames::System::Models::Request::CreateWorldExtra{auto_connect}};
 		const auto result = client.request_system_scope(request);
 		if (!result || !result.value().has_value()) {
-			return false;
+			return std::nullopt;
 		}
 		const auto &output = result.value().value();
 		if (output.get_sub_type() != Karkinolution::Networking::Frames::System::SystemOutputSubTypes::WorldCreated) {
@@ -27,7 +28,7 @@ namespace Karkinolution::Networking::ClientSide::Interpreters::System {
 		}
 		return Karkinolution::Networking::Frames::System::MessageInterpreters::DSI::get_world_created(
 				   output.get_payload())
-			.world_created;
+			.world_id;
 	}
 
 	template <CanRequestSystemScope T> std::optional<bool> config(T &client, Karkinolution::World::WorldId world_id) {

@@ -30,14 +30,14 @@ namespace Karkinolution::Networking::ServerSide::APIBYA::System {
 	create_world(const Frames::System::Models::Request::Request        &call,
 				 Connection::SimulationAdapter::SimulationAdapter      &simulation,
 				 std::optional<GiftLease<Karkinolution::World::World>> &world_lease) {
-		const auto &extra   = std::get<Frames::System::Models::Request::CreateWorldExtra>(call.get_extra());
-		const auto  created = simulation.create_world(
+		const auto &extra    = std::get<Frames::System::Models::Request::CreateWorldExtra>(call.get_extra());
+		const auto  world_id = simulation.create_world(
             Frames::System::MessageInterpreters::Request::DSI::get_create_world(call.get_payload()),
             extra.auto_connect,
             world_lease);
 		return Frames::System::Motor::make_system_output(
 			Frames::System::SystemOutputSubTypes::WorldCreated,
 			call.get_id(),
-			Frames::System::MessageInterpreters::Response::SRI::make_world_created({.world_created = created}));
+			Frames::System::MessageInterpreters::Response::SRI::make_world_created({.world_id = world_id}));
 	}
 } // namespace Karkinolution::Networking::ServerSide::APIBYA::System

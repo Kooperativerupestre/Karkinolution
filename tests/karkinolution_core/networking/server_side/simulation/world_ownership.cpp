@@ -5,6 +5,7 @@
 #include "karkinolution/testing/helpers/world.hpp"
 #include "karkinolution/world/world_storage.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <gtest/gtest.h>
@@ -80,7 +81,7 @@ TEST(WorldOwnership, ConcurrentCreateWorldOperationsConnectEachCreatorAtomically
 	}
 
 	std::array<std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>>, connection_count> leases;
-	std::array<bool, connection_count>                                                                       results{};
+	std::array<std::optional<Karkinolution::World::WorldId>, connection_count>                               results{};
 	std::latch                start{connection_count};
 	std::vector<std::jthread> threads;
 	threads.reserve(connection_count);
@@ -98,8 +99,10 @@ TEST(WorldOwnership, ConcurrentCreateWorldOperationsConnectEachCreatorAtomically
 		thread.join();
 	}
 
+	const auto world_ids = storage.get_all_world_ids();
 	for (std::size_t index = 0; index < connection_count; ++index) {
-		EXPECT_TRUE(results[index]);
+		ASSERT_TRUE(results[index].has_value());
+		EXPECT_NE(std::find(world_ids.begin(), world_ids.end(), *results[index]), world_ids.end());
 		EXPECT_TRUE(leases[index].has_value());
 	}
 }
@@ -125,12 +128,13 @@ TEST(WorldOwnership, ConcurrentAcquisitionCannotStealWorldDuringCreateAndConnect
 	std::array<Karkinolution::Networking::ConfigOutput, contender_count> contender_results{};
 	std::latch                                                           start{contender_count + 1};
 	std::atomic<Karkinolution::World::WorldId>                           created_world_id{0};
-	std::atomic<bool>                                                    creator_result{false};
+	std::atomic<Karkinolution::World::WorldId>                           creator_world_id{0};
 	std::jthread                                                         creator_thread{[&] {
         start.count_down();
         start.wait();
-        creator_result.store(
-            creator.create_world(Karkinolution::Testing::World::make_small_world_preset(), true, creator_lease));
+        creator_world_id.store(
+            creator.create_world(Karkinolution::Testing::World::make_small_world_preset(), true, creator_lease)
+                .value_or(0));
     }};
 
 	std::vector<std::jthread> contender_threads;
@@ -156,7 +160,8 @@ TEST(WorldOwnership, ConcurrentAcquisitionCannotStealWorldDuringCreateAndConnect
 		thread.join();
 	}
 
-	EXPECT_TRUE(creator_result.load());
+	EXPECT_GT(creator_world_id.load(), 1);
+	EXPECT_EQ(created_world_id.load(), creator_world_id.load());
 	ASSERT_TRUE(creator_lease.has_value());
 	for (std::size_t index = 0; index < contender_count; ++index) {
 		EXPECT_FALSE(contender_results[index].could_connect);

@@ -35,9 +35,9 @@ namespace Karkinolution::Networking::ServerSide::Connection::SimulationAdapter {
 				return simulation.get_world_state(id);
 			}
 
-			bool create_world(const World::WorldPreset               &preset,
-							  bool                                    auto_connect,
-							  std::optional<GiftLease<World::World>> &world_lease) {
+			std::optional<World::WorldId> create_world(const World::WorldPreset               &preset,
+													   bool                                    auto_connect,
+													   std::optional<GiftLease<World::World>> &world_lease) {
 				return simulation.create_world(preset, auto_connect, connection_id, world_lease);
 			}
 

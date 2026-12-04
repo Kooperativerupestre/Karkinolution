@@ -33,7 +33,15 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 
 	namespace DSI {
 		Models::WorldCreatedOutput get_world_created(const std::vector<std::byte> &bytes, std::size_t offset) {
-			return {.world_created = KShared::Binary::Deserializer::read_bool(bytes, offset)};
+			const bool has_world_id =
+				KShared::Binary::Deserializer::read_bool(bytes, offset + Layout::WorldCreated::HasWorldId::OFFSET);
+			const auto world_id = KShared::Binary::Deserializer::deserialize<Karkinolution::World::WorldId>(
+				bytes,
+				offset + Layout::WorldCreated::WorldId::OFFSET);
+			if (!has_world_id) {
+				return {.world_id = std::nullopt};
+			}
+			return {.world_id = world_id};
 		}
 	} // namespace DSI
 
@@ -44,11 +52,16 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 			return Interpreter::SRI::serialize(output);
 		}
 
-		std::array<std::byte, sizeof(bool)> make_world_created(const Models::WorldCreatedOutput &output) {
-			std::array<std::byte, sizeof(bool)> bytes{};
+		std::array<std::byte, Layout::WorldCreated::TOTAL_SIZE>
+		make_world_created(const Models::WorldCreatedOutput &output) {
+			std::array<std::byte, Layout::WorldCreated::TOTAL_SIZE> bytes{};
 			KShared::Binary::Utils::append_bytes(bytes,
-												 KShared::Binary::Serializer::serialize(output.world_created),
-												 0);
+												 KShared::Binary::Serializer::serialize(output.world_id.has_value()),
+												 Layout::WorldCreated::HasWorldId::OFFSET);
+			KShared::Binary::Utils::append_bytes(
+				bytes,
+				KShared::Binary::Serializer::serialize(output.world_id.value_or(Karkinolution::World::WorldId{})),
+				Layout::WorldCreated::WorldId::OFFSET);
 			return bytes;
 		}
 	} // namespace Response::SRI

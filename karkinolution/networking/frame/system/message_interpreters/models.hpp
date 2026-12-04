@@ -1,8 +1,11 @@
 #pragma once
 
+#include "karkinolution/world/world.hpp"
+
+#include <optional>
+
 namespace Karkinolution::Networking::Frames::System::MessageInterpreters::Models {
-	// CREATE_WORLD returns protocol state rather than a simulation object.
 	struct WorldCreatedOutput {
-			bool world_created;
+			std::optional<Karkinolution::World::WorldId> world_id;
 	};
 } // namespace Karkinolution::Networking::Frames::System::MessageInterpreters::Models

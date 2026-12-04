@@ -182,7 +182,8 @@ with one boolean byte, `AutoConnect`, immediately after the call id. Its payload
 
 The server creates the world and, when `AutoConnect` is true, acquires its lease for the requesting connection while
 holding the shared simulation mutex. This makes creation and connection one atomic operation with respect to other
-connections. The response payload is a separate one-byte boolean indicating whether creation succeeded.
+connections. The response payload contains a one-byte `HasWorldId` flag followed by an eight-byte world ID. The ID is
+returned when creation succeeds and `HasWorldId` is true; otherwise the optional ID is absent.
 
 ## System handshake call
 

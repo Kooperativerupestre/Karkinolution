@@ -144,9 +144,11 @@ TEST(SessionManager, CreateWorldCallReturnsItsResultAndAcquiresTheWorldWhenReque
 	const auto response =
 		std::get<Karkinolution::Networking::Frames::System::Models::Response::Response>(manager.pop_response());
 	EXPECT_EQ(response.get_sub_type(), SystemOutputSubTypes::WorldCreated);
-	EXPECT_TRUE(
+	const auto created_world_id =
 		Karkinolution::Networking::Frames::System::MessageInterpreters::DSI::get_world_created(response.get_payload())
-			.world_created);
+			.world_id;
+	ASSERT_TRUE(created_world_id.has_value());
+	EXPECT_EQ(storage.get_all_world_ids().front(), *created_world_id);
 
 	manager.receive(make_world_frame(Karkinolution::Testing::Frame::make_see_creature_frame(3, 45)));
 	ASSERT_TRUE(manager.has_response());
