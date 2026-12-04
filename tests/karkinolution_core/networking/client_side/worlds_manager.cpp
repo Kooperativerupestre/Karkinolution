@@ -1,5 +1,4 @@
-#include "karkinolution/networking/client_side/world/worlds_manager.hpp"
-
+#include "karkinolution/networking/client_side/world/worlds_storage.hpp"
 #include "karkinolution/networking/frame/system/interpreter.hpp"
 #include "karkinolution/networking/frame/system/message_interpreters/system.hpp"
 #include "karkinolution/networking/frame/system/motor.hpp"
@@ -8,6 +7,7 @@
 #include <gtest/gtest.h>
 #include <mutex>
 #include <thread>
+#include <utility>
 
 namespace {
 
@@ -19,7 +19,7 @@ namespace {
 	using Karkinolution::Networking::ClientSide::World::SetWorldOutput;
 	using Karkinolution::Networking::ClientSide::World::WorldId;
 	using Karkinolution::Networking::ClientSide::World::WorldInexistenceReason;
-	using Karkinolution::Networking::ClientSide::World::WorldsManager;
+	using Karkinolution::Networking::ClientSide::World::WorldsStorageSynchronizer;
 	using Karkinolution::Networking::ClientSide::World::WorldStorage;
 	using Karkinolution::Networking::Frames::System::SystemOutputSubTypes;
 	using Karkinolution::Networking::Frames::System::Interpreter::SRI::serialize;
@@ -44,6 +44,11 @@ namespace {
 
 			bool is_connected() const {
 				return connected;
+			}
+
+			void set_world_ids(std::vector<WorldId> ids) {
+				std::lock_guard lock{mutex};
+				world_ids = std::move(ids);
 			}
 
 			SystemSession::ResponseResult request_system_scope(const SystemRequestData &request) {
@@ -148,23 +153,24 @@ namespace {
 		EXPECT_EQ(storage.see_all_world_ids().size(), ids.size());
 	}
 
-	TEST(WorldsManagerTest, ConstructorSynchronizesIdsAndSetClearPreserveInvariants) {
+	TEST(WorldsStorageSynchronizerTest, ConstructorSynchronizesIdsAndSetClearPreserveInvariants) {
 		FakeClient client;
 		client.world_ids = {41, 43};
-		WorldsManager manager{client};
+		WorldsStorageSynchronizer manager{client};
 
 		EXPECT_EQ(manager.see_all_world_ids().size(), 2);
 		EXPECT_FALSE(manager.has_current_world());
-		EXPECT_FALSE(manager.current_world_exists());
-		EXPECT_FALSE(manager.world_inexistence_is_broken());
-		EXPECT_FALSE(manager.world_emplacement_is_broken());
+		EXPECT_TRUE(manager.has_world(41));
 		EXPECT_EQ(manager.set_current_world(999), SetWorldOutput::NO_EXISTS);
 		EXPECT_EQ(manager.set_current_world(41), SetWorldOutput::EXISTS_AND_COULD);
 		EXPECT_TRUE(manager.has_current_world());
-		EXPECT_TRUE(manager.current_world_exists());
-		EXPECT_FALSE(manager.world_emplacement_is_broken());
+		EXPECT_FALSE(manager.has_world(41));
 		EXPECT_EQ(manager.set_current_world(43), SetWorldOutput::ALREADY_IS_SET);
-		EXPECT_TRUE(manager.see_current_world());
+		{
+			const auto current_world = manager.see_current_world();
+			ASSERT_TRUE(current_world.has_value());
+			EXPECT_EQ(current_world->get().get_id(), 41);
+		}
 
 		EXPECT_EQ(manager.clear_current_world(),
 				  Karkinolution::Networking::ClientSide::World::ClearCurrentWorldIdOutput::CLEANED);
@@ -174,12 +180,12 @@ namespace {
 				  Karkinolution::Networking::ClientSide::World::ClearCurrentWorldIdOutput::IS_NOT_SET);
 	}
 
-	TEST(WorldsManagerTest, ConcurrentReadOperationsAreSerializedByTheManager) {
+	TEST(WorldsStorageSynchronizerTest, ConcurrentReadOperationsAreSerializedByTheSynchronizer) {
 		FakeClient client;
 		client.world_ids = {61, 67, 71};
-		WorldsManager            manager{client};
-		std::atomic<bool>        start = false;
-		std::vector<std::thread> threads;
+		WorldsStorageSynchronizer manager{client};
+		std::atomic<bool>         start = false;
+		std::vector<std::thread>  threads;
 
 		for (int index = 0; index < 6; ++index) {
 			threads.emplace_back([&] {
@@ -189,7 +195,7 @@ namespace {
 				for (int pass = 0; pass < 100; ++pass) {
 					EXPECT_EQ(manager.see_all_world_ids().size(), 3);
 					EXPECT_TRUE(manager.has_world(61));
-					EXPECT_FALSE(manager.current_world_exists());
+					EXPECT_FALSE(manager.has_current_world());
 					EXPECT_FALSE(manager.see_current_world());
 				}
 			});
@@ -198,6 +204,79 @@ namespace {
 		for (auto &thread : threads) {
 			thread.join();
 		}
+	}
+
+	TEST(WorldsStorageSynchronizerTest, ConcurrentReadsSelectionsClearsAndServerDeletionsStayConsistent) {
+		constexpr WorldId world_id = 79;
+		FakeClient        client;
+		client.world_ids = {world_id};
+		WorldsStorageSynchronizer synchronizer{client};
+		std::atomic<bool>         start = false;
+		std::vector<std::thread>  threads;
+
+		for (int worker = 0; worker < 8; ++worker) {
+			threads.emplace_back([&, worker] {
+				while (!start.load(std::memory_order_acquire)) {
+					std::this_thread::yield();
+				}
+
+				for (int iteration = 0; iteration < 250; ++iteration) {
+					switch (worker) {
+						case 0:
+							client.set_world_ids(iteration % 2 == 0 ? std::vector<WorldId>{world_id}
+																	: std::vector<WorldId>{});
+							synchronizer.sync();
+							break;
+						case 1:
+						case 2: {
+							const auto output = synchronizer.set_current_world(world_id);
+							EXPECT_TRUE(output == SetWorldOutput::NO_EXISTS
+										|| output == SetWorldOutput::EXISTS_AND_COULD
+										|| output == SetWorldOutput::ALREADY_IS_SET);
+							break;
+						}
+						case 3:
+							synchronizer.clear_current_world();
+							break;
+						case 4:
+						case 5:
+							(void)synchronizer.has_world(world_id);
+							(void)synchronizer.has_current_world();
+							break;
+						case 6:
+						case 7: {
+							const auto ids = synchronizer.see_all_world_ids();
+							EXPECT_LE(ids.size(), 1);
+							if (!ids.empty()) {
+								EXPECT_EQ(ids.front(), world_id);
+							}
+							break;
+						}
+					}
+				}
+			});
+		}
+
+		start.store(true, std::memory_order_release);
+		for (auto &thread : threads) {
+			thread.join();
+		}
+
+		client.set_world_ids({world_id});
+		synchronizer.sync();
+		synchronizer.clear_current_world();
+		EXPECT_TRUE(synchronizer.has_world(world_id));
+		EXPECT_FALSE(synchronizer.has_current_world());
+		EXPECT_EQ(synchronizer.see_all_world_ids(), std::vector<WorldId>{world_id});
+
+		client.set_world_ids({});
+		synchronizer.sync();
+		EXPECT_FALSE(synchronizer.has_world(world_id));
+		EXPECT_TRUE(synchronizer.see_all_world_ids().empty());
+
+		client.set_world_ids({world_id});
+		synchronizer.sync();
+		EXPECT_TRUE(synchronizer.has_world(world_id));
 	}
 
 } // namespace

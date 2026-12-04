@@ -24,7 +24,8 @@ namespace Karkinolution::Networking::ClientSide::World {
 		UPDATED
 	};
 
-	using WorldId = Karkinolution::World::WorldId;
+	using WorldId     = Karkinolution::World::WorldId;
+	using WorldPreset = Karkinolution::World::WorldPreset;
 
 	class Territory {
 		private:

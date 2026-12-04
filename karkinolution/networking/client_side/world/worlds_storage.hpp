@@ -10,11 +10,13 @@
 #include "shared/functional/data_structures.hpp"
 #include "shared/functional/double_optional_output_enum.hpp"
 #include "shared/functional/optional_reference.hpp"
+#include "shared/functional/unique_gift.hpp"
 #include "shared/functional/update_output_enum.hpp"
 
 #include <mutex>
 #include <optional>
 #include <unordered_map>
+#include <utility>
 
 namespace Karkinolution {
 	namespace Networking {
@@ -42,10 +44,12 @@ namespace Karkinolution {
 						std::unordered_map<WorldId, std::optional<World>> worlds;
 						mutable std::mutex                                mutex;
 
+						// Checks whether an ID is registered without acquiring the storage mutex.
 						bool has_unlocked_(WorldId id) const {
 							return worlds.contains(id);
 						}
 
+						// Removes a registered ID without acquiring the storage mutex.
 						bool remove_unlocked(WorldId id) {
 							if (!has_unlocked_(id)) {
 								return false;
@@ -54,6 +58,7 @@ namespace Karkinolution {
 							return true;
 						}
 
+						// Adds a world ID only when it is not already registered.
 						bool add_unlocked(WorldId id) {
 							if (has_unlocked_(id)) {
 								return false;
@@ -62,7 +67,8 @@ namespace Karkinolution {
 							return true;
 						}
 
-						bool emplace_unlocked(const World &world) {
+						// Replaces the stored world when its ID is already registered.
+						bool emplace_unlocked_(const World &world) {
 							if (!has_unlocked_(world.get_id())) {
 								return false;
 							}
@@ -70,17 +76,28 @@ namespace Karkinolution {
 							return true;
 						}
 
+						// Replaces the stored world when its ID is already registered.
+						bool emplace_unlocked_(World &&world) {
+							if (!has_unlocked_(world.get_id())) {
+								return false;
+							}
+							worlds[world.get_id()] = std::move(world);
+							return true;
+						}
+
+						// Replaces an already registered world and reports whether the ID was found.
 						KShared::Functional::UpdateOutput update_unlocked(const World &world) {
 							if (!has_unlocked_(world.get_id())) {
 								return KShared::Functional::UpdateOutput::DOES_NOT_EXIST;
 							}
 
-							const auto has_emplaced = emplace_unlocked(world);
+							const auto has_emplaced = emplace_unlocked_(world);
 
 							assert(has_emplaced);
 							return KShared::Functional::UpdateOutput::UPDATED;
 						}
 
+						// Copies all registered IDs without acquiring the storage mutex.
 						std::vector<WorldId> see_all_world_ids_unlocked_() const {
 							std::vector<WorldId> ids;
 							ids.reserve(worlds.size());
@@ -94,12 +111,14 @@ namespace Karkinolution {
 					public:
 
 
+						// Reports whether the given ID is registered.
 						bool has(WorldId id) const {
 							std::lock_guard lock{mutex};
 
 							return worlds.contains(id);
 						}
 
+						// Reports whether an ID is unknown, registered without a world, or emplaced.
 						KShared::Functional::DoubleOptional get_state(WorldId id) const {
 							std::lock_guard lock{mutex};
 
@@ -115,7 +134,8 @@ namespace Karkinolution {
 							return KShared::Functional::DoubleOptional::EXISTS_AND_HAS_NOT;
 						}
 
-						// Make the local set of IDs exactly match the server snapshot.
+						// Makes the registered IDs exactly match the server snapshot while preserving emplaced worlds
+						// whose IDs remain present.
 						void sync(const std::vector<WorldId> &all_world_ids) {
 							std::lock_guard lock{mutex};
 							for (size_t i = 0; i < all_world_ids.size(); i++) {
@@ -144,8 +164,7 @@ namespace Karkinolution {
 							}
 						}
 
-						// A missing reference means that the world ID is unknown; the reason
-						// distinguishes that state from a known but unemplaced world.
+						// Returns the stored world, distinguishing an unknown ID from a registered unemplaced world.
 						MutableStoredWorld get_world(WorldId id) {
 							std::lock_guard lock{mutex};
 							if (!has_unlocked_(id)) {
@@ -161,6 +180,7 @@ namespace Karkinolution {
 							return {.world = world.value(), .inexistence_reason = std::nullopt};
 						}
 
+						// Returns a read-only stored world and distinguishes both nonexistence states.
 						ImutableStoredWorld get_world(WorldId id) const {
 							std::lock_guard lock{mutex};
 
@@ -177,18 +197,67 @@ namespace Karkinolution {
 							return {.world = world.value(), .inexistence_reason = std::nullopt};
 						}
 
+						// Copies a world into storage only if its ID is already registered.
 						bool emplace(const World &world) {
 							std::lock_guard lock{mutex};
-							if (!has_unlocked_(world.get_id())) {
+							return emplace_unlocked_(world);
+						}
+
+						// Moves a world into storage only if its ID is already registered.
+						bool emplace(World &&world) {
+							std::lock_guard lock{mutex};
+							return emplace_unlocked_(world);
+						}
+
+						// Registers a new world and stores it, failing if the ID is already present.
+						bool emplace_and_register(World &&world) {
+							std::lock_guard lock{mutex};
+
+							if (has_unlocked_(world.get_id())) {
 								return false;
 							}
-							worlds[world.get_id()] = world;
+
+							const auto has_added = add_unlocked(world.get_id());
+							assert(has_added);
+							const auto has_emplaced = emplace_unlocked_(world);
+							assert(has_emplaced);
 							return true;
 						}
 
+						// Registers a copy of a new world, failing if the ID is already present.
+						bool emplace_and_register(const World &world) {
+							std::lock_guard lock{mutex};
+
+							if (has_unlocked_(world.get_id())) {
+								return false;
+							}
+
+							const auto has_added = add_unlocked(world.get_id());
+							assert(has_added);
+							const auto has_emplaced = emplace_unlocked_(world);
+							assert(has_emplaced);
+							return true;
+						}
+
+						// Returns a snapshot of all registered IDs.
 						std::vector<WorldId> see_all_world_ids() const {
+
 							std::lock_guard lock{mutex};
 							return see_all_world_ids_unlocked_();
+						}
+
+						// Removes a registered ID and returns its world value when one was emplaced.
+						std::optional<World> pop_world(WorldId id) {
+							std::lock_guard lock{mutex};
+
+							if (!has_unlocked_(id)) {
+								return std::nullopt;
+							}
+							auto       world       = std::move(worlds.at(id));
+							const auto has_removed = remove_unlocked(id);
+							assert(has_removed);
+
+							return world;
 						}
 				};
 
@@ -206,72 +275,97 @@ namespace Karkinolution {
 					CLEANED
 				};
 
-				// WorldsManager synchronizes itself with the client, not the client itself, so classes such as
-				// SynchronizedClient remain free to compose synchronization behavior.
-				template <AsClient ClientT> class WorldsManager {
+				// Synchronizes through the client without modifying it, allowing wrappers such as SynchronizedClient
+				// to compose synchronization behavior.
+				template <AsClient ClientT> class WorldsStorageSynchronizer {
 					private:
 
 						ClientT &client;
 
-						WorldStorage           world_storage;
-						std::optional<WorldId> current_world_id = std::nullopt;
+						WorldStorage world_storage;
+
+
+						std::optional<KShared::Functional::UniqueGift<World>> current_world = std::nullopt;
+						mutable bool                                          current_world_is_taken_;
 
 
 						mutable std::mutex mutex;
 
+						// Connects the client if needed and throws when the connection cannot be established.
 						void validate_is_connected_unlocked_() const {
 							if (!client.connect()) {
-								throw ClientError("The client of WorldsManager should be connected");
+								throw ClientError("The client of WorldsStorageSynchronizer should be connected");
 							}
 						}
 
+						// Throws the supplied message when the client is disconnected.
 						void validate_is_connected_unlocked_(const std::string &message) const {
 							if (!client.is_connected()) {
 								throw ClientError(message);
 							}
 						}
 
-						bool has_current_world_unlocked_() const {
-							return current_world_id.has_value();
-						}
-
-						// This is also false when no current world ID has been selected.
-						bool current_world_exists_unlocked_() const {
-							if (!current_world_id.has_value()) {
-								return false;
-							}
-							return world_storage.has(current_world_id.value());
-						}
-
-						bool world_inexistence_is_broken_unlocked_() const {
-							// A selected world must remain known while this manager owns the
-							// client connection; external deletion would violate that boundary.
-							return current_world_id.has_value() && !world_storage.has(current_world_id.value());
-						}
-
-						bool world_emplacement_is_broken_unlocked_() const {
-							// Selecting a world must also emplace its local representation.
-							return current_world_id.has_value()
-								&& world_storage.get_state(current_world_id.value())
-								== KShared::Functional::DoubleOptional::EXISTS_AND_HAS_NOT;
-						}
-
+						// Fetches the server's world IDs and applies that snapshot to local storage.
 						void sync_world_ids_unlocked_() {
 							validate_is_connected_unlocked_(
-								"The client of WorldsManager should be connected to sync world ids");
+								"The client of WorldsStorageSynchronizer should be connected to sync world IDs");
 
 							const auto world_ids = Interpreters::System::get_all_world_ids(client);
 
 							world_storage.sync(world_ids);
-
-							assert(!world_emplacement_is_broken_unlocked_());
-							assert(!world_inexistence_is_broken_unlocked_());
 						}
+
+						// Moves a registered world into the current-world slot and synchronizes it with the client.
+						bool move_to_current_unlocked_(WorldId id) {
+							const auto exists = world_storage.has(id);
+							if (!exists) {
+								return false;
+							}
+
+							auto world = world_storage.pop_world(id);
+
+							if (!world) {
+								current_world.emplace(World{id});
+							} else {
+								current_world.emplace(std::move(world.value()));
+							}
+
+							assert(current_world.has_value());
+							assert(current_world->is_available());
+							assert(!current_world->is_valueless_by_move_exception());
+							assert(!world_storage.has(id));
+
+
+							current_world.value().take().get().sync(client);
+
+							return true;
+						}
+
+						// Moves the selected world back into storage and clears the current-world slot.
+						bool move_current_to_storage_unlocked_() {
+							if (!current_world) {
+								return false;
+							}
+
+							auto world = current_world.value().extract();
+
+							current_world.reset();
+
+							const auto world_id = world.get_id();
+							const auto has_done = world_storage.has(world_id)
+								? world_storage.emplace(std::move(world))
+								: world_storage.emplace_and_register(std::move(world));
+
+							assert(has_done);
+							return true;
+						}
+
 
 					public:
 
 
-						WorldsManager(ClientT &client)
+						// Initializes the synchronizer and imports IDs when the client is already connected.
+						WorldsStorageSynchronizer(ClientT &client)
 							: client(client) {
 
 
@@ -280,86 +374,59 @@ namespace Karkinolution {
 							}
 						}
 
-						bool world_inexistence_is_broken() const {
-							std::lock_guard lock{mutex};
-							return world_inexistence_is_broken_unlocked_();
-						}
-
+						// Refreshes local world IDs after the client has connected.
 						void sync_after_client_connects() {
 							std::lock_guard lock{mutex};
 							assert(client.is_connected());
 							sync_world_ids_unlocked_();
 						}
 
-						bool world_emplacement_is_broken() const {
-							std::lock_guard lock{mutex};
-							return world_emplacement_is_broken_unlocked_();
-						}
-
+						// Reports whether the given world ID is present in local storage.
 						bool has_world(WorldId id) const {
 							std::lock_guard lock{mutex};
 							return world_storage.has(id);
 						}
 
+						// Reports whether a world is currently selected.
 						bool has_current_world() const {
 							std::lock_guard lock{mutex};
-							return has_current_world_unlocked_();
+							return current_world.has_value();
 						}
 
-						// This is also false when no current world ID has been selected.
-						bool current_world_exists() const {
-							std::lock_guard lock{mutex};
-							return current_world_exists_unlocked_();
-						}
-
-						KShared::Functional::OptionalReference<const World> see_current_world() const {
+						// Acquires a read lease for the current world, or returns empty when none is selected.
+						std::optional<KShared::Functional::GiftLease<const World>> see_current_world() const {
 							std::lock_guard lock{mutex};
 
-							if (!current_world_id) {
-								return nullptr;
+							if (!current_world) {
+								return std::nullopt;
 							}
-
-							if (!world_storage.has(current_world_id.value())) {
-								return nullptr;
-							}
-							return world_storage.get_world(current_world_id.value()).world;
+							return current_world->take();
 						}
 
-						KShared::Functional::OptionalReference<World> see_current_world() {
-							std::lock_guard lock{mutex};
-
-							if (!current_world_id) {
-								return nullptr;
-							}
-							if (!world_storage.has(current_world_id.value())) {
-								return nullptr;
-							}
-							return world_storage.get_world(current_world_id.value()).world;
-						}
-
-						// Return a snapshot so callers cannot observe the storage while it is locked.
+						// Returns a snapshot of registered IDs without exposing storage while it is locked.
 						std::vector<WorldId> see_all_world_ids() const {
 							std::lock_guard lock{mutex};
 
 							return world_storage.see_all_world_ids();
 						}
 
+						// Returns the selected world to storage, or reports that no world was selected.
 						ClearCurrentWorldIdOutput clear_current_world() {
 							std::lock_guard lock{mutex};
 
-							if (!has_current_world_unlocked_()) {
+							if (!current_world.has_value()) {
 								return ClearCurrentWorldIdOutput::IS_NOT_SET;
 							}
 
-							current_world_id = std::nullopt;
+							move_current_to_storage_unlocked_();
 							return ClearCurrentWorldIdOutput::CLEANED;
 						}
 
-						// Any result other than EXISTS_AND_COULD leaves current_world_id unset.
-						// Selecting another world is forbidden until the current one is cleared.
+						// Selects and synchronizes a registered world unless another world is already selected.
+						// A failed selection leaves the current-world slot unchanged.
 						SetWorldOutput set_current_world(WorldId id) {
 							std::lock_guard lock{mutex};
-							if (has_current_world_unlocked_()) {
+							if (current_world.has_value()) {
 								return SetWorldOutput::ALREADY_IS_SET;
 							}
 
@@ -377,9 +444,15 @@ namespace Karkinolution {
 								return SetWorldOutput::EXISTS_BUT_COULD_NOT;
 							}
 
-							current_world_id = id;
-							world_storage.emplace(World{id});
+							const auto has_been_moved = move_to_current_unlocked_(id);
+							assert(has_been_moved);
 							return SetWorldOutput::EXISTS_AND_COULD;
+						}
+
+						// Refreshes the local world-ID snapshot from the connected server.
+						void sync() {
+							std::lock_guard lock{mutex};
+							sync_world_ids_unlocked_();
 						}
 				};
 

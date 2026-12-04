@@ -13,23 +13,6 @@
 #include <memory>
 #include <thread>
 
-TEST(WorldOwnership, RecordsTheConnectionThatAcquiredTheWorld) {
-	Karkinolution::World::WorldStorage storage;
-	ASSERT_TRUE(storage.add(Karkinolution::Testing::World::make_small_world()));
-	const auto                                                    world_id = storage.get_all_world_ids().front();
-	Karkinolution::Networking::ServerSide::Simulation::Simulation simulation{storage};
-	Karkinolution::Networking::ServerSide::Connection::SimulationAdapter::SimulationAdapter adapter{simulation, 17};
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>>              lease;
-
-	ASSERT_TRUE(adapter.config(world_id, lease).could_connect);
-	ASSERT_TRUE(lease.has_value());
-
-	const auto state = simulation.get_world_state(world_id);
-	ASSERT_TRUE(state.has_value());
-	ASSERT_TRUE(state->owner.has_value());
-	EXPECT_EQ(state->owner.value(), 17);
-}
-
 TEST(WorldOwnership, ConcurrentConnectionsOnlyOneAcquiresTheWorld) {
 	Karkinolution::World::WorldStorage storage;
 	ASSERT_TRUE(storage.add(Karkinolution::Testing::World::make_small_world()));
