@@ -37,9 +37,8 @@ namespace Karkinolution::Networking::ClientSide {
 			std::optional<std::vector<std::byte>> raw_frame_;
 			bool                                  is_sending_   = false;
 			std::optional<bool>                   has_finished_ = std::nullopt;
-
-			// se for nullopt, não está mandando. Se tiver valor, ele responde se já terminou ou não de adicionar raw
-			// bytes
+			// If nullopt, it is not sending. If it has a value, it indicates whether it has finished appending raw
+			// bytes.
 			std::optional<Scope::Scope> scope_;
 
 			void reset_();
