@@ -12,6 +12,33 @@
       "generator": "Ninja"
     },
     {
+      "name": "host-linux",
+      "hidden": true,
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
+    },
+    {
+      "name": "host-macos",
+      "hidden": true,
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      }
+    },
+    {
+      "name": "host-windows",
+      "hidden": true,
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
       "name": "conan-debug",
       "hidden": true,
       "toolchainFile": "${sourceDir}/build/Debug/generators/conan_toolchain.cmake"
@@ -22,12 +49,51 @@
       "toolchainFile": "${sourceDir}/build/Release/generators/conan_toolchain.cmake"
     },
     {
-      "name": "clang",
+      "name": "conan-msvc",
+      "hidden": true,
+      "toolchainFile": "${sourceDir}/build/generators/conan_toolchain.cmake"
+    },
+    {
+      "name": "toolchain-clang",
       "hidden": true,
       "cacheVariables": {
         "CMAKE_C_COMPILER": "clang-21",
         "CMAKE_CXX_COMPILER": "clang++-21",
         "CMAKE_CXX_FLAGS": "-stdlib=libstdc++ --gcc-toolchain=/usr"
+      }
+    },
+    {
+      "name": "toolchain-clang-libcxx",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang-21",
+        "CMAKE_CXX_COMPILER": "clang++-21",
+        "CMAKE_CXX_FLAGS": "-stdlib=libc++ -fexperimental-library"
+      }
+    },
+    {
+      "name": "toolchain-gcc",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc-16",
+        "CMAKE_CXX_COMPILER": "g++-16"
+      }
+    },
+    {
+      "name": "toolchain-msvc",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "cl",
+        "CMAKE_CXX_COMPILER": "cl"
+      }
+    },
+    {
+      "name": "toolchain-appleclang",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_CXX_FLAGS": "-fexperimental-library"
       }
     },
     {
@@ -53,46 +119,12 @@
       }
     },
     {
-      "name": "libcxx",
-      "hidden": true,
-      "cacheVariables": {
-        "CMAKE_C_COMPILER": "clang-21",
-        "CMAKE_CXX_COMPILER": "clang++-21",
-        "CMAKE_CXX_FLAGS": "-stdlib=libc++ -fexperimental-library"
-      }
-    },
-    {
-      "name": "ci-libcxx-base",
-      "hidden": true,
+      "name": "clang-debug",
+      "displayName": "Debug (clang-21, libstdc++): everyday development",
       "inherits": [
         "base",
-        "libcxx",
-        "ccache",
-        "conan-debug"
-      ],
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      }
-    },
-    {
-      "name": "ci-base",
-      "hidden": true,
-      "inherits": [
-        "base",
-        "clang",
-        "ccache",
-        "conan-debug"
-      ],
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      }
-    },
-    {
-      "name": "debug",
-      "displayName": "Debug",
-      "inherits": [
-        "base",
-        "clang",
+        "host-linux",
+        "toolchain-clang",
         "conan-debug"
       ],
       "binaryDir": "${sourceDir}/build",
@@ -101,11 +133,27 @@
       }
     },
     {
-      "name": "release",
+      "name": "clang-app-debug",
+      "displayName": "Debug with Application (raylib)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang",
+        "conan-debug"
+      ],
+      "binaryDir": "${sourceDir}/build-app",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "KARKINOLUTION_BUILD_APP": true
+      }
+    },
+    {
+      "name": "clang-release",
       "displayName": "Release",
       "inherits": [
         "base",
-        "clang",
+        "host-linux",
+        "toolchain-clang",
         "conan-release"
       ],
       "binaryDir": "${sourceDir}/build-release",
@@ -115,11 +163,12 @@
       }
     },
     {
-      "name": "native",
+      "name": "clang-native",
       "displayName": "Release, native CPU (benchmarking only, not portable)",
       "inherits": [
         "base",
-        "clang",
+        "host-linux",
+        "toolchain-clang",
         "conan-release"
       ],
       "binaryDir": "${sourceDir}/build-native",
@@ -130,13 +179,14 @@
       }
     },
     {
-      "name": "sanitizers",
+      "name": "clang-sanitizers",
       "displayName": "Debug with AddressSanitizer and UBSan",
       "inherits": [
         "base",
-        "clang",
-        "sanitizer-address",
-        "conan-debug"
+        "host-linux",
+        "toolchain-clang",
+        "conan-debug",
+        "sanitizer-address"
       ],
       "binaryDir": "${sourceDir}/build-sanitizers",
       "cacheVariables": {
@@ -144,13 +194,14 @@
       }
     },
     {
-      "name": "tsan",
+      "name": "clang-tsan",
       "displayName": "Debug with ThreadSanitizer",
       "inherits": [
         "base",
-        "clang",
-        "sanitizer-thread",
-        "conan-debug"
+        "host-linux",
+        "toolchain-clang",
+        "conan-debug",
+        "sanitizer-thread"
       ],
       "binaryDir": "${sourceDir}/build-tsan",
       "cacheVariables": {
@@ -158,85 +209,480 @@
       }
     },
     {
-      "name": "ci-tidy",
+      "name": "clang-ci-debug",
+      "displayName": "CI: Debug build for unit tests",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang",
+        "conan-debug",
+        "ccache"
+      ],
+      "binaryDir": "${sourceDir}/build-ci",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "clang-ci-sanitizers",
+      "displayName": "CI: Debug with AddressSanitizer and UBSan",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang",
+        "conan-debug",
+        "ccache",
+        "sanitizer-address"
+      ],
+      "binaryDir": "${sourceDir}/build-ci-sanitizers",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "clang-ci-tsan",
+      "displayName": "CI: Debug with ThreadSanitizer",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang",
+        "conan-debug",
+        "ccache",
+        "sanitizer-thread"
+      ],
+      "binaryDir": "${sourceDir}/build-ci-tsan",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "clang-ci-tidy",
       "displayName": "CI: Debug build used by clang-tidy",
-      "inherits": "ci-base",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang",
+        "conan-debug",
+        "ccache"
+      ],
       "binaryDir": "${sourceDir}/build-tidy",
       "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
         "KARKINOLUTION_BUILD_APP": true
       }
     },
     {
-      "name": "ci",
-      "displayName": "CI: Debug build for unit tests",
-      "inherits": "ci-base",
-      "binaryDir": "${sourceDir}/build-ci"
-    },
-    {
-      "name": "ci-sanitizers",
-      "displayName": "CI: Debug with AddressSanitizer and UBSan",
-      "inherits": [
-        "ci-base",
-        "sanitizer-address"
-      ],
-      "binaryDir": "${sourceDir}/build-ci-sanitizers"
-    },
-    {
-      "name": "ci-tsan",
-      "displayName": "CI: Debug with ThreadSanitizer",
-      "inherits": [
-        "ci-base",
-        "sanitizer-thread"
-      ],
-      "binaryDir": "${sourceDir}/build-ci-tsan"
-    },
-    {
-      "name": "ci-libcxx",
-      "displayName": "CI: Debug build for unit tests with libc++",
-      "inherits": "ci-libcxx-base",
-      "binaryDir": "${sourceDir}/build-ci-libcxx"
-    },
-    {
-      "name": "ci-libcxx-sanitizers",
-      "displayName": "CI: Debug with AddressSanitizer and UBSan with libc++",
-      "inherits": [
-        "ci-libcxx-base",
-        "sanitizer-address"
-      ],
-      "binaryDir": "${sourceDir}/build-ci-libcxx-sanitizers"
-    },
-    {
-      "name": "ci-libcxx-tsan",
-      "displayName": "CI: Debug with ThreadSanitizer with libc++",
-      "inherits": [
-        "ci-libcxx-base",
-        "sanitizer-thread"
-      ],
-      "binaryDir": "${sourceDir}/build-ci-libcxx-tsan"
-    },
-    {
-      "name": "app-debug",
-      "displayName": "Debug with Application (raylib)",
+      "name": "clang-libcxx-debug",
+      "displayName": "Debug (clang-21 + libc++)",
       "inherits": [
         "base",
-        "clang",
+        "host-linux",
+        "toolchain-clang-libcxx",
         "conan-debug"
       ],
-      "binaryDir": "${sourceDir}/build-app",
+      "binaryDir": "${sourceDir}/build-${presetName}",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "KARKINOLUTION_BUILD_APP": true
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "clang-libcxx-release",
+      "displayName": "Release (clang-21 + libc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang-libcxx",
+        "conan-release"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "clang-libcxx-sanitizers",
+      "displayName": "Debug with AddressSanitizer and UBSan (clang-21 + libc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang-libcxx",
+        "conan-debug",
+        "sanitizer-address"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "clang-libcxx-tsan",
+      "displayName": "Debug with ThreadSanitizer (clang-21 + libc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang-libcxx",
+        "conan-debug",
+        "sanitizer-thread"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "clang-libcxx-release-tsan",
+      "displayName": "Release with ThreadSanitizer (clang-21 + libc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang-libcxx",
+        "conan-release",
+        "sanitizer-thread"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "clang-libcxx-ci-debug",
+      "displayName": "CI: Debug (clang-21 + libc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang-libcxx",
+        "conan-debug",
+        "ccache"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "clang-libcxx-ci-release",
+      "displayName": "CI: Release (clang-21 + libc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang-libcxx",
+        "conan-release",
+        "ccache"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "clang-libcxx-ci-sanitizers",
+      "displayName": "CI: Debug with AddressSanitizer and UBSan (clang-21 + libc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang-libcxx",
+        "conan-debug",
+        "ccache",
+        "sanitizer-address"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "clang-libcxx-ci-tsan",
+      "displayName": "CI: Debug with ThreadSanitizer (clang-21 + libc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang-libcxx",
+        "conan-debug",
+        "ccache",
+        "sanitizer-thread"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "clang-libcxx-ci-release-tsan",
+      "displayName": "CI: Release with ThreadSanitizer (clang-21 + libc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-clang-libcxx",
+        "conan-release",
+        "ccache",
+        "sanitizer-thread"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "gcc-debug",
+      "displayName": "Debug (gcc-16 + libstdc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-gcc",
+        "conan-debug"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "gcc-release",
+      "displayName": "Release (gcc-16 + libstdc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-gcc",
+        "conan-release"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "gcc-sanitizers",
+      "displayName": "Debug with AddressSanitizer and UBSan (gcc-16 + libstdc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-gcc",
+        "conan-debug",
+        "sanitizer-address"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "gcc-tsan",
+      "displayName": "Debug with ThreadSanitizer (gcc-16 + libstdc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-gcc",
+        "conan-debug",
+        "sanitizer-thread"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "gcc-release-tsan",
+      "displayName": "Release with ThreadSanitizer (gcc-16 + libstdc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-gcc",
+        "conan-release",
+        "sanitizer-thread"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "gcc-ci-debug",
+      "displayName": "CI: Debug (gcc-16 + libstdc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-gcc",
+        "conan-debug",
+        "ccache"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "gcc-ci-release",
+      "displayName": "CI: Release (gcc-16 + libstdc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-gcc",
+        "conan-release",
+        "ccache"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "gcc-ci-sanitizers",
+      "displayName": "CI: Debug with AddressSanitizer and UBSan (gcc-16 + libstdc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-gcc",
+        "conan-debug",
+        "ccache",
+        "sanitizer-address"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "gcc-ci-tsan",
+      "displayName": "CI: Debug with ThreadSanitizer (gcc-16 + libstdc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-gcc",
+        "conan-debug",
+        "ccache",
+        "sanitizer-thread"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "gcc-ci-release-tsan",
+      "displayName": "CI: Release with ThreadSanitizer (gcc-16 + libstdc++)",
+      "inherits": [
+        "base",
+        "host-linux",
+        "toolchain-gcc",
+        "conan-release",
+        "ccache",
+        "sanitizer-thread"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "msvc-debug",
+      "displayName": "Debug (MSVC)",
+      "inherits": [
+        "base",
+        "host-windows",
+        "toolchain-msvc",
+        "conan-msvc"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "msvc-release",
+      "displayName": "Release (MSVC)",
+      "inherits": [
+        "base",
+        "host-windows",
+        "toolchain-msvc",
+        "conan-msvc"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "msvc-sanitizers",
+      "displayName": "Debug with AddressSanitizer (MSVC)",
+      "inherits": [
+        "base",
+        "host-windows",
+        "toolchain-msvc",
+        "conan-msvc",
+        "sanitizer-address"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "appleclang-debug",
+      "displayName": "Debug (Apple Clang)",
+      "inherits": [
+        "base",
+        "host-macos",
+        "toolchain-appleclang",
+        "conan-debug"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "appleclang-release",
+      "displayName": "Release (Apple Clang)",
+      "inherits": [
+        "base",
+        "host-macos",
+        "toolchain-appleclang",
+        "conan-release"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "appleclang-tsan",
+      "displayName": "Debug with ThreadSanitizer (Apple Clang)",
+      "inherits": [
+        "base",
+        "host-macos",
+        "toolchain-appleclang",
+        "conan-debug",
+        "sanitizer-thread"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "appleclang-release-tsan",
+      "displayName": "Release with ThreadSanitizer (Apple Clang)",
+      "inherits": [
+        "base",
+        "host-macos",
+        "toolchain-appleclang",
+        "conan-release",
+        "sanitizer-thread"
+      ],
+      "binaryDir": "${sourceDir}/build-${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
       }
     }
   ],
   "buildPresets": [
     {
-      "name": "debug",
-      "configurePreset": "debug"
+      "name": "clang-debug",
+      "configurePreset": "clang-debug"
     },
     {
-      "name": "release",
-      "configurePreset": "release",
+      "name": "clang-app-debug",
+      "configurePreset": "clang-app-debug",
       "targets": [
         "karkinolution_server",
         "karkinolution_client",
@@ -244,8 +690,8 @@
       ]
     },
     {
-      "name": "native",
-      "configurePreset": "native",
+      "name": "clang-release",
+      "configurePreset": "clang-release",
       "targets": [
         "karkinolution_server",
         "karkinolution_client",
@@ -253,16 +699,58 @@
       ]
     },
     {
-      "name": "sanitizers",
-      "configurePreset": "sanitizers"
+      "name": "clang-native",
+      "configurePreset": "clang-native",
+      "targets": [
+        "karkinolution_server",
+        "karkinolution_client",
+        "karkinolution_app"
+      ]
     },
     {
-      "name": "tsan",
-      "configurePreset": "tsan"
+      "name": "clang-sanitizers",
+      "configurePreset": "clang-sanitizers"
     },
     {
-      "name": "ci-tidy",
-      "configurePreset": "ci-tidy",
+      "name": "clang-tsan",
+      "configurePreset": "clang-tsan"
+    },
+    {
+      "name": "clang-ci-debug",
+      "configurePreset": "clang-ci-debug",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests",
+        "karkinolution_server",
+        "karkinolution_client"
+      ]
+    },
+    {
+      "name": "clang-ci-sanitizers",
+      "configurePreset": "clang-ci-sanitizers",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests",
+        "karkinolution_server",
+        "karkinolution_client"
+      ]
+    },
+    {
+      "name": "clang-ci-tsan",
+      "configurePreset": "clang-ci-tsan",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests",
+        "karkinolution_server",
+        "karkinolution_client"
+      ]
+    },
+    {
+      "name": "clang-ci-tidy",
+      "configurePreset": "clang-ci-tidy",
       "targets": [
         "karkinolution_core",
         "karkinolution_server",
@@ -271,8 +759,28 @@
       ]
     },
     {
-      "name": "ci",
-      "configurePreset": "ci",
+      "name": "clang-libcxx-debug",
+      "configurePreset": "clang-libcxx-debug"
+    },
+    {
+      "name": "clang-libcxx-release",
+      "configurePreset": "clang-libcxx-release"
+    },
+    {
+      "name": "clang-libcxx-sanitizers",
+      "configurePreset": "clang-libcxx-sanitizers"
+    },
+    {
+      "name": "clang-libcxx-tsan",
+      "configurePreset": "clang-libcxx-tsan"
+    },
+    {
+      "name": "clang-libcxx-release-tsan",
+      "configurePreset": "clang-libcxx-release-tsan"
+    },
+    {
+      "name": "clang-libcxx-ci-debug",
+      "configurePreset": "clang-libcxx-ci-debug",
       "targets": [
         "opsiamethystos_tests",
         "karkinolution_core_tests",
@@ -282,8 +790,8 @@
       ]
     },
     {
-      "name": "ci-sanitizers",
-      "configurePreset": "ci-sanitizers",
+      "name": "clang-libcxx-ci-release",
+      "configurePreset": "clang-libcxx-ci-release",
       "targets": [
         "opsiamethystos_tests",
         "karkinolution_core_tests",
@@ -293,8 +801,8 @@
       ]
     },
     {
-      "name": "ci-tsan",
-      "configurePreset": "ci-tsan",
+      "name": "clang-libcxx-ci-sanitizers",
+      "configurePreset": "clang-libcxx-ci-sanitizers",
       "targets": [
         "opsiamethystos_tests",
         "karkinolution_core_tests",
@@ -304,8 +812,8 @@
       ]
     },
     {
-      "name": "ci-libcxx",
-      "configurePreset": "ci-libcxx",
+      "name": "clang-libcxx-ci-tsan",
+      "configurePreset": "clang-libcxx-ci-tsan",
       "targets": [
         "opsiamethystos_tests",
         "karkinolution_core_tests",
@@ -315,8 +823,8 @@
       ]
     },
     {
-      "name": "ci-libcxx-sanitizers",
-      "configurePreset": "ci-libcxx-sanitizers",
+      "name": "clang-libcxx-ci-release-tsan",
+      "configurePreset": "clang-libcxx-ci-release-tsan",
       "targets": [
         "opsiamethystos_tests",
         "karkinolution_core_tests",
@@ -326,8 +834,28 @@
       ]
     },
     {
-      "name": "ci-libcxx-tsan",
-      "configurePreset": "ci-libcxx-tsan",
+      "name": "gcc-debug",
+      "configurePreset": "gcc-debug"
+    },
+    {
+      "name": "gcc-release",
+      "configurePreset": "gcc-release"
+    },
+    {
+      "name": "gcc-sanitizers",
+      "configurePreset": "gcc-sanitizers"
+    },
+    {
+      "name": "gcc-tsan",
+      "configurePreset": "gcc-tsan"
+    },
+    {
+      "name": "gcc-release-tsan",
+      "configurePreset": "gcc-release-tsan"
+    },
+    {
+      "name": "gcc-ci-debug",
+      "configurePreset": "gcc-ci-debug",
       "targets": [
         "opsiamethystos_tests",
         "karkinolution_core_tests",
@@ -337,18 +865,116 @@
       ]
     },
     {
-      "name": "app-debug",
-      "configurePreset": "app-debug",
+      "name": "gcc-ci-release",
+      "configurePreset": "gcc-ci-release",
       "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests",
         "karkinolution_server",
-        "karkinolution_client",
-        "karkinolution_app"
+        "karkinolution_client"
       ]
     },
     {
-      "name": "core-debug",
-      "displayName": "core: Debug build of karkinolution_core and executables",
-      "configurePreset": "debug",
+      "name": "gcc-ci-sanitizers",
+      "configurePreset": "gcc-ci-sanitizers",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests",
+        "karkinolution_server",
+        "karkinolution_client"
+      ]
+    },
+    {
+      "name": "gcc-ci-tsan",
+      "configurePreset": "gcc-ci-tsan",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests",
+        "karkinolution_server",
+        "karkinolution_client"
+      ]
+    },
+    {
+      "name": "gcc-ci-release-tsan",
+      "configurePreset": "gcc-ci-release-tsan",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests",
+        "karkinolution_server",
+        "karkinolution_client"
+      ]
+    },
+    {
+      "name": "msvc-debug",
+      "configurePreset": "msvc-debug",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests"
+      ]
+    },
+    {
+      "name": "msvc-release",
+      "configurePreset": "msvc-release",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests"
+      ]
+    },
+    {
+      "name": "msvc-sanitizers",
+      "configurePreset": "msvc-sanitizers",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests"
+      ]
+    },
+    {
+      "name": "appleclang-debug",
+      "configurePreset": "appleclang-debug",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests"
+      ]
+    },
+    {
+      "name": "appleclang-release",
+      "configurePreset": "appleclang-release",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests"
+      ]
+    },
+    {
+      "name": "appleclang-tsan",
+      "configurePreset": "appleclang-tsan",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests"
+      ]
+    },
+    {
+      "name": "appleclang-release-tsan",
+      "configurePreset": "appleclang-release-tsan",
+      "targets": [
+        "opsiamethystos_tests",
+        "karkinolution_core_tests",
+        "kshared_tests"
+      ]
+    },
+    {
+      "name": "clang-core-debug",
+      "displayName": "core: Debug build",
+      "configurePreset": "clang-debug",
       "targets": [
         "karkinolution_core",
         "karkinolution_server",
@@ -357,9 +983,9 @@
       ]
     },
     {
-      "name": "core-sanitizers",
+      "name": "clang-core-sanitizers",
       "displayName": "core: Debug with AddressSanitizer and UBSan",
-      "configurePreset": "sanitizers",
+      "configurePreset": "clang-sanitizers",
       "targets": [
         "karkinolution_core",
         "karkinolution_server",
@@ -368,9 +994,9 @@
       ]
     },
     {
-      "name": "core-tsan",
+      "name": "clang-core-tsan",
       "displayName": "core: Debug with ThreadSanitizer",
-      "configurePreset": "tsan",
+      "configurePreset": "clang-tsan",
       "targets": [
         "karkinolution_core",
         "karkinolution_server",
@@ -379,9 +1005,9 @@
       ]
     },
     {
-      "name": "core-ci",
+      "name": "clang-core-ci-debug",
       "displayName": "core: CI Debug build",
-      "configurePreset": "ci",
+      "configurePreset": "clang-ci-debug",
       "targets": [
         "karkinolution_core",
         "karkinolution_server",
@@ -390,9 +1016,9 @@
       ]
     },
     {
-      "name": "core-ci-sanitizers",
+      "name": "clang-core-ci-sanitizers",
       "displayName": "core: CI Debug with AddressSanitizer and UBSan",
-      "configurePreset": "ci-sanitizers",
+      "configurePreset": "clang-ci-sanitizers",
       "targets": [
         "karkinolution_core",
         "karkinolution_server",
@@ -401,9 +1027,9 @@
       ]
     },
     {
-      "name": "core-ci-tsan",
+      "name": "clang-core-ci-tsan",
       "displayName": "core: CI Debug with ThreadSanitizer",
-      "configurePreset": "ci-tsan",
+      "configurePreset": "clang-ci-tsan",
       "targets": [
         "karkinolution_core",
         "karkinolution_server",
@@ -412,108 +1038,108 @@
       ]
     },
     {
-      "name": "shared-debug",
-      "displayName": "shared: Debug build of kshared",
-      "configurePreset": "debug",
+      "name": "clang-shared-debug",
+      "displayName": "shared: Debug build",
+      "configurePreset": "clang-debug",
       "targets": [
         "kshared",
         "kshared_tests"
       ]
     },
     {
-      "name": "shared-sanitizers",
+      "name": "clang-shared-sanitizers",
       "displayName": "shared: Debug with AddressSanitizer and UBSan",
-      "configurePreset": "sanitizers",
+      "configurePreset": "clang-sanitizers",
       "targets": [
         "kshared",
         "kshared_tests"
       ]
     },
     {
-      "name": "shared-tsan",
+      "name": "clang-shared-tsan",
       "displayName": "shared: Debug with ThreadSanitizer",
-      "configurePreset": "tsan",
+      "configurePreset": "clang-tsan",
       "targets": [
         "kshared",
         "kshared_tests"
       ]
     },
     {
-      "name": "shared-ci",
+      "name": "clang-shared-ci-debug",
       "displayName": "shared: CI Debug build",
-      "configurePreset": "ci",
+      "configurePreset": "clang-ci-debug",
       "targets": [
         "kshared",
         "kshared_tests"
       ]
     },
     {
-      "name": "shared-ci-sanitizers",
+      "name": "clang-shared-ci-sanitizers",
       "displayName": "shared: CI Debug with AddressSanitizer and UBSan",
-      "configurePreset": "ci-sanitizers",
+      "configurePreset": "clang-ci-sanitizers",
       "targets": [
         "kshared",
         "kshared_tests"
       ]
     },
     {
-      "name": "shared-ci-tsan",
+      "name": "clang-shared-ci-tsan",
       "displayName": "shared: CI Debug with ThreadSanitizer",
-      "configurePreset": "ci-tsan",
+      "configurePreset": "clang-ci-tsan",
       "targets": [
         "kshared",
         "kshared_tests"
       ]
     },
     {
-      "name": "opsiamethystos-debug",
-      "displayName": "opsiamethystos: Debug build of opsiamethystos",
-      "configurePreset": "debug",
+      "name": "clang-opsiamethystos-debug",
+      "displayName": "opsiamethystos: Debug build",
+      "configurePreset": "clang-debug",
       "targets": [
         "opsiamethystos",
         "opsiamethystos_tests"
       ]
     },
     {
-      "name": "opsiamethystos-sanitizers",
+      "name": "clang-opsiamethystos-sanitizers",
       "displayName": "opsiamethystos: Debug with AddressSanitizer and UBSan",
-      "configurePreset": "sanitizers",
+      "configurePreset": "clang-sanitizers",
       "targets": [
         "opsiamethystos",
         "opsiamethystos_tests"
       ]
     },
     {
-      "name": "opsiamethystos-tsan",
+      "name": "clang-opsiamethystos-tsan",
       "displayName": "opsiamethystos: Debug with ThreadSanitizer",
-      "configurePreset": "tsan",
+      "configurePreset": "clang-tsan",
       "targets": [
         "opsiamethystos",
         "opsiamethystos_tests"
       ]
     },
     {
-      "name": "opsiamethystos-ci",
+      "name": "clang-opsiamethystos-ci-debug",
       "displayName": "opsiamethystos: CI Debug build",
-      "configurePreset": "ci",
+      "configurePreset": "clang-ci-debug",
       "targets": [
         "opsiamethystos",
         "opsiamethystos_tests"
       ]
     },
     {
-      "name": "opsiamethystos-ci-sanitizers",
+      "name": "clang-opsiamethystos-ci-sanitizers",
       "displayName": "opsiamethystos: CI Debug with AddressSanitizer and UBSan",
-      "configurePreset": "ci-sanitizers",
+      "configurePreset": "clang-ci-sanitizers",
       "targets": [
         "opsiamethystos",
         "opsiamethystos_tests"
       ]
     },
     {
-      "name": "opsiamethystos-ci-tsan",
+      "name": "clang-opsiamethystos-ci-tsan",
       "displayName": "opsiamethystos: CI Debug with ThreadSanitizer",
-      "configurePreset": "ci-tsan",
+      "configurePreset": "clang-ci-tsan",
       "targets": [
         "opsiamethystos",
         "opsiamethystos_tests"
@@ -544,72 +1170,228 @@
       }
     },
     {
-      "name": "debug",
+      "name": "clang-debug",
       "inherits": "test-base",
-      "configurePreset": "debug"
+      "configurePreset": "clang-debug"
     },
     {
-      "name": "release",
+      "name": "clang-release",
       "inherits": "test-base",
-      "configurePreset": "release"
+      "configurePreset": "clang-release"
     },
     {
-      "name": "sanitizers",
+      "name": "clang-sanitizers",
       "inherits": [
         "test-base",
         "sanitizer-environment"
       ],
-      "configurePreset": "sanitizers"
+      "configurePreset": "clang-sanitizers"
     },
     {
-      "name": "tsan",
+      "name": "clang-tsan",
       "inherits": [
         "test-base",
         "tsan-environment"
       ],
-      "configurePreset": "tsan"
+      "configurePreset": "clang-tsan"
     },
     {
-      "name": "ci",
+      "name": "clang-ci-debug",
       "inherits": "test-base",
-      "configurePreset": "ci"
+      "configurePreset": "clang-ci-debug"
     },
     {
-      "name": "ci-sanitizers",
+      "name": "clang-ci-sanitizers",
       "inherits": [
         "test-base",
         "sanitizer-environment"
       ],
-      "configurePreset": "ci-sanitizers"
+      "configurePreset": "clang-ci-sanitizers"
     },
     {
-      "name": "ci-tsan",
+      "name": "clang-ci-tsan",
       "inherits": [
         "test-base",
         "tsan-environment"
       ],
-      "configurePreset": "ci-tsan"
+      "configurePreset": "clang-ci-tsan"
     },
     {
-      "name": "ci-libcxx",
+      "name": "clang-libcxx-debug",
       "inherits": "test-base",
-      "configurePreset": "ci-libcxx"
+      "configurePreset": "clang-libcxx-debug"
     },
     {
-      "name": "ci-libcxx-sanitizers",
+      "name": "clang-libcxx-release",
+      "inherits": "test-base",
+      "configurePreset": "clang-libcxx-release"
+    },
+    {
+      "name": "clang-libcxx-sanitizers",
       "inherits": [
         "test-base",
         "sanitizer-environment"
       ],
-      "configurePreset": "ci-libcxx-sanitizers"
+      "configurePreset": "clang-libcxx-sanitizers"
     },
     {
-      "name": "ci-libcxx-tsan",
+      "name": "clang-libcxx-tsan",
       "inherits": [
         "test-base",
         "tsan-environment"
       ],
-      "configurePreset": "ci-libcxx-tsan"
+      "configurePreset": "clang-libcxx-tsan"
+    },
+    {
+      "name": "clang-libcxx-release-tsan",
+      "inherits": [
+        "test-base",
+        "tsan-environment"
+      ],
+      "configurePreset": "clang-libcxx-release-tsan"
+    },
+    {
+      "name": "clang-libcxx-ci-debug",
+      "inherits": "test-base",
+      "configurePreset": "clang-libcxx-ci-debug"
+    },
+    {
+      "name": "clang-libcxx-ci-release",
+      "inherits": "test-base",
+      "configurePreset": "clang-libcxx-ci-release"
+    },
+    {
+      "name": "clang-libcxx-ci-sanitizers",
+      "inherits": [
+        "test-base",
+        "sanitizer-environment"
+      ],
+      "configurePreset": "clang-libcxx-ci-sanitizers"
+    },
+    {
+      "name": "clang-libcxx-ci-tsan",
+      "inherits": [
+        "test-base",
+        "tsan-environment"
+      ],
+      "configurePreset": "clang-libcxx-ci-tsan"
+    },
+    {
+      "name": "clang-libcxx-ci-release-tsan",
+      "inherits": [
+        "test-base",
+        "tsan-environment"
+      ],
+      "configurePreset": "clang-libcxx-ci-release-tsan"
+    },
+    {
+      "name": "gcc-debug",
+      "inherits": "test-base",
+      "configurePreset": "gcc-debug"
+    },
+    {
+      "name": "gcc-release",
+      "inherits": "test-base",
+      "configurePreset": "gcc-release"
+    },
+    {
+      "name": "gcc-sanitizers",
+      "inherits": [
+        "test-base",
+        "sanitizer-environment"
+      ],
+      "configurePreset": "gcc-sanitizers"
+    },
+    {
+      "name": "gcc-tsan",
+      "inherits": [
+        "test-base",
+        "tsan-environment"
+      ],
+      "configurePreset": "gcc-tsan"
+    },
+    {
+      "name": "gcc-release-tsan",
+      "inherits": [
+        "test-base",
+        "tsan-environment"
+      ],
+      "configurePreset": "gcc-release-tsan"
+    },
+    {
+      "name": "gcc-ci-debug",
+      "inherits": "test-base",
+      "configurePreset": "gcc-ci-debug"
+    },
+    {
+      "name": "gcc-ci-release",
+      "inherits": "test-base",
+      "configurePreset": "gcc-ci-release"
+    },
+    {
+      "name": "gcc-ci-sanitizers",
+      "inherits": [
+        "test-base",
+        "sanitizer-environment"
+      ],
+      "configurePreset": "gcc-ci-sanitizers"
+    },
+    {
+      "name": "gcc-ci-tsan",
+      "inherits": [
+        "test-base",
+        "tsan-environment"
+      ],
+      "configurePreset": "gcc-ci-tsan"
+    },
+    {
+      "name": "gcc-ci-release-tsan",
+      "inherits": [
+        "test-base",
+        "tsan-environment"
+      ],
+      "configurePreset": "gcc-ci-release-tsan"
+    },
+    {
+      "name": "msvc-debug",
+      "inherits": "test-base",
+      "configurePreset": "msvc-debug"
+    },
+    {
+      "name": "msvc-release",
+      "inherits": "test-base",
+      "configurePreset": "msvc-release"
+    },
+    {
+      "name": "msvc-sanitizers",
+      "inherits": "test-base",
+      "configurePreset": "msvc-sanitizers"
+    },
+    {
+      "name": "appleclang-debug",
+      "inherits": "test-base",
+      "configurePreset": "appleclang-debug"
+    },
+    {
+      "name": "appleclang-release",
+      "inherits": "test-base",
+      "configurePreset": "appleclang-release"
+    },
+    {
+      "name": "appleclang-tsan",
+      "inherits": [
+        "test-base",
+        "tsan-environment"
+      ],
+      "configurePreset": "appleclang-tsan"
+    },
+    {
+      "name": "appleclang-release-tsan",
+      "inherits": [
+        "test-base",
+        "tsan-environment"
+      ],
+      "configurePreset": "appleclang-release-tsan"
     }
   ]
 }

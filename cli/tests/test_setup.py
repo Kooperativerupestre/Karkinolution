@@ -155,7 +155,7 @@ class TestConfigure(unittest.TestCase):
         mock_checks.return_value = [Problem("broken", "do this")]
 
         with self.assertRaises(typer.Exit) as raised:
-            configure("debug")
+            configure("clang-debug")
 
         self.assertEqual(raised.exception.exit_code, 1)
         mock_run.assert_not_called()
@@ -167,10 +167,10 @@ class TestConfigure(unittest.TestCase):
     ) -> None:
         mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=0)
 
-        configure("debug")
+        configure("clang-debug")
 
         mock_run.assert_called_once()
-        self.assertEqual(mock_run.call_args[0][0], ["cmake", "--preset", "debug"])
+        self.assertEqual(mock_run.call_args[0][0], ["cmake", "--preset", "clang-debug"])
         self.assertEqual(mock_run.call_args[1]["cwd"], self.root)
 
     @mock.patch("karkinolution.setup.commands.subprocess.run")
@@ -181,7 +181,7 @@ class TestConfigure(unittest.TestCase):
         mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=3)
 
         with self.assertRaises(typer.Exit) as raised:
-            configure("debug")
+            configure("clang-debug")
 
         self.assertEqual(raised.exception.exit_code, 3)
 

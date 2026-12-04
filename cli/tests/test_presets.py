@@ -5,9 +5,11 @@ from pathlib import Path
 import typer
 
 from karkinolution.presets import (
+    DEFAULT_PRESET,
     binary_dir,
     cache_value,
     find_repo_root,
+    is_app_preset,
     load_configure_presets,
     resolve_preset,
 )
@@ -126,12 +128,54 @@ class TestRepositoryPresets(unittest.TestCase):
 
         self.assertEqual(len(directories), len(set(directories)))
 
-    def test_debug_preset_builds_into_build_with_clang_21(self) -> None:
-        resolved = resolve_preset("debug", self.presets)
+    def test_default_preset_builds_into_build_with_clang_21(self) -> None:
+        resolved = resolve_preset(DEFAULT_PRESET, self.presets)
 
-        self.assertEqual(binary_dir("debug", resolved, REPOSITORY_ROOT), REPOSITORY_ROOT / "build")
+        self.assertEqual(DEFAULT_PRESET, "clang-debug")
+        self.assertEqual(binary_dir(DEFAULT_PRESET, resolved, REPOSITORY_ROOT), REPOSITORY_ROOT / "build")
         self.assertEqual(cache_value(resolved, "CMAKE_CXX_COMPILER"), "clang++-21")
         self.assertEqual(cache_value(resolved, "CMAKE_BUILD_TYPE"), "Debug")
+
+    def test_every_visible_preset_has_a_compiler_prefix(self) -> None:
+        prefixes = ("clang-", "gcc-", "msvc-", "appleclang-")
+
+        unprefixed = [name for name in self.visible if not name.startswith(prefixes)]
+
+        self.assertEqual(unprefixed, [])
+
+    def test_every_visible_preset_defines_a_compiler_and_a_toolchain_file(self) -> None:
+        for name in self.visible:
+            resolved = resolve_preset(name, self.presets)
+
+            with self.subTest(preset=name):
+                self.assertTrue(cache_value(resolved, "CMAKE_CXX_COMPILER"))
+                self.assertTrue(resolved.get("toolchainFile"))
+
+    def test_every_visible_preset_is_restricted_to_one_host_system(self) -> None:
+        for name in self.visible:
+            resolved = resolve_preset(name, self.presets)
+
+            with self.subTest(preset=name):
+                self.assertIn(resolved["condition"]["rhs"], {"Linux", "Darwin", "Windows"})
+
+    def test_sanitizer_presets_select_a_sanitizer_the_toolchain_supports(self) -> None:
+        for name in self.visible:
+            resolved = resolve_preset(name, self.presets)
+            is_thread = cache_value(resolved, "SANITIZER") == "thread"
+
+            with self.subTest(preset=name):
+                self.assertFalse(is_thread and name.startswith("msvc-"))
+
+
+class TestIsAppPreset(unittest.TestCase):
+    def test_matches_a_whole_app_token(self) -> None:
+        self.assertTrue(is_app_preset("clang-app-debug"))
+
+    def test_ignores_names_that_merely_contain_app(self) -> None:
+        self.assertFalse(is_app_preset("appleclang-debug"))
+
+    def test_ignores_names_without_the_token(self) -> None:
+        self.assertFalse(is_app_preset("clang-release"))
 
 
 if __name__ == "__main__":

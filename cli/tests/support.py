@@ -6,13 +6,13 @@ MINIMAL_PRESETS = {
     "configurePresets": [
         {"name": "base", "hidden": True, "generator": "Ninja"},
         {
-            "name": "clang",
+            "name": "toolchain-clang",
             "hidden": True,
             "cacheVariables": {"CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++"},
         },
         {
-            "name": "debug",
-            "inherits": ["base", "clang"],
+            "name": "clang-debug",
+            "inherits": ["base", "toolchain-clang"],
             "binaryDir": "${sourceDir}/build",
             "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug"},
         },

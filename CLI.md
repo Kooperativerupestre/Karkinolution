@@ -12,7 +12,7 @@ The activation step is optional if you run commands through `uv run karkinolutio
 
 ## Build and run
 
-Configure the default `debug` preset, then build and start the application:
+Configure the default `clang-debug` preset, then build and start the application:
 
 ```bash
 karkinolution setup
@@ -26,9 +26,9 @@ when something is missing, it reports the issue and a suggested fix. `run` requi
 To use another preset or executable:
 
 ```bash
-karkinolution setup --preset app-debug
-karkinolution run --preset app-debug
-karkinolution run --preset debug --target karkinolution_server
+karkinolution setup --preset clang-app-debug
+karkinolution run --preset clang-app-debug
+karkinolution run --preset clang-debug --target karkinolution_server
 ```
 
 Presets and their build directories are defined in [`CMakePresets.json`](CMakePresets.json). See

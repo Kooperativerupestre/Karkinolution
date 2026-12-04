@@ -3,13 +3,20 @@ import subprocess
 
 import typer
 
-from karkinolution.presets import binary_dir, find_repo_root, load_configure_presets, resolve_preset
+from karkinolution.presets import (
+    DEFAULT_PRESET,
+    binary_dir,
+    find_repo_root,
+    is_app_preset,
+    load_configure_presets,
+    resolve_preset,
+)
 
 CORE_TARGET = "karkinolution_server"
 APP_TARGET = "karkinolution_app"
 
 
-def launch(preset: str = "debug", target: str | None = None) -> None:
+def launch(preset: str = DEFAULT_PRESET, target: str | None = None) -> None:
     root = find_repo_root()
     resolved = resolve_preset(preset, load_configure_presets(root))
     build_dir = binary_dir(preset, resolved, root)
@@ -21,7 +28,7 @@ def launch(preset: str = "debug", target: str | None = None) -> None:
         )
         raise typer.Exit(code=1)
 
-    selected_target = target or (APP_TARGET if "app" in preset else CORE_TARGET)
+    selected_target = target or (APP_TARGET if is_app_preset(preset) else CORE_TARGET)
     targets = [selected_target]
 
     cmd = ["cmake", "--build", str(build_dir)]

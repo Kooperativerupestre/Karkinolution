@@ -3,6 +3,7 @@ from pathlib import Path
 import typer
 
 from karkinolution import quality, run, see, setup, style, tidy
+from karkinolution.presets import DEFAULT_PRESET
 
 app = typer.Typer(help="Development tools for the Karkinolution project.")
 
@@ -26,7 +27,7 @@ app.add_typer(quality_app, name="quality")
 )
 def setup_command(
     preset: str = typer.Option(
-        "debug",
+        DEFAULT_PRESET,
         "--preset",
         "-p",
         help="Configure preset from CMakePresets.json.",
@@ -41,7 +42,7 @@ def setup_command(
 )
 def run_command(
     preset: str = typer.Option(
-        "debug",
+        DEFAULT_PRESET,
         "--preset",
         "-p",
         help="Configure preset from CMakePresets.json.",

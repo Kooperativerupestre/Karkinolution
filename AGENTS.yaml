@@ -99,7 +99,7 @@ workflow:
 boundaries:
   compilation_and_tests:
     allowed: true
-    rule: "Agents must build the debug, sanitizers, and app-debug presets, and run the complete test suite. If concurrency-related code is changed, agents must also build the tsan preset and run the complete test suite with ThreadSanitizer."
+    rule: "Agents must build the clang-debug, clang-sanitizers, and clang-app-debug presets, and run the complete test suite. If concurrency-related code is changed, agents must also build the clang-tsan preset and run the complete test suite with ThreadSanitizer."
   requirements:
     uncertainty: "Never assume. Ask the active programmer clarifying questions when in doubt."
   language: "English only for all code, comments, documentation, and commits."

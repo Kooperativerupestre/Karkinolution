@@ -34,7 +34,7 @@ class TestLaunch(unittest.TestCase):
         self, mock_run: mock.MagicMock, mock_os: mock.MagicMock
     ) -> None:
         with self.assertRaises(typer.Exit):
-            launch("debug")
+            launch("clang-debug")
 
         mock_run.assert_not_called()
         mock_os.execv.assert_not_called()
@@ -48,7 +48,7 @@ class TestLaunch(unittest.TestCase):
         mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=2)
 
         with self.assertRaises(typer.Exit) as raised:
-            launch("debug")
+            launch("clang-debug")
 
         self.assertEqual(raised.exception.exit_code, 2)
         mock_os.execv.assert_not_called()
@@ -62,7 +62,7 @@ class TestLaunch(unittest.TestCase):
         mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=0)
         executable = str(self.build_dir / "karkinolution_server")
 
-        launch("debug")
+        launch("clang-debug")
 
         self.assertEqual(
             mock_run.call_args[0][0],
@@ -96,8 +96,8 @@ class TestLaunch(unittest.TestCase):
     ) -> None:
         presets = json.loads((self.root / "CMakePresets.json").read_text(encoding="utf-8"))
         presets["configurePresets"].append({
-            "name": "app-debug",
-            "inherits": ["base", "clang"],
+            "name": "clang-app-debug",
+            "inherits": ["base", "toolchain-clang"],
             "binaryDir": "${sourceDir}/build-app",
             "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug", "KARKINOLUTION_BUILD_APP": True},
         })
@@ -108,7 +108,7 @@ class TestLaunch(unittest.TestCase):
         mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=0)
         executable = str(app_dir / "karkinolution_app")
 
-        launch("app-debug")
+        launch("clang-app-debug")
 
         self.assertEqual(
             mock_run.call_args[0][0],
@@ -126,7 +126,7 @@ class TestLaunch(unittest.TestCase):
         mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=0)
         executable = str(self.build_dir / "custom_target")
 
-        launch("debug", target="custom_target")
+        launch("clang-debug", target="custom_target")
 
         self.assertEqual(
             mock_run.call_args[0][0],

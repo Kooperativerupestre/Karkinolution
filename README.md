@@ -39,9 +39,9 @@ The project uses CMake presets, Ninja, Conan, and the C++23 toolchain described 
 
 ```bash
 conan install . --build=missing -s build_type=Debug
-cmake --preset debug
-cmake --build --preset debug --parallel 2
-ctest --preset debug
+cmake --preset clang-debug
+cmake --build --preset clang-debug --parallel 2
+ctest --preset clang-debug
 ```
 
 For the complete setup, server, client, application, sanitizer, Docker, and CI instructions, read

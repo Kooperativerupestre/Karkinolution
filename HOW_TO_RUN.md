@@ -9,8 +9,9 @@ Run every command from the repository root. This page covers the first run. The 
 * Ninja
 * Clang 21 with GCC 16's libstdc++ headers and libraries. The presets select
   `clang-21` and configure `-stdlib=libstdc++ --gcc-toolchain=/usr`.
-  The libc++ CI presets use `-stdlib=libc++ -fexperimental-library`; libc++ needs
-  `-fexperimental-library` to enable `std::osyncstream`.
+  The `clang-libcxx-` and `appleclang-` presets use `-stdlib=libc++ -fexperimental-library` (Apple Clang:
+  `-fexperimental-library`); libc++ needs `-fexperimental-library` to enable `std::osyncstream`. The `gcc-`
+  presets need GCC 16 and the `msvc-` presets MSVC. See [`docs/commands.md`](docs/commands.md) for the naming scheme.
 * Git
 * [Conan 2.x](https://conan.io/) (`conan>=2.34.0`, available via `pip`, system packages, or `uv`)
 * [`uv`](https://docs.astral.sh/uv/) (optional, if using uv for Python/Conan tooling)
@@ -32,7 +33,7 @@ printf '#include <expected>\nint main() { std::expected<int, int> value = 1; }\n
 ```
 
 For a manual build using libc++, pass `-fexperimental-library` along with
-`-stdlib=libc++` in the C++ compiler flags. The `ci-libcxx` presets, including
+`-stdlib=libc++` in the C++ compiler flags. The `clang-libcxx-` presets, including
 their sanitizer variants, set both flags automatically.
 
 Clone the repository:
@@ -52,12 +53,16 @@ Detect your default Conan profile (first time only) and install the packages:
 # Detect default profile if not done yet
 conan profile detect --force
 
-# Install dependencies for Debug (used by debug, sanitizers, tsan, app-debug presets)
+# Install dependencies for Debug (used by clang-debug, clang-sanitizers, clang-tsan, clang-app-debug presets)
 conan install . --build=missing -s build_type=Debug
 
-# Or for Release (used by release, native presets)
+# Or for Release (used by clang-release, clang-native presets)
 conan install . --build=missing -s build_type=Release
 ```
+
+The other toolchains need their own host profile so that the packages match the compiler and standard library:
+`-pr:h conan/profiles/clang-libcxx` for the `clang-libcxx-` presets, `-pr:h conan/profiles/gcc` for `gcc-` and
+`-pr:h conan/profiles/msvc` for `msvc-`. The `appleclang-` presets use the default profile.
 
 > **Using `uv`:**
 > If you run Conan in a virtual environment via `uv`:
@@ -70,7 +75,7 @@ Conan generates the toolchain and dependencies files under `build/Debug/generato
 
 ## 3. Configure and build
 
-Pick one. Both use the `debug` preset from [`CMakePresets.json`](CMakePresets.json).
+Pick one. Both use the `clang-debug` preset from [`CMakePresets.json`](CMakePresets.json).
 
 **With the CLI** ([`CLI.md`](CLI.md) explains how to activate it):
 
@@ -84,11 +89,11 @@ exact command to fix it.
 **With CMake directly:**
 
 ```bash
-cmake --preset debug
-cmake --build --preset debug
+cmake --preset clang-debug
+cmake --build --preset clang-debug
 ```
 
-Configure once. After that, `cmake --build --preset debug` is enough: `.cpp` files are collected with
+Configure once. After that, `cmake --build --preset clang-debug` is enough: `.cpp` files are collected with
 `CONFIGURE_DEPENDS`, so new source files are picked up on the next build.
 
 ## 4. Run the server
@@ -119,30 +124,30 @@ cmake --build build --target karkinolution_client
 **With the CLI:**
 
 ```bash
-karkinolution setup --preset app-debug
-karkinolution run --preset app-debug
+karkinolution setup --preset clang-app-debug
+karkinolution run --preset clang-app-debug
 ```
 
 **With CMake directly:**
 
 ```bash
-cmake --preset app-debug
-cmake --build --preset app-debug
+cmake --preset clang-app-debug
+cmake --build --preset clang-app-debug
 ./build-app/karkinolution_app
 ```
 
-When building in `release` mode, the server, client, core library, shared library, and app are built:
+When building with the `clang-release` preset, the server, client, core library, shared library, and app are built:
 
 ```bash
-cmake --preset release
-cmake --build --preset release
+cmake --preset clang-release
+cmake --build --preset clang-release
 ./build-release/karkinolution_app
 ```
 
 ## 6. Run the tests
 
 ```bash
-ctest --preset debug
+ctest --preset clang-debug
 ```
 
 ## Dependencies (Conan)
@@ -157,7 +162,7 @@ External dependencies are managed through [Conan 2](conanfile.py):
 | magic_enum | `0.9.8` | Enum reflection utilities |
 | raylib | `6.0` | Graphical view / windowing |
 
-Running `conan install . --build=missing -s build_type=Debug` generates the toolchain files in `build/Debug/generators/` required before running `cmake --preset ...`.
+Running `conan install . --build=missing -s build_type=Debug` generates the toolchain files in `build/Debug/generators/` required before running `cmake --preset ...` (on Windows the toolchain is `build/generators/conan_toolchain.cmake`).
 
 ## Style and tidy checks
 

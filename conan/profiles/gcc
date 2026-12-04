@@ -1,0 +1,9 @@
+include(default)
+
+[settings]
+compiler=gcc
+compiler.version=16
+compiler.libcxx=libstdc++11
+
+[conf]
+tools.build:compiler_executables={"c": "gcc-16", "cpp": "g++-16"}

@@ -3,7 +3,12 @@ import subprocess
 import typer
 
 from karkinolution.paths import complete
-from karkinolution.presets import find_repo_root, load_configure_presets, resolve_preset
+from karkinolution.presets import (
+    DEFAULT_PRESET,
+    find_repo_root,
+    load_configure_presets,
+    resolve_preset,
+)
 from karkinolution.setup.checks import Problem, run_checks
 
 
@@ -12,7 +17,7 @@ def report(problems: list[Problem]) -> None:
         typer.echo(f"Problem: {problem.message}\n  Fix: {problem.fix}", err=True)
 
 
-def configure(preset: str = "debug") -> None:
+def configure(preset: str = DEFAULT_PRESET) -> None:
     root = find_repo_root()
     resolved = resolve_preset(preset, load_configure_presets(root))
 

@@ -109,7 +109,7 @@ jobs:
             -w /workspace \
             -e CCACHE_DIR=/workspace/.ccache \
             ${{ env.DOCKER_IMAGE }} \
-            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset ci-tidy && cmake --build --preset ci-tidy --parallel "$(nproc)"'
+            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset clang-ci-tidy && cmake --build --preset clang-ci-tidy --parallel "$(nproc)"'
 
       - name: Run style check
         run: |
@@ -180,7 +180,7 @@ jobs:
             -w /workspace \
             -e CCACHE_DIR=/workspace/.ccache \
             ${{ env.DOCKER_IMAGE }} \
-            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset ci'
+            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset clang-ci-debug'
 
 
       - name: Build tests
@@ -192,7 +192,7 @@ jobs:
             -w /workspace \
             -e CCACHE_DIR=/workspace/.ccache \
             ${{ env.DOCKER_IMAGE }} \
-            cmake --build --preset ci --parallel "$(nproc)"
+            cmake --build --preset clang-ci-debug --parallel "$(nproc)"
 
       - name: Test
         run: |
@@ -202,7 +202,7 @@ jobs:
             -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
             -w /workspace \
             ${{ env.DOCKER_IMAGE }} \
-            ctest --preset ci
+            ctest --preset clang-ci-debug
 
   sanitizers:
     name: Sanitizers
@@ -241,7 +241,7 @@ jobs:
             -w /workspace \
             -e CCACHE_DIR=/workspace/.ccache \
             ${{ env.DOCKER_IMAGE }} \
-            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset ci-sanitizers'
+            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset clang-ci-sanitizers'
 
 
       - name: Build tests
@@ -253,7 +253,7 @@ jobs:
             -w /workspace \
             -e CCACHE_DIR=/workspace/.ccache \
             ${{ env.DOCKER_IMAGE }} \
-            cmake --build --preset ci-sanitizers --parallel "$(nproc)"
+            cmake --build --preset clang-ci-sanitizers --parallel "$(nproc)"
 
       - name: Test with sanitizers
         run: |
@@ -263,7 +263,7 @@ jobs:
             -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
             -w /workspace \
             ${{ env.DOCKER_IMAGE }} \
-            ctest --preset ci-sanitizers
+            ctest --preset clang-ci-sanitizers
 
   thread-sanitizer:
     name: Thread Sanitizer
@@ -305,7 +305,7 @@ jobs:
             -w /workspace \
             -e CCACHE_DIR=/workspace/.ccache \
             ${{ env.DOCKER_IMAGE }} \
-            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset ci-tsan'
+            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset clang-ci-tsan'
 
       - name: Build tests
         run: |
@@ -316,7 +316,7 @@ jobs:
             -w /workspace \
             -e CCACHE_DIR=/workspace/.ccache \
             ${{ env.DOCKER_IMAGE }} \
-            cmake --build --preset ci-tsan --parallel "$(nproc)"
+            cmake --build --preset clang-ci-tsan --parallel "$(nproc)"
 
       - name: Test with ThreadSanitizer
         run: |
@@ -326,7 +326,7 @@ jobs:
             -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
             -w /workspace \
             ${{ env.DOCKER_IMAGE }} \
-            ctest --preset ci-tsan
+            ctest --preset clang-ci-tsan
 
   libcxx:
     name: libc++ (${{ matrix.name }})
@@ -337,13 +337,13 @@ jobs:
       matrix:
         include:
           - name: Unit Tests
-            preset: ci-libcxx
+            preset: clang-libcxx-ci-debug
             ccache-key: clang21-libcxx
           - name: Sanitizers
-            preset: ci-libcxx-sanitizers
+            preset: clang-libcxx-ci-sanitizers
             ccache-key: clang21-libcxx-asan-ubsan
           - name: Thread Sanitizer
-            preset: ci-libcxx-tsan
+            preset: clang-libcxx-ci-tsan
             ccache-key: clang21-libcxx-tsan
 
     steps:
@@ -360,7 +360,7 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Configure ASLR for ThreadSanitizer
-        if: matrix.preset == 'ci-libcxx-tsan'
+        if: matrix.preset == 'clang-libcxx-ci-tsan'
         run: sudo sysctl -w vm.mmap_rnd_bits=28
 
       - name: Build CI image

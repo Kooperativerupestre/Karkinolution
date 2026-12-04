@@ -8,8 +8,8 @@ package or library target.
 From the repository root, build the library with:
 
 ```bash
-cmake --preset debug
-cmake --build --preset debug --target karkinolution_core
+cmake --preset clang-debug
+cmake --build --preset clang-debug --target karkinolution_core
 ```
 
 In a CMake client that includes this repository as a subdirectory, link against the target:

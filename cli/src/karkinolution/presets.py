@@ -7,6 +7,8 @@ import typer
 from karkinolution.paths import find_config_file
 
 PRESETS_FILE = "CMakePresets.json"
+DEFAULT_PRESET = "clang-debug"
+APP_PRESET_TOKEN = "app"
 
 NOT_INHERITED_KEYS = {"name", "hidden", "inherits", "displayName"}
 
@@ -66,6 +68,10 @@ def resolve_preset(name: str, presets: dict[str, Preset]) -> Preset:
         raise typer.Exit(code=1)
 
     return resolve_inheritance(name, presets)
+
+
+def is_app_preset(name: str) -> bool:
+    return APP_PRESET_TOKEN in name.split("-")
 
 
 def cache_value(resolved: Preset, variable: str) -> str | None:
