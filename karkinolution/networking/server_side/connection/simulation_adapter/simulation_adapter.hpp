@@ -44,8 +44,13 @@ namespace Karkinolution::Networking::ServerSide::Connection::SimulationAdapter {
 			/// Leases the specified world from WorldStorage for this connection.
 			/// If successful, moves the GiftLease into world_lease and activates world acquisition.
 			/// If the world does not exist or is already held by another connection, returns false.
-			ConfigOutput config(World::WorldId new_world_id, std::optional<GiftLease<World::World>> &world_lease) {
-				auto lease = simulation.take_world(new_world_id, connection_id);
+			ConfigOutput config(std::optional<World::WorldId>           new_world_id,
+								std::optional<GiftLease<World::World>> &world_lease) {
+				if (!new_world_id) {
+					return {.could_connect = simulation.release_world(connection_id, world_lease)};
+				}
+
+				auto lease = simulation.take_world(*new_world_id, connection_id);
 
 				if (!lease) {
 					return {.could_connect = false};

@@ -31,7 +31,8 @@ namespace Karkinolution::Networking::ClientSide::Interpreters::System {
 			.world_id;
 	}
 
-	template <CanRequestSystemScope T> std::optional<bool> config(T &client, Karkinolution::World::WorldId world_id) {
+	template <CanRequestSystemScope T>
+	std::optional<bool> config(T &client, std::optional<Karkinolution::World::WorldId> world_id) {
 		const auto payload =
 			Karkinolution::Networking::Frames::System::MessageInterpreters::Request::SRI::make_config(world_id);
 		const Client::SystemRequestData request{

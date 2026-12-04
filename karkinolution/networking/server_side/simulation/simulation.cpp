@@ -54,6 +54,23 @@ namespace Karkinolution::Networking::ServerSide::Simulation {
 		return lease;
 	}
 
+	bool Simulation::release_world(ConnectionId connection_id, std::optional<GiftLease<World::World>> &world_lease) {
+		std::lock_guard lock{mutex};
+		if (!world_lease) {
+			return true;
+		}
+
+		const auto world_id = world_lease->get().get_id();
+		const auto owner    = registry.find(world_id);
+		if (owner == registry.end() || owner->second != connection_id) {
+			return false;
+		}
+
+		world_lease.reset();
+		registry.erase(owner);
+		return true;
+	}
+
 	std::optional<WorldState> Simulation::get_world_state(World::WorldId id) const {
 		std::lock_guard lock{mutex};
 		const auto      connection_id = get_connection_id_that_owns_world(id);

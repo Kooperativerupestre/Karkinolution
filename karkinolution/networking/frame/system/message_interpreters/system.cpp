@@ -7,11 +7,15 @@
 namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 	namespace Request {
 		std::array<std::byte, SRI::Layout::Config::TOTAL_SIZE>
-		SRI::make_config(Karkinolution::World::WorldId world_id) {
+		SRI::make_config(std::optional<Karkinolution::World::WorldId> world_id) {
 			std::array<std::byte, SRI::Layout::Config::TOTAL_SIZE> bytes{};
 			KShared::Binary::Utils::append_bytes(bytes,
-												 KShared::Binary::Serializer::serialize(world_id),
-												 SRI::Layout::Config::WorldId::OFFSET);
+												 KShared::Binary::Serializer::serialize(world_id.has_value()),
+												 SRI::Layout::Config::HasWorldId::OFFSET);
+			KShared::Binary::Utils::append_bytes(
+				bytes,
+				KShared::Binary::Serializer::serialize(world_id.value_or(Karkinolution::World::WorldId{})),
+				SRI::Layout::Config::WorldId::OFFSET);
 			return bytes;
 		}
 
@@ -19,10 +23,17 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 			return Interpreter::WorldPreset::SRI::serialize(preset);
 		}
 
-		Karkinolution::World::WorldId DSI::get_config(const std::vector<std::byte> &bytes, std::size_t offset) {
-			return KShared::Binary::Deserializer::deserialize<Karkinolution::World::WorldId>(
+		std::optional<Karkinolution::World::WorldId> DSI::get_config(const std::vector<std::byte> &bytes,
+																	 std::size_t                   offset) {
+			const bool has_world_id =
+				KShared::Binary::Deserializer::read_bool(bytes, offset + SRI::Layout::Config::HasWorldId::OFFSET);
+			const auto world_id = KShared::Binary::Deserializer::deserialize<Karkinolution::World::WorldId>(
 				bytes,
 				offset + SRI::Layout::Config::WorldId::OFFSET);
+			if (!has_world_id) {
+				return std::nullopt;
+			}
+			return world_id;
 		}
 
 		Karkinolution::World::WorldPreset DSI::get_create_world(const std::vector<std::byte> &bytes,

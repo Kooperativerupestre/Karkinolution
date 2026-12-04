@@ -72,6 +72,22 @@ TEST(SessionManager, RoutesSystemFramesAndWorldFramesWithoutForwardingScope) {
 	ASSERT_TRUE(manager.has_response());
 	const auto world_response = std::get<ResponseFrame>(manager.pop_response());
 	EXPECT_EQ(world_response.get_request_id(), 4);
+
+	const auto reset_payload =
+		Karkinolution::Networking::Frames::System::MessageInterpreters::Request::SRI::make_config(std::nullopt);
+	manager.receive(make_system_frame(make_raw_system_call(SystemCallSubTypes::CONFIG, 5, reset_payload)));
+	ASSERT_TRUE(manager.has_response());
+	const auto reset_response =
+		std::get<Karkinolution::Networking::Frames::System::Models::Response::Response>(manager.pop_response());
+	EXPECT_TRUE(
+		Karkinolution::Networking::Frames::System::Interpreter::DSI::get_config_output(reset_response.get_payload())
+			.could_connect);
+	EXPECT_FALSE(world_lease.has_value());
+
+	SimulationAdapter                                                          next_adapter{simulation, 18};
+	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>> next_world_lease;
+	EXPECT_TRUE(next_adapter.config(world_id, next_world_lease).could_connect);
+	EXPECT_TRUE(next_world_lease.has_value());
 }
 
 TEST(SessionManager, RejectsWorldFramesBeforeWorldAcquisition) {

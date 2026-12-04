@@ -185,6 +185,12 @@ holding the shared simulation mutex. This makes creation and connection one atom
 connections. The response payload contains a one-byte `HasWorldId` flag followed by an eight-byte world ID. The ID is
 returned when creation succeeds and `HasWorldId` is true; otherwise the optional ID is absent.
 
+## Configure system call
+
+The `CONFIG` request payload contains a one-byte `HasWorldId` flag followed by an eight-byte world ID. When the flag is
+false, the requesting connection releases its currently acquired world, if any. The server clears the connection's
+world ownership and returns the world lease to storage atomically; the response indicates whether the reset succeeded.
+
 ## System handshake call
 
 `SystemCall::HANDSHAKE` is the first frame sent by a client after establishing a connection. It uses the generic

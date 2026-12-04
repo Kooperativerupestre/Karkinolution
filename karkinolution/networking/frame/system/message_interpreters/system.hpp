@@ -5,6 +5,7 @@
 #include "shared/binary/fields.hpp"
 
 #include <array>
+#include <optional>
 #include <vector>
 
 namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
@@ -12,7 +13,8 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 		namespace SRI {
 			namespace Layout {
 				namespace Config {
-					using WorldId = KShared::Binary::Field<0, sizeof(Karkinolution::World::WorldId)>;
+					using HasWorldId = KShared::Binary::Field<0, sizeof(bool)>;
+					using WorldId    = KShared::Binary::Next<HasWorldId, sizeof(Karkinolution::World::WorldId)>;
 					inline constexpr std::size_t TOTAL_SIZE = WorldId::END;
 				} // namespace Config
 
@@ -21,14 +23,16 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 				} // namespace CreateWorld
 			} // namespace Layout
 
-			std::array<std::byte, Layout::Config::TOTAL_SIZE> make_config(Karkinolution::World::WorldId world_id);
+			std::array<std::byte, Layout::Config::TOTAL_SIZE>
+												 make_config(std::optional<Karkinolution::World::WorldId> world_id);
 			Interpreter::WorldPreset::SRI::Bytes make_create_world(const Karkinolution::World::WorldPreset &preset);
 		} // namespace SRI
 
 		namespace DSI {
-			Karkinolution::World::WorldId     get_config(const std::vector<std::byte> &bytes, std::size_t offset = 0);
-			Karkinolution::World::WorldPreset get_create_world(const std::vector<std::byte> &bytes,
-															   std::size_t                   offset = 0);
+			std::optional<Karkinolution::World::WorldId> get_config(const std::vector<std::byte> &bytes,
+																	std::size_t                   offset = 0);
+			Karkinolution::World::WorldPreset            get_create_world(const std::vector<std::byte> &bytes,
+																		  std::size_t                   offset = 0);
 		} // namespace DSI
 	} // namespace Request
 

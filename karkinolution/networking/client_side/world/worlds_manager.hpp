@@ -206,6 +206,8 @@ namespace Karkinolution {
 					CLEANED
 				};
 
+				// WorldsManager synchronizes itself with the client, not the client itself, so classes such as
+				// SynchronizedClient remain free to compose synchronization behavior.
 				template <AsClient ClientT> class WorldsManager {
 					private:
 

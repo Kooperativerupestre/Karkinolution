@@ -40,6 +40,7 @@ namespace Karkinolution::Networking::ServerSide::Simulation {
 
 			std::vector<World::WorldId>            get_all_world_ids() const;
 			std::optional<GiftLease<World::World>> take_world(World::WorldId id, ConnectionId connection_id);
-			std::optional<WorldState>              get_world_state(World::WorldId id) const;
+			bool release_world(ConnectionId connection_id, std::optional<GiftLease<World::World>> &world_lease);
+			std::optional<WorldState> get_world_state(World::WorldId id) const;
 	};
 } // namespace Karkinolution::Networking::ServerSide::Simulation
