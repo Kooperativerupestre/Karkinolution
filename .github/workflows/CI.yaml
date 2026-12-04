@@ -3,11 +3,6 @@ name: CI
 on:
   push:
   pull_request:
-  schedule:
-    - cron: '0 21 * * *'
-      timezone: 'America/Sao_Paulo'
-    - cron: '0 */5 * * *'
-      timezone: 'America/Sao_Paulo'
 
 permissions:
   contents: read
@@ -15,9 +10,6 @@ permissions:
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  DOCKER_IMAGE: karkinolution-ci:latest
 
 jobs:
   cli-tests:
@@ -28,27 +20,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
       - name: Build CI image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile.ci
-          tags: ${{ env.DOCKER_IMAGE }}
-          load: true
-          cache-from: type=gha,scope=karkinolution-ci
-          cache-to: type=gha,mode=max,scope=karkinolution-ci
+        uses: ./.github/actions/ci-image
 
       - name: Run CLI unit tests
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -e HOME=/tmp \
-            ${{ env.DOCKER_IMAGE }} \
-            uv run python -m unittest discover -s cli/tests
+        uses: ./.github/actions/docker-run
+        with:
+          run: uv run python -m unittest discover -s cli/tests
 
   code-quality:
     name: Code Quality
@@ -80,328 +58,45 @@ jobs:
 
           echo "sha=$base" >> "$GITHUB_OUTPUT"
 
-      - name: Set up ccache
-        uses: hendrikmuhs/ccache-action@v1.2.26
+      - name: Set up caches
+        uses: ./.github/actions/ci-cache
         with:
-          key: clang21-tidy
-          max-size: 1G
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+          ccache-key: clang-ci-tidy
+          conan-key: default-Debug
 
       - name: Build CI image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile.ci
-          tags: ${{ env.DOCKER_IMAGE }}
-          load: true
-          cache-from: type=gha,scope=karkinolution-ci
-          cache-to: type=gha,mode=max,scope=karkinolution-ci
+        uses: ./.github/actions/ci-image
 
       - name: Build compilation database
-        run: |
-          mkdir -p "$RUNNER_TEMP/conan-cache"
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            -e CCACHE_DIR=/workspace/.ccache \
-            ${{ env.DOCKER_IMAGE }} \
-            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset clang-ci-tidy && cmake --build --preset clang-ci-tidy --parallel "$(nproc)"'
+        uses: ./.github/actions/docker-run
+        with:
+          run: |
+            conan profile detect --force
+            conan install . --build=missing -s build_type=Debug
+            cmake --preset clang-ci-tidy
+            cmake --build --preset clang-ci-tidy --parallel "$(nproc)"
 
       - name: Run style check
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -w /workspace \
-            -e HOME=/tmp \
-            ${{ env.DOCKER_IMAGE }} \
-            uv run karkinolution style check karkinolution app shared opsiamethystos tests \
-              --style-file /workspace/.clang-format
+        uses: ./.github/actions/docker-run
+        with:
+          run: uv run karkinolution style check karkinolution app shared opsiamethystos tests --style-file /workspace/.clang-format
 
       - name: Run tidy check
-        env:
-          DIFF_BASE_SHA: ${{ steps.diff-base.outputs.sha }}
-        run: |
-          changed_since_args=()
-          if [ -n "$DIFF_BASE_SHA" ]; then
-            changed_since_args=(--changed-since "$DIFF_BASE_SHA")
-          fi
+        uses: ./.github/actions/docker-run
+        with:
+          run: |
+            changed_since_args=()
+            if [ -n "${{ steps.diff-base.outputs.sha }}" ]; then
+              changed_since_args=(--changed-since "${{ steps.diff-base.outputs.sha }}")
+            fi
 
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            -e HOME=/tmp \
-            ${{ env.DOCKER_IMAGE }} \
             uv run karkinolution tidy check karkinolution app shared opsiamethystos \
               --build-dir build-tidy \
               --config-file /workspace/.clang-tidy \
               "${changed_since_args[@]}"
 
-  unit-tests:
-    name: Unit Tests
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up ccache
-        uses: hendrikmuhs/ccache-action@v1.2.26
-        with:
-          key: clang21
-          max-size: 1G
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build CI image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile.ci
-          tags: ${{ env.DOCKER_IMAGE }}
-          load: true
-          cache-from: type=gha,scope=karkinolution-ci
-          cache-to: type=gha,mode=max,scope=karkinolution-ci
-
-      - name: Configure
-        run: |
-          mkdir -p "$RUNNER_TEMP/conan-cache"
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            -e CCACHE_DIR=/workspace/.ccache \
-            ${{ env.DOCKER_IMAGE }} \
-            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset clang-ci-debug'
-
-
-      - name: Build tests
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            -e CCACHE_DIR=/workspace/.ccache \
-            ${{ env.DOCKER_IMAGE }} \
-            cmake --build --preset clang-ci-debug --parallel "$(nproc)"
-
-      - name: Test
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            ${{ env.DOCKER_IMAGE }} \
-            ctest --preset clang-ci-debug
-
-  sanitizers:
-    name: Sanitizers
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up ccache
-        uses: hendrikmuhs/ccache-action@v1.2.26
-        with:
-          key: clang21-asan-ubsan
-          max-size: 1G
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build CI image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile.ci
-          tags: ${{ env.DOCKER_IMAGE }}
-          load: true
-          cache-from: type=gha,scope=karkinolution-ci
-          cache-to: type=gha,mode=max,scope=karkinolution-ci
-
-      - name: Configure
-        run: |
-          mkdir -p "$RUNNER_TEMP/conan-cache"
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            -e CCACHE_DIR=/workspace/.ccache \
-            ${{ env.DOCKER_IMAGE }} \
-            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset clang-ci-sanitizers'
-
-
-      - name: Build tests
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            -e CCACHE_DIR=/workspace/.ccache \
-            ${{ env.DOCKER_IMAGE }} \
-            cmake --build --preset clang-ci-sanitizers --parallel "$(nproc)"
-
-      - name: Test with sanitizers
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            ${{ env.DOCKER_IMAGE }} \
-            ctest --preset clang-ci-sanitizers
-
-  thread-sanitizer:
-    name: Thread Sanitizer
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up ccache
-        uses: hendrikmuhs/ccache-action@v1.2.26
-        with:
-          key: clang21-tsan
-          max-size: 1G
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Configure ASLR for ThreadSanitizer
-        run: sudo sysctl -w vm.mmap_rnd_bits=28
-
-      - name: Build CI image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile.ci
-          tags: ${{ env.DOCKER_IMAGE }}
-          load: true
-          cache-from: type=gha,scope=karkinolution-ci
-          cache-to: type=gha,mode=max,scope=karkinolution-ci
-
-      - name: Configure
-        run: |
-          mkdir -p "$RUNNER_TEMP/conan-cache"
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            -e CCACHE_DIR=/workspace/.ccache \
-            ${{ env.DOCKER_IMAGE }} \
-            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug && cmake --preset clang-ci-tsan'
-
-      - name: Build tests
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            -e CCACHE_DIR=/workspace/.ccache \
-            ${{ env.DOCKER_IMAGE }} \
-            cmake --build --preset clang-ci-tsan --parallel "$(nproc)"
-
-      - name: Test with ThreadSanitizer
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            ${{ env.DOCKER_IMAGE }} \
-            ctest --preset clang-ci-tsan
-
-  libcxx:
-    name: libc++ (${{ matrix.name }})
-    runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Unit Tests
-            preset: clang-libcxx-ci-debug
-            ccache-key: clang21-libcxx
-          - name: Sanitizers
-            preset: clang-libcxx-ci-sanitizers
-            ccache-key: clang21-libcxx-asan-ubsan
-          - name: Thread Sanitizer
-            preset: clang-libcxx-ci-tsan
-            ccache-key: clang21-libcxx-tsan
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up ccache
-        uses: hendrikmuhs/ccache-action@v1.2.26
-        with:
-          key: ${{ matrix.ccache-key }}
-          max-size: 1G
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Configure ASLR for ThreadSanitizer
-        if: matrix.preset == 'clang-libcxx-ci-tsan'
-        run: sudo sysctl -w vm.mmap_rnd_bits=28
-
-      - name: Build CI image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile.ci
-          tags: ${{ env.DOCKER_IMAGE }}
-          load: true
-          cache-from: type=gha,scope=karkinolution-ci
-          cache-to: type=gha,mode=max,scope=karkinolution-ci
-
-      - name: Configure
-        run: |
-          mkdir -p "$RUNNER_TEMP/conan-cache"
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            -e CCACHE_DIR=/workspace/.ccache \
-            ${{ env.DOCKER_IMAGE }} \
-            sh -c 'conan profile detect --force && conan install . --build=missing -s build_type=Debug -pr:h conan/profiles/clang-libcxx && cmake --preset ${{ matrix.preset }}'
-
-      - name: Build tests
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            -e CCACHE_DIR=/workspace/.ccache \
-            ${{ env.DOCKER_IMAGE }} \
-            cmake --build --preset ${{ matrix.preset }} --parallel "$(nproc)"
-
-      - name: Test
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            -v "$PWD:/workspace" \
-            -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
-            -w /workspace \
-            ${{ env.DOCKER_IMAGE }} \
-            ctest --preset ${{ matrix.preset }}
+  build-test:
+    name: Build and test
+    uses: ./.github/workflows/build-test.yaml
+    with:
+      suite: push

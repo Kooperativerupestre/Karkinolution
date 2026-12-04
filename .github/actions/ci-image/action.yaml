@@ -1,0 +1,23 @@
+name: CI image
+description: Builds the Karkinolution CI image with the shared layer cache.
+
+inputs:
+  image:
+    description: Tag given to the image.
+    default: karkinolution-ci:latest
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Build CI image
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        file: Dockerfile.ci
+        tags: ${{ inputs.image }}
+        load: true
+        cache-from: type=gha,scope=karkinolution-ci
+        cache-to: type=gha,mode=max,scope=karkinolution-ci

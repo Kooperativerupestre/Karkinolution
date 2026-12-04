@@ -1,0 +1,64 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: '0 21 * * *'
+      timezone: 'America/Sao_Paulo'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-test:
+    name: Build and test
+    uses: ./.github/workflows/build-test.yaml
+    with:
+      suite: nightly
+
+  valgrind:
+    name: Valgrind
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up caches
+        uses: ./.github/actions/ci-cache
+        with:
+          ccache-key: gcc-valgrind
+          conan-key: gcc-Debug
+
+      - name: Build CI image
+        uses: ./.github/actions/ci-image
+
+      - name: Configure
+        uses: ./.github/actions/docker-run
+        with:
+          run: |
+            conan profile detect --force
+            conan install . --build=missing -s build_type=Debug -pr:h conan/profiles/gcc
+            cmake --preset gcc-ci-debug
+
+      - name: Build tests
+        uses: ./.github/actions/docker-run
+        with:
+          run: cmake --build --preset gcc-ci-debug --target karkinolution_core_tests kshared_tests --parallel "$(nproc)"
+
+      - name: Run Valgrind
+        uses: ./.github/actions/docker-run
+        with:
+          run: |
+            for suite in karkinolution_core_tests kshared_tests; do
+              valgrind \
+                --leak-check=full \
+                --show-leak-kinds=all \
+                --track-origins=yes \
+                --error-exitcode=1 \
+                "build-gcc-ci-debug/tests/$suite"
+            done

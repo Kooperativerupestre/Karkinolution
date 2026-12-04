@@ -173,7 +173,23 @@ docker compose down                        # stop services
 docker compose down -v                     # stop + delete volumes
 ```
 
-## CI (Docker)
+## CI
+
+### Matrix
+
+The CI jobs come from one file, [`.github/ci-matrix.json`](../.github/ci-matrix.json). Each entry names a preset, the
+Conan profile, the build type and the suites it belongs to. `CI.yaml` runs the `push` suite on every push and pull
+request, and `Nightly.yaml` runs the `nightly` suite every day at 21:00 (America/Sao_Paulo) or by hand from the Actions
+tab. To add or remove a job, edit the matrix file; no workflow changes are needed.
+
+| Toolchain | On every push | Nightly (adds) |
+|---|---|---|
+| Clang + libc++ (Linux) | Unit, ASan + UBSan, TSan, Release TSan | Release Unit |
+| GCC + libstdc++ (Linux) | Unit | ASan + UBSan, TSan, Release Unit, Release TSan, Valgrind |
+| MSVC (Windows) | Unit | ASan, Release Unit |
+| Apple Clang (macOS) | Unit | TSan, Release Unit, Release TSan |
+
+CLI tests, style and clang-tidy run on every push as before. The Windows and macOS jobs build only the test targets.
 
 ### Build image
 
@@ -183,43 +199,41 @@ docker build -f Dockerfile.ci -t karkinolution-ci .
 
 ### Configure, build, test
 
-The project toolchain is C++23 with Clang 21 and GCC 16's libstdc++. C++23 is
-the portable project baseline because the code does not require C++26-only
-facilities and the MSVC toolchain used by the Windows CI cannot enable the
-C++26 dialect through the CMake version used there. The CI presets use
-`clang-21` and ccache, which are installed in the image; the presets explicitly
-select libstdc++ through `-stdlib=libstdc++ --gcc-toolchain=/usr`.
+The project toolchain is C++23. It is the portable baseline because the code does not require C++26-only facilities
+and the MSVC toolchain used by the Windows CI cannot enable the C++26 dialect through the CMake version used there.
+The Linux presets use `clang-21`, `gcc-16` and ccache, all installed in the image.
+
+Run the same steps as a CI job with the preset and the Conan profile of its matrix entry. This example runs
+`clang-libcxx-ci-tsan`:
 
 ```bash
-docker run --rm -v "$PWD:/workspace" -w /workspace karkinolution-ci cmake --preset clang-ci-debug
-docker run --rm -v "$PWD:/workspace" -w /workspace karkinolution-ci cmake --build --preset clang-ci-debug
-docker run --rm -v "$PWD:/workspace" -w /workspace karkinolution-ci ctest --preset clang-ci-debug
+docker run --rm -v "$PWD:/workspace" -w /workspace karkinolution-ci bash -e -c '
+  conan profile detect --force
+  conan install . --build=missing -s build_type=Debug -pr:h conan/profiles/clang-libcxx
+  cmake --preset clang-libcxx-ci-tsan
+  cmake --build --preset clang-libcxx-ci-tsan
+  ctest --preset clang-libcxx-ci-tsan
+'
 ```
 
-### Sanitizers
-
-The sanitizer options are part of the preset, so no extra environment variables are needed.
+The sanitizer options are part of the preset, so no extra environment variables are needed. ThreadSanitizer needs a
+lower address-space randomization on the host (the container shares the host kernel):
 
 ```bash
-docker run --rm -v "$PWD:/workspace" -w /workspace karkinolution-ci cmake --preset clang-ci-sanitizers
-docker run --rm -v "$PWD:/workspace" -w /workspace karkinolution-ci cmake --build --preset clang-ci-sanitizers
-docker run --rm -v "$PWD:/workspace" -w /workspace karkinolution-ci ctest --preset clang-ci-sanitizers
+sudo sysctl -w vm.mmap_rnd_bits=28
 ```
 
 ### Valgrind
 
 ```bash
-docker run --rm -v "$PWD:/workspace" karkinolution-ci \
-  cmake -S /workspace -B /workspace/build-valgrind -G Ninja \
-  -DCMAKE_C_COMPILER=clang-21 -DCMAKE_CXX_COMPILER=clang++-21 \
-  -DCMAKE_CXX_FLAGS="-stdlib=libstdc++ --gcc-toolchain=/usr" \
-  -DCMAKE_BUILD_TYPE=Debug
-
-docker run --rm -v "$PWD:/workspace" karkinolution-ci \
-  cmake --build /workspace/build-valgrind
-
-docker run --rm -v "$PWD:/workspace" karkinolution-ci \
-  valgrind --leak-check=full --show-leak-kinds=all \
-  --track-origins=yes --error-exitcode=1 \
-  /workspace/build-valgrind/tests/karkinolution_tests
+docker run --rm -v "$PWD:/workspace" -w /workspace karkinolution-ci bash -e -c '
+  conan profile detect --force
+  conan install . --build=missing -s build_type=Debug -pr:h conan/profiles/gcc
+  cmake --preset gcc-ci-debug
+  cmake --build --preset gcc-ci-debug --target karkinolution_core_tests kshared_tests
+  for suite in karkinolution_core_tests kshared_tests; do
+    valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --error-exitcode=1 \
+      "build-gcc-ci-debug/tests/$suite"
+  done
+'
 ```

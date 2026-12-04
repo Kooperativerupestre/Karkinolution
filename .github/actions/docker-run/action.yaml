@@ -1,0 +1,30 @@
+name: Run in CI image
+description: Runs a script inside the CI image with the workspace, the Conan cache and ccache mounted.
+
+inputs:
+  run:
+    description: Script executed with bash, stopping at the first failing command.
+    required: true
+  image:
+    description: Image to run.
+    default: karkinolution-ci:latest
+
+runs:
+  using: composite
+  steps:
+    - name: Run in container
+      shell: bash
+      env:
+        SCRIPT: ${{ inputs.run }}
+        IMAGE: ${{ inputs.image }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/conan-cache"
+        docker run --rm \
+          --user "$(id -u):$(id -g)" \
+          -v "$PWD:/workspace" \
+          -v "$RUNNER_TEMP/conan-cache:/tmp/.conan2" \
+          -w /workspace \
+          -e HOME=/tmp \
+          -e CCACHE_DIR=/workspace/.ccache \
+          "$IMAGE" \
+          bash -e -c "$SCRIPT"

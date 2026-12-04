@@ -1,0 +1,133 @@
+{
+  "linux": [
+    {
+      "name": "Clang + libc++ / Unit",
+      "preset": "clang-libcxx-ci-debug",
+      "profile": "clang-libcxx",
+      "build_type": "Debug",
+      "tsan": false,
+      "suites": ["push", "nightly"]
+    },
+    {
+      "name": "Clang + libc++ / ASan + UBSan",
+      "preset": "clang-libcxx-ci-sanitizers",
+      "profile": "clang-libcxx",
+      "build_type": "Debug",
+      "tsan": false,
+      "suites": ["push", "nightly"]
+    },
+    {
+      "name": "Clang + libc++ / TSan",
+      "preset": "clang-libcxx-ci-tsan",
+      "profile": "clang-libcxx",
+      "build_type": "Debug",
+      "tsan": true,
+      "suites": ["push", "nightly"]
+    },
+    {
+      "name": "Clang + libc++ / Release TSan",
+      "preset": "clang-libcxx-ci-release-tsan",
+      "profile": "clang-libcxx",
+      "build_type": "Release",
+      "tsan": true,
+      "suites": ["push", "nightly"]
+    },
+    {
+      "name": "Clang + libc++ / Release Unit",
+      "preset": "clang-libcxx-ci-release",
+      "profile": "clang-libcxx",
+      "build_type": "Release",
+      "tsan": false,
+      "suites": ["nightly"]
+    },
+    {
+      "name": "GCC + libstdc++ / Unit",
+      "preset": "gcc-ci-debug",
+      "profile": "gcc",
+      "build_type": "Debug",
+      "tsan": false,
+      "suites": ["push", "nightly"]
+    },
+    {
+      "name": "GCC + libstdc++ / ASan + UBSan",
+      "preset": "gcc-ci-sanitizers",
+      "profile": "gcc",
+      "build_type": "Debug",
+      "tsan": false,
+      "suites": ["nightly"]
+    },
+    {
+      "name": "GCC + libstdc++ / TSan",
+      "preset": "gcc-ci-tsan",
+      "profile": "gcc",
+      "build_type": "Debug",
+      "tsan": true,
+      "suites": ["nightly"]
+    },
+    {
+      "name": "GCC + libstdc++ / Release Unit",
+      "preset": "gcc-ci-release",
+      "profile": "gcc",
+      "build_type": "Release",
+      "tsan": false,
+      "suites": ["nightly"]
+    },
+    {
+      "name": "GCC + libstdc++ / Release TSan",
+      "preset": "gcc-ci-release-tsan",
+      "profile": "gcc",
+      "build_type": "Release",
+      "tsan": true,
+      "suites": ["nightly"]
+    }
+  ],
+  "windows": [
+    {
+      "name": "MSVC / Unit",
+      "preset": "msvc-debug",
+      "profile": "msvc",
+      "build_type": "Debug",
+      "suites": ["push", "nightly"]
+    },
+    {
+      "name": "MSVC / ASan",
+      "preset": "msvc-sanitizers",
+      "profile": "msvc",
+      "build_type": "Debug",
+      "suites": ["nightly"]
+    },
+    {
+      "name": "MSVC / Release Unit",
+      "preset": "msvc-release",
+      "profile": "msvc",
+      "build_type": "Release",
+      "suites": ["nightly"]
+    }
+  ],
+  "macos": [
+    {
+      "name": "Apple Clang / Unit",
+      "preset": "appleclang-debug",
+      "build_type": "Debug",
+      "suites": ["push", "nightly"]
+    },
+    {
+      "name": "Apple Clang / TSan",
+      "preset": "appleclang-tsan",
+      "build_type": "Debug",
+      "suites": ["nightly"]
+    },
+    {
+      "name": "Apple Clang / Release Unit",
+      "preset": "appleclang-release",
+      "build_type": "Release",
+      "suites": ["nightly"]
+    },
+    {
+      "name": "Apple Clang / Release TSan",
+      "preset": "appleclang-release-tsan",
+      "build_type": "Release",
+      "suites": ["nightly"]
+    }
+  ]
+}

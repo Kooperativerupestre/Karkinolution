@@ -1,0 +1,206 @@
+name: Build and test
+
+on:
+  workflow_call:
+    inputs:
+      suite:
+        description: Subset of .github/ci-matrix.json to run (push or nightly).
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan (${{ inputs.suite }})
+    runs-on: ubuntu-latest
+    outputs:
+      linux: ${{ steps.select.outputs.linux }}
+      windows: ${{ steps.select.outputs.windows }}
+      macos: ${{ steps.select.outputs.macos }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/ci-matrix.json
+          sparse-checkout-cone-mode: false
+
+      - name: Select matrix entries
+        id: select
+        env:
+          SUITE: ${{ inputs.suite }}
+        run: |
+          for os in linux windows macos; do
+            entries=$(jq -c --arg suite "$SUITE" --arg os "$os" '[.[$os][] | select(.suites | index($suite))]' .github/ci-matrix.json)
+            echo "$os=$entries" >> "$GITHUB_OUTPUT"
+          done
+
+  linux:
+    name: ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.linux != '[]'
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.linux) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up caches
+        uses: ./.github/actions/ci-cache
+        with:
+          ccache-key: ${{ matrix.preset }}
+          conan-key: ${{ matrix.profile }}-${{ matrix.build_type }}
+
+      - name: Configure ASLR for ThreadSanitizer
+        if: matrix.tsan
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+
+      - name: Build CI image
+        uses: ./.github/actions/ci-image
+
+      - name: Configure
+        uses: ./.github/actions/docker-run
+        with:
+          run: |
+            conan profile detect --force
+            conan install . --build=missing -s build_type=${{ matrix.build_type }} -pr:h conan/profiles/${{ matrix.profile }}
+            cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        uses: ./.github/actions/docker-run
+        with:
+          run: cmake --build --preset ${{ matrix.preset }} --parallel "$(nproc)"
+
+      - name: Test
+        uses: ./.github/actions/docker-run
+        with:
+          run: ctest --preset ${{ matrix.preset }}
+
+  windows:
+    name: ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.windows != '[]'
+    runs-on: windows-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.windows) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Restore Conan packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.conan2
+          key: conan-${{ runner.os }}-${{ matrix.profile }}-${{ matrix.build_type }}-${{ hashFiles('conanfile.py', 'conan/profiles/**') }}
+
+      - name: Install Conan
+        shell: pwsh
+        run: python -m pip install conan
+
+      - name: Install Ninja
+        shell: pwsh
+        run: |
+          choco install ninja --yes --no-progress
+          $ninja = (Get-Command ninja).Source
+          if (-not $ninja) {
+            throw "Ninja was not found after installation."
+          }
+
+          & $ninja --version
+          "NINJA_PATH=$ninja" >> $env:GITHUB_ENV
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          conan profile detect --force
+          conan install . --build=missing -s build_type=${{ matrix.build_type }} -pr:h conan/profiles/${{ matrix.profile }}
+
+      - name: Verify Conan toolchain
+        shell: pwsh
+        run: |
+          if (-not (Test-Path build/generators/conan_toolchain.cmake)) {
+            Get-ChildItem build -Recurse
+            throw "Conan toolchain file was not generated at build/generators/conan_toolchain.cmake."
+          }
+
+      - name: Configure
+        shell: pwsh
+        run: cmake --preset ${{ matrix.preset }} "-DCMAKE_MAKE_PROGRAM=$env:NINJA_PATH"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build --preset ${{ matrix.preset }} --parallel 2
+
+      - name: Test
+        shell: pwsh
+        run: ctest --preset ${{ matrix.preset }}
+
+  macos:
+    name: ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.macos != '[]'
+    runs-on: macos-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.macos) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Restore Conan packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.conan2
+          key: conan-${{ runner.os }}-${{ matrix.build_type }}-${{ hashFiles('conanfile.py', 'conan/profiles/**') }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install tools
+        run: |
+          brew install ninja
+          python -m pip install conan
+
+      - name: Show toolchain
+        run: |
+          clang++ --version
+          xcodebuild -version
+          cmake --version
+
+      - name: Install dependencies
+        run: |
+          conan profile detect --force
+          conan install . --build=missing -s build_type=${{ matrix.build_type }}
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }} --parallel "$(sysctl -n hw.ncpu)"
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
