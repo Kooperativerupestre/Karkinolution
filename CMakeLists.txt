@@ -31,18 +31,40 @@ find_package(raylib CONFIG REQUIRED)
 
 # ---------------- Sanitizers ----------------
 
+if (MSVC)
+    set(_san_address_flags /fsanitize=address)
+    set(_san_frame_flags)
+else ()
+    set(_san_address_flags -fsanitize=address,undefined)
+    set(_san_thread_flags -fsanitize=thread)
+    set(_san_frame_flags -fno-omit-frame-pointer -g)
+endif ()
+
 if (SANITIZER STREQUAL "address")
-    set(_san_flags -fsanitize=address,undefined)
+    set(_san_flags ${_san_address_flags})
 elseif (SANITIZER STREQUAL "thread")
-    set(_san_flags -fsanitize=thread)
+    if (MSVC)
+        message(FATAL_ERROR "SANITIZER=thread is not supported by MSVC")
+    endif ()
+    set(_san_flags ${_san_thread_flags})
 elseif (NOT SANITIZER STREQUAL "")
     message(FATAL_ERROR "SANITIZER must be 'address', 'thread' or empty (got '${SANITIZER}')")
 endif ()
 
 if (DEFINED _san_flags)
     message(STATUS "Sanitizer enabled: ${SANITIZER}")
-    add_compile_options(${_san_flags} -fno-omit-frame-pointer -g)
-    add_link_options(${_san_flags})
+    add_compile_options(${_san_flags} ${_san_frame_flags})
+
+    if (MSVC)
+        # The MSVC runtime checks cannot be combined with AddressSanitizer, and the STL container
+        # annotations make objects built with it fail to link against libraries built without it.
+        foreach (_lang C CXX)
+            string(REGEX REPLACE "/RTC[1csu]+" "" CMAKE_${_lang}_FLAGS_DEBUG "${CMAKE_${_lang}_FLAGS_DEBUG}")
+        endforeach ()
+        add_compile_definitions(_DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION)
+    else ()
+        add_link_options(${_san_flags})
+    endif ()
 endif ()
 
 # ---------------- Shared library ----------------
