@@ -90,6 +90,14 @@ namespace KShared {
 				}
 
 				bool release();
+
+				T* operator->() {
+					return ref.get();
+				}
+
+				const T* operator->() const {
+					return ref.get();
+				}
 		};
 
 		enum class UniqueGiftState : uint8_t {
