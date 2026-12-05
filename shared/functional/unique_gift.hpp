@@ -332,9 +332,12 @@ namespace KShared {
 					try {
 						return GiftLease<T>{*this, value};
 					} catch (...) {
-						std::lock_guard lock{mutex};
-						const auto      has_made = state_.make_available();
-						assert(has_made);
+						{
+							std::lock_guard lock{mutex};
+							const auto      has_made = state_.make_available();
+							assert(has_made);
+						}
+						awaiter.notify_all();
 						throw;
 					}
 				}
@@ -350,9 +353,12 @@ namespace KShared {
 					try {
 						return GiftLease<const T>{*this, value};
 					} catch (...) {
-						std::lock_guard lock{mutex};
-						const auto      has_made = state_.make_available();
-						assert(has_made);
+						{
+							std::lock_guard lock{mutex};
+							const auto      has_made = state_.make_available();
+							assert(has_made);
+						}
+						awaiter.notify_all();
 						throw;
 					}
 				}
@@ -379,6 +385,8 @@ namespace KShared {
 					} catch (...) {
 						const auto has_made = state_.make_available();
 						assert(has_made);
+						lock.unlock();
+						awaiter.notify_all();
 						throw;
 					}
 				}
@@ -403,6 +411,8 @@ namespace KShared {
 					} catch (...) {
 						const auto has_made = state_.make_available();
 						assert(has_made);
+						lock.unlock();
+						awaiter.notify_all();
 						throw;
 					}
 				}
