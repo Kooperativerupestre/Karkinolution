@@ -2,7 +2,7 @@ name: Nightly
 
 on:
   schedule:
-    - cron: '0 21 * * *'
+    - cron: '37 21 * * *'
       timezone: 'America/Sao_Paulo'
   workflow_dispatch:
 
