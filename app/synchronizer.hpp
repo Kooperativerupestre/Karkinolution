@@ -14,9 +14,10 @@
 #include <cstddef>
 #include <iostream>
 #include <karkinolution/networking/client_side/world/world.hpp>
-#include <karkinolution/networking/client_side/world/worlds_manager.hpp>
+#include <karkinolution/networking/client_side/world/worlds_storage.hpp>
 #include <memory>
 #include <opsiamethystos/graphics/models/models.hpp>
+#include <stdexcept>
 #include <string>
 
 namespace KApp {
@@ -65,9 +66,11 @@ namespace KApp {
 									 [this]() {
 										 environment.throw_if_no_connected(
 											 "To make a creature, the environment should be connected");
-										 Commanders::Creature::make_creature(
-											 environment,
-											 environment.get_current_world().reference());
+										 auto current_world = environment.get_current_world();
+										 if (!current_world) {
+											 throw std::runtime_error("No current world is selected");
+										 }
+										 Commanders::Creature::make_creature(environment, current_world->get());
 									 },
 									 ButtonStyles{KShared::Colors::Presets::White,
 												  KShared::Colors::Presets::Gray,

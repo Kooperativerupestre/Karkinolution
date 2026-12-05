@@ -3,7 +3,7 @@
 
 #include "karkinolution/networking/client_side/client/client.hpp"
 #include "karkinolution/networking/client_side/world/world.hpp"
-#include "karkinolution/networking/client_side/world/worlds_manager.hpp"
+#include "karkinolution/networking/client_side/world/worlds_storage.hpp"
 #include "opsiamethystos/graphics/panel/components/component.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/label.hpp"
 #include "opsiamethystos/graphics/panel/components/storage.hpp"
@@ -16,7 +16,7 @@ namespace KApp {
 
 	using Client        = Karkinolution::Networking::ClientSide::Client::RuntimeClient;
 	using World         = Karkinolution::Networking::ClientSide::World::World;
-	using WorldsManager = Karkinolution::Networking::ClientSide::World::WorldsManager<Client>;
+	using WorldsManager = Karkinolution::Networking::ClientSide::World::WorldsStorageSynchronizer<Client>;
 	namespace Math      = Opsiamethystos::Math;
 
 	using Button = Opsiamethystos::Graphics::Panel::Components::LowLevel::Button::RectangleButton;

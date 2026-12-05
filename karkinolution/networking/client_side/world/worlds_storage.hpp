@@ -393,6 +393,16 @@ namespace Karkinolution {
 							return current_world.has_value();
 						}
 
+						// Acquires a mutable lease for the current world, or returns empty when none is selected.
+						std::optional<KShared::Functional::GiftLease<World>> see_current_world() {
+							std::lock_guard lock{mutex};
+
+							if (!current_world) {
+								return std::nullopt;
+							}
+							return current_world->take();
+						}
+
 						// Acquires a read lease for the current world, or returns empty when none is selected.
 						std::optional<KShared::Functional::GiftLease<const World>> see_current_world() const {
 							std::lock_guard lock{mutex};

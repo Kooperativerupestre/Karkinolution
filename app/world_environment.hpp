@@ -2,6 +2,8 @@
 
 #include <app/aliases.hpp>
 #include <app/commanders/concepts.hpp>
+#include <optional>
+#include <shared/functional/unique_gift.hpp>
 
 namespace KApp {
 	class WorldEnvironment {
@@ -25,9 +27,9 @@ namespace KApp {
 
 			bool has_current_world() const;
 
-			KShared::Functional::OptionalReference<World> get_current_world();
+			std::optional<KShared::Functional::GiftLease<World>> get_current_world();
 
-			KShared::Functional::OptionalReference<const World> get_current_world() const;
+			std::optional<KShared::Functional::GiftLease<const World>> get_current_world() const;
 
 			WorldResponseResult request_world_scope(const WorldRequestData &data);
 

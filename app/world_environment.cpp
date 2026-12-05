@@ -1,5 +1,4 @@
 #include "app/aliases.hpp"
-#include "shared/functional/optional_reference.hpp"
 
 #include <app/world_environment.hpp>
 
@@ -23,11 +22,11 @@ namespace KApp {
 		return worlds_manager.has_current_world();
 	}
 
-	KShared::Functional::OptionalReference<World> WorldEnvironment::get_current_world() {
+	std::optional<KShared::Functional::GiftLease<World>> WorldEnvironment::get_current_world() {
 		return worlds_manager.see_current_world();
 	}
 
-	KShared::Functional::OptionalReference<const World> WorldEnvironment::get_current_world() const {
+	std::optional<KShared::Functional::GiftLease<const World>> WorldEnvironment::get_current_world() const {
 		return worlds_manager.see_current_world();
 	}
 
