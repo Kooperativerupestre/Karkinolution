@@ -110,7 +110,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.conan2
-          key: conan-${{ runner.os }}-${{ matrix.profile }}-${{ matrix.build_type }}-${{ hashFiles('conanfile.py', 'conan/profiles/**') }}
+          key: conan-${{ runner.os }}-${{ matrix.profile }}-${{ matrix.build_type }}-${{ hashFiles('conanfile.py', 'conan/profiles/**', 'conan/recipes/**') }}
 
       - name: Install Conan
         shell: pwsh
@@ -127,6 +127,10 @@ jobs:
 
           & $ninja --version
           "NINJA_PATH=$ninja" >> $env:GITHUB_ENV
+
+      - name: Export local Conan recipes
+        shell: pwsh
+        run: conan export conan/recipes/fastnoise2 --version=1.1.1
 
       - name: Install dependencies
         shell: pwsh
