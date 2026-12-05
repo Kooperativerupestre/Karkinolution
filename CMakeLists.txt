@@ -56,12 +56,16 @@ if (DEFINED _san_flags)
     add_compile_options(${_san_flags} ${_san_frame_flags})
 
     if (MSVC)
-        # The MSVC runtime checks cannot be combined with AddressSanitizer, and the STL container
+        # The MSVC runtime checks cannot be combined with AddressSanitizer, and the STL ASan
         # annotations make objects built with it fail to link against libraries built without it.
         foreach (_lang C CXX)
             string(REGEX REPLACE "/RTC[1csu]+" "" CMAKE_${_lang}_FLAGS_DEBUG "${CMAKE_${_lang}_FLAGS_DEBUG}")
         endforeach ()
-        add_compile_definitions(_DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION)
+        add_compile_definitions(
+            _DISABLE_VECTOR_ANNOTATION
+            _DISABLE_STRING_ANNOTATION
+            _DISABLE_OPTIONAL_ANNOTATION
+        )
     else ()
         add_link_options(${_san_flags})
     endif ()
