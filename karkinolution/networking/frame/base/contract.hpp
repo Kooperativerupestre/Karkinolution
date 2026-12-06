@@ -2,6 +2,7 @@
 
 #include "karkinolution/networking/frame/system/contract.hpp"
 #include "karkinolution/networking/frame/world/contract.hpp"
+#include "shared/core/id.hpp"
 
 #include <cstdint>
 #include <variant>
@@ -21,4 +22,5 @@ namespace Karkinolution::Networking::Frames::Base {
 		NO
 	};
 
+	using RequestId = KShared::Core::Id::BaseIdType;
 } // namespace Karkinolution::Networking::Frames::Base

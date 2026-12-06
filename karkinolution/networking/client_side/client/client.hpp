@@ -136,14 +136,14 @@ namespace Karkinolution::Networking::ClientSide {
 				WorldResponseResult  request_world_scope(const WorldRequestData &data);
 				SystemResponseResult request_system_scope(const SystemRequestData &data);
 
-				Frames::System::Request::Id handshake();
-				SystemResponseResult        handshake_and_await();
+				RequestId            handshake();
+				SystemResponseResult handshake_and_await();
 
-				RequestId                   send_without_waiting_world_scope(const WorldRequestData &data);
-				Frames::System::Request::Id send_without_waiting_system_scope(const SystemRequestData &data);
+				RequestId send_without_waiting_world_scope(const WorldRequestData &data);
+				RequestId send_without_waiting_system_scope(const SystemRequestData &data);
 
 				WorldResponseResult  pop_response_world_scope(RequestId id);
-				SystemResponseResult pop_response_system_scope(Frames::System::Request::Id id);
+				SystemResponseResult pop_response_system_scope(RequestId id);
 
 				int get_current_async_operations_running() {
 					return current_async_operations_running.load();
@@ -242,14 +242,14 @@ namespace Karkinolution::Networking::ClientSide {
 				WorldResponseResult  request_world_scope(const WorldRequestData &data);
 				SystemResponseResult request_system_scope(const SystemRequestData &data);
 
-				Frames::System::Request::Id handshake();
-				SystemResponseResult        handshake_and_await();
+				RequestId            handshake();
+				SystemResponseResult handshake_and_await();
 
-				RequestId                   send_without_waiting_world_scope(const WorldRequestData &data);
-				Frames::System::Request::Id send_without_waiting_system_scope(const SystemRequestData &data);
+				RequestId send_without_waiting_world_scope(const WorldRequestData &data);
+				RequestId send_without_waiting_system_scope(const SystemRequestData &data);
 
 				WorldResponseResult  pop_response_world_scope(RequestId id);
-				SystemResponseResult pop_response_system_scope(Frames::System::Request::Id id);
+				SystemResponseResult pop_response_system_scope(RequestId id);
 
 			private:
 

@@ -1,6 +1,7 @@
 #include "karkinolution/networking/client_side/client/protocol_session.hpp"
 
 #include "karkinolution/logger.hpp"
+#include "karkinolution/networking/frame/base/contract.hpp"
 #include "karkinolution/networking/frame/world/core_aliases.hpp"
 #include "karkinolution/networking/frame/world/models.hpp"
 #include "shared/functional/unreachable_or_throw.hpp"
@@ -149,7 +150,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		return world_session.pop_response(id);
 	}
 
-	SimulationSessions::SystemResponseResult SimulationSessions::pop_system_response(Frames::System::Request::Id id) {
+	SimulationSessions::SystemResponseResult SimulationSessions::pop_system_response(Frames::Base::RequestId id) {
 		return system_session.pop_response(id);
 	}
 
@@ -157,7 +158,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		return world_session.await_response(id);
 	}
 
-	SimulationSessions::SystemResponseResult SimulationSessions::await_system_response(Frames::System::Request::Id id) {
+	SimulationSessions::SystemResponseResult SimulationSessions::await_system_response(Frames::Base::RequestId id) {
 		return system_session.await_response(id);
 	}
 
@@ -166,11 +167,11 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		world_session.fail_pending_requests();
 	}
 
-	void SimulationSessions::register_world_request(Frames::World::RequestId id) {
+	void SimulationSessions::register_world_request(Frames::Base::RequestId id) {
 		return world_session.register_request(id);
 	}
 
-	void SimulationSessions::register_system_request(Frames::System::Request::Id id) {
+	void SimulationSessions::register_system_request(Frames::Base::RequestId id) {
 		return system_session.register_request(id);
 	}
 
@@ -324,7 +325,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		return sessions.pop_world_response(id);
 	}
 
-	SessionManager::SystemResponseResult SessionManager::pop_system_response(Frames::System::Request::Id id) {
+	SessionManager::SystemResponseResult SessionManager::pop_system_response(Frames::Base::RequestId id) {
 		return sessions.pop_system_response(id);
 	}
 
@@ -332,7 +333,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		return sessions.await_world_response(id);
 	}
 
-	SessionManager::SystemResponseResult SessionManager::await_system_response(Frames::System::Request::Id id) {
+	SessionManager::SystemResponseResult SessionManager::await_system_response(Frames::Base::RequestId id) {
 		return sessions.await_system_response(id);
 	}
 
@@ -340,7 +341,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		return sessions.register_world_request(id);
 	}
 
-	void SessionManager::register_system_request(Frames::System::Request::Id id) {
+	void SessionManager::register_system_request(Frames::Base::RequestId id) {
 		return sessions.register_system_request(id);
 	}
 

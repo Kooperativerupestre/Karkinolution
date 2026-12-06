@@ -1,5 +1,6 @@
 #pragma once
 
+#include "karkinolution/networking/frame/base/contract.hpp"
 #include "karkinolution/networking/frame/system/contract.hpp"
 #include "karkinolution/networking/frame/system/core_aliases.hpp"
 #include "karkinolution/networking/frame/system/layout.hpp"
@@ -42,12 +43,12 @@ namespace Karkinolution {
 
 				template <KShared::Binary::ByteRange T>
 				Models::Response::Response
-				make_system_output(SystemOutputSubTypes sub_type, Request::Id call_id, const T &payload) {
+				make_system_output(SystemOutputSubTypes sub_type, Base::RequestId request_id, const T &payload) {
 					return {Parser::calculate_declared_size(
 								payload.size(),
 								Type::Response,
 								Detail::SubTypeVariant{std::in_place_type<SystemOutputSubTypes>, sub_type}),
-							call_id,
+							request_id,
 							copy_payload(payload),
 							sub_type};
 				}
@@ -55,7 +56,7 @@ namespace Karkinolution {
 				template <KShared::Binary::ByteRange T>
 				Models::Request::Request
 				make_system_call(SystemCallSubTypes                      sub_type,
-								 Request::Id                             id,
+								 Base::RequestId                         id,
 								 const T                                &payload,
 								 const Models::Request::SystemCallExtra &extra = std::monostate{}) {
 					return {Parser::calculate_declared_size(payload.size(), Type::Request, sub_type),
@@ -65,11 +66,11 @@ namespace Karkinolution {
 							extra};
 				}
 
-				Models::Response::Response make_none_system_output(Request::Id call_id);
+				Models::Response::Response make_none_system_output(Base::RequestId request_id);
 
 				template <KShared::Binary::ByteRange T>
 				std::vector<std::byte>
-				make_raw_system_output(SystemOutputSubTypes sub_type, Request::Id call_id, const T &payload) {
+				make_raw_system_output(SystemOutputSubTypes sub_type, Base::RequestId request_id, const T &payload) {
 					std::vector<std::byte> frame;
 
 					const auto declared_size = Parser::calculate_declared_size(
@@ -91,9 +92,9 @@ namespace Karkinolution {
 
 					append_sub_type(frame, sub_type);
 
-					// call_id
+					// request_id
 
-					KShared::Binary::Utils::append_bytes(frame, KShared::Binary::Serializer::serialize(call_id));
+					KShared::Binary::Utils::append_bytes(frame, KShared::Binary::Serializer::serialize(request_id));
 					frame.insert(frame.end(), payload.begin(), payload.end());
 					return frame;
 				}
@@ -101,7 +102,7 @@ namespace Karkinolution {
 				template <KShared::Binary::ByteRange T>
 				std::vector<std::byte>
 				make_raw_system_call(SystemCallSubTypes                      sub_type,
-									 Request::Id                             id,
+									 Base::RequestId                         id,
 									 const T                                &payload,
 									 const Models::Request::SystemCallExtra &extra = std::monostate{}) {
 					std::vector<std::byte> frame;

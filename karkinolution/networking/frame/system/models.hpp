@@ -1,5 +1,6 @@
 #pragma once
 
+#include "karkinolution/networking/frame/base/contract.hpp"
 #include "karkinolution/networking/frame/system/contract.hpp"
 #include "karkinolution/networking/frame/system/core_aliases.hpp"
 #include "shared/functional/unreachable_or_throw.hpp"
@@ -34,11 +35,11 @@ namespace Karkinolution {
 					class Request {
 						private:
 
-							DeclaredSize                declared_size;
-							std::vector<std::byte>      payload;
-							Frames::System::Request::Id id;
-							SystemCallSubTypes          sub_type;
-							SystemCallExtra             extra;
+							DeclaredSize            declared_size;
+							std::vector<std::byte>  payload;
+							Frames::Base::RequestId id;
+							SystemCallSubTypes      sub_type;
+							SystemCallExtra         extra;
 
 						public:
 
@@ -50,7 +51,7 @@ namespace Karkinolution {
 								return payload;
 							}
 
-							Frames::System::Request::Id get_id() const {
+							Frames::Base::RequestId get_id() const {
 								return id;
 							}
 
@@ -64,7 +65,7 @@ namespace Karkinolution {
 
 							Request(DeclaredSize                 declared_size,
 									const std::vector<std::byte> payload,
-									Frames::System::Request::Id  id,
+									Frames::Base::RequestId      id,
 									SystemCallSubTypes           sub_type,
 									SystemCallExtra              extra = std::monostate{})
 								: declared_size(declared_size)
@@ -81,16 +82,16 @@ namespace Karkinolution {
 					class Response {
 						private:
 
-							DeclaredSize                declared_size;
-							Frames::System::Request::Id call_id;
-							std::vector<std::byte>      payload;
-							SystemOutputSubTypes        sub_type;
+							DeclaredSize            declared_size;
+							Frames::Base::RequestId call_id;
+							std::vector<std::byte>  payload;
+							SystemOutputSubTypes    sub_type;
 
 						public:
 
 
 							Response(DeclaredSize                  declared_size,
-									 Frames::System::Request::Id   call_id,
+									 Frames::Base::RequestId       call_id,
 									 const std::vector<std::byte> &payload,
 									 SystemOutputSubTypes          sub_type)
 								: declared_size(declared_size)
@@ -106,7 +107,7 @@ namespace Karkinolution {
 								return payload;
 							}
 
-							Frames::System::Request::Id get_call_id() const {
+							Frames::Base::RequestId get_call_id() const {
 								return call_id;
 							}
 

@@ -1,4 +1,5 @@
 #pragma once
+#include "karkinolution/networking/frame/base/contract.hpp"
 #include "karkinolution/networking/frame/system/layout.hpp"
 
 #include <karkinolution/networking/frame/system/contract.hpp>
@@ -11,10 +12,10 @@ namespace Karkinolution {
 		namespace Frames::System {
 			namespace Parser {
 				namespace Response {
-					template <KShared::Binary::ByteRange T> Frames::System::Request::Id get_id(const T &bytes) {
-						return KShared::Binary::Deserializer::deserialize<Frames::System::Request::Id>(
+					template <KShared::Binary::ByteRange T> Base::RequestId get_id(const T &bytes) {
+						return KShared::Binary::Deserializer::deserialize<Base::RequestId>(
 							bytes,
-							Layout::Response::CallId::OFFSET);
+							Layout::Response::RequestId::OFFSET);
 					}
 
 					template <KShared::Binary::ByteRange T> std::vector<std::byte> generic_get_payload(const T &bytes) {

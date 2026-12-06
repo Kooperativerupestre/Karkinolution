@@ -1,5 +1,6 @@
 #pragma once
 
+#include "karkinolution/networking/frame/base/contract.hpp"
 #include "karkinolution/networking/frame/base/layout.hpp"
 #include "karkinolution/networking/frame/system/contract.hpp"
 #include "karkinolution/world/world.hpp"
@@ -14,7 +15,7 @@ namespace Karkinolution {
 				using SubType      = Base::Layout::SubType;
 
 				namespace Request {
-					using Id             = KShared::Binary::Next<SubType, sizeof(Frames::System::Request::Id)>;
+					using Id             = KShared::Binary::Next<SubType, sizeof(Base::RequestId)>;
 					using GenericPayload = KShared::Binary::Field<Id::END, 0>;
 					inline constexpr std::size_t FIXED_HEADER_SIZE = GenericPayload::END;
 
@@ -41,25 +42,25 @@ namespace Karkinolution {
 				} // namespace Request
 
 				namespace Response {
-					using CallId         = KShared::Binary::Next<SubType, sizeof(Frames::System::Request::Id)>;
-					using GenericPayload = KShared::Binary::Field<CallId::END, 0>;
+					using RequestId      = KShared::Binary::Next<SubType, sizeof(Base::RequestId)>;
+					using GenericPayload = KShared::Binary::Field<RequestId::END, 0>;
 					inline constexpr std::size_t FIXED_HEADER_SIZE = GenericPayload::END;
 
 					namespace ST {
 						namespace WorldState {
-							using Payload = KShared::Binary::Field<CallId::END, 0>;
+							using Payload = KShared::Binary::Field<RequestId::END, 0>;
 
 							inline constexpr std::size_t FIXED_HEADER_SIZE = Payload::END;
 						} // namespace WorldState
 
 						namespace AllWorldIds {
-							using Payload = KShared::Binary::Field<CallId::END, 0>;
+							using Payload = KShared::Binary::Field<RequestId::END, 0>;
 
 							inline constexpr std::size_t FIXED_HEADER_SIZE = Payload::END;
 						} // namespace AllWorldIds
 
 						namespace WorldCreated {
-							using Payload = KShared::Binary::Field<CallId::END, 0>;
+							using Payload = KShared::Binary::Field<RequestId::END, 0>;
 
 							inline constexpr std::size_t FIXED_HEADER_SIZE = Payload::END;
 						} // namespace WorldCreated

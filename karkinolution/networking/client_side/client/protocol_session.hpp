@@ -3,6 +3,7 @@
 #include "karkinolution/networking/client_side/client/pending_request.hpp"
 #include "karkinolution/networking/client_side/client/request_queue.hpp"
 #include "karkinolution/networking/client_side/error.hpp"
+#include "karkinolution/networking/frame/base/contract.hpp"
 #include "karkinolution/networking/frame/frame_accumulator.hpp"
 #include "karkinolution/networking/frame/system/contract.hpp"
 #include "karkinolution/networking/frame/system/models.hpp"
@@ -29,11 +30,12 @@
 namespace Karkinolution::Networking::ClientSide::Protocol {
 	using BufferExistence = Frames::FrameExistence;
 
-	template <typename Response, typename RequestId, Scope::Scope scope> class AbstractSession {
+	template <typename Response, Scope::Scope scope> class AbstractSession {
 
 
 		public:
 
+			using RequestId           = Frames::Base::RequestId;
 			using SelfPendingRequests = PendingRequests<Response, RequestId>;
 			using ResponseResult      = SelfPendingRequests::ResponseResult;
 
@@ -114,9 +116,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			}
 	};
 
-	class WorldSession : public AbstractSession<Frames::World::Models::ResponseVariant,
-												Frames::World::RequestId,
-												Scope::Scope::WORLD> {
+	class WorldSession : public AbstractSession<Frames::World::Models::ResponseVariant, Scope::Scope::WORLD> {
 		public:
 
 			BufferExistence                       has_frame() const;
@@ -124,9 +124,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			std::optional<Frames::EndOfFrame>     get_end_of_frame(std::span<const std::byte> new_bytes);
 	};
 
-	class SystemSession : public AbstractSession<Frames::System::Models::Response::Response,
-												 Frames::System::Request::Id,
-												 Scope::Scope::SERVER> {
+	class SystemSession : public AbstractSession<Frames::System::Models::Response::Response, Scope::Scope::SERVER> {
 		public:
 
 			BufferExistence                       has_frame() const;
@@ -232,21 +230,21 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			WorldResponseResult pop_world_response(Frames::World::RequestId id);
 
 			// doesn't block caller thread. If it has response, send, if it doesn't have, doesn't send
-			SystemResponseResult pop_system_response(Frames::System::Request::Id id);
+			SystemResponseResult pop_system_response(Frames::Base::RequestId id);
 
 			// block the thread until the response arrives (stops if it reaches timeout)
 			WorldResponseResult await_world_response(Frames::World::RequestId id);
 
 			// block the thread until the response arrives (stops if it reaches timeout)
-			SystemResponseResult await_system_response(Frames::System::Request::Id id);
+			SystemResponseResult await_system_response(Frames::Base::RequestId id);
 
 			void fail_pending_requests();
 
 			SimulationSessions() {}
 
-			void register_world_request(Frames::World::RequestId id);
+			void register_world_request(Frames::Base::RequestId id);
 
-			void register_system_request(Frames::System::Request::Id id);
+			void register_system_request(Frames::Base::RequestId id);
 
 			void enqueue_world_request(std::span<const std::byte> new_bytes);
 
@@ -323,15 +321,15 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			// doesn't block caller thread. If it has response, send, if it doesn't have, doesn't send
 
 
-			SystemResponseResult pop_system_response(Frames::System::Request::Id id);
+			SystemResponseResult pop_system_response(Frames::Base::RequestId id);
 
 			WorldResponseResult await_world_response(Frames::World::RequestId id);
 
-			SystemResponseResult await_system_response(Frames::System::Request::Id id);
+			SystemResponseResult await_system_response(Frames::Base::RequestId id);
 
 			void register_world_request(Frames::World::RequestId id);
 
-			void register_system_request(Frames::System::Request::Id id);
+			void register_system_request(Frames::Base::RequestId id);
 
 			SessionManager() {}
 

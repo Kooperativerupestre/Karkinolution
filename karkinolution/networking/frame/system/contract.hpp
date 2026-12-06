@@ -30,7 +30,6 @@ namespace Karkinolution {
 			(within that type's directory) instead of calling a dedicated implementation for that subtype.
 			*/
 			namespace Request {
-				using Id = KShared::Core::Id::BaseIdType;
 				enum class SubType : uint8_t {
 					CONFIG            = 0, // Yes
 					HANDSHAKE         = 1,
@@ -49,7 +48,7 @@ namespace Karkinolution {
 			} // namespace Request
 
 			namespace Response {
-				using CallId = KShared::Core::Id::BaseIdType;
+				using RequestId = KShared::Core::Id::BaseIdType;
 
 
 				enum class SubType : uint8_t {
