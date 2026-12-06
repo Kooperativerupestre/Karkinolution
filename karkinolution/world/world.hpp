@@ -10,6 +10,8 @@
 #include <karkinolution/terrain/entity_map.hpp>
 #include <karkinolution/terrain/natures_map.hpp>
 #include <karkinolution/terrain/terrain.hpp>
+#include <karkinolution/world/id.hpp>
+#include <karkinolution/world/preset.hpp>
 #include <shared/core/id.hpp>
 
 namespace Karkinolution::Testing::Brokers::World {
@@ -19,13 +21,6 @@ namespace Karkinolution::Testing::Brokers::World {
 namespace Karkinolution {
 	namespace World {
 
-		struct WorldPreset {
-				int                        seed;
-				KShared::Math::Units::Size size;
-				float                      epsilon;
-		};
-
-		using WorldId = KShared::Core::Id::BaseIdType;
 
 		class World {
 				// Note: Friend class for testing purposes, enabling test suites to inspect

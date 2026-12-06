@@ -7,13 +7,14 @@
 #include "karkinolution/networking/client_side/interpreters/soil.hpp"
 #include "karkinolution/networking/client_side/interpreters/territory.hpp"
 #include "karkinolution/networking/client_side/world/aliases.hpp"
-#include "karkinolution/world/world.hpp"
+#include "karkinolution/world/id.hpp"
 #include "shared/core/id.hpp"
 #include "shared/functional/optional_reference.hpp"
 #include "shared/functional/unreachable_or_throw.hpp"
 #include "shared/math/units.hpp"
 
 #include <cassert>
+#include <karkinolution/world/preset.hpp>
 #include <optional>
 #include <vector>
 

@@ -5,7 +5,6 @@
 #include "karkinolution/networking/client_side/interpreters/concepts.hpp"
 #include "karkinolution/networking/client_side/interpreters/system.hpp"
 #include "karkinolution/networking/client_side/world/world.hpp"
-#include "karkinolution/world/world.hpp"
 #include "shared/core/error.hpp"
 #include "shared/functional/data_structures.hpp"
 #include "shared/functional/double_optional_output_enum.hpp"
@@ -13,6 +12,8 @@
 #include "shared/functional/unique_gift.hpp"
 #include "shared/functional/update_output_enum.hpp"
 
+#include <karkinolution/world/id.hpp>
+#include <karkinolution/world/preset.hpp>
 #include <mutex>
 #include <optional>
 #include <unordered_map>
