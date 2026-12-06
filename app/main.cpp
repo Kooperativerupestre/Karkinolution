@@ -68,9 +68,18 @@ int main(const int argc, char** argv) {
 
 	KApp::Window::init_before_loop(screen_preset);
 
-	Panel panel{Opsiamethystos::Math::Geometry::Rectangle{Opsiamethystos::Math::Geometry::Position{400, 225},
-														  Opsiamethystos::Math::Geometry::Width{800},
-														  Opsiamethystos::Math::Geometry::Height{450}}};
+
+	auto panel_width    = Opsiamethystos::Math::Geometry::Width{800};
+	auto panel_height   = Opsiamethystos::Math::Geometry::Height{450};
+	auto panel_position = Opsiamethystos::Math::Geometry::Position{400, 225};
+
+	KApp::app_logger.log<LogLevel::Info>(std::format("The width of the Panel is {}", panel_width.value()));
+	KApp::app_logger.log<LogLevel::Info>(std::format("The height of the Panel is {}", panel_height.value()));
+	KApp::app_logger.log<LogLevel::Info>(
+		std::format("The position of the Panel is (x: {} | y: {})", panel_position.x, panel_position.y));
+	Panel panel{Opsiamethystos::Math::Geometry::Rectangle{panel_position, panel_width, panel_height}};
+
+
 	KApp::Synchronizer synchronizer{panel};
 	if (text_input_scroll_demo) {
 		add_text_input_scroll_demo(panel);

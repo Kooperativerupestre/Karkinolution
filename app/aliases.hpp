@@ -2,6 +2,7 @@
 
 
 #include "karkinolution/networking/client_side/client/client.hpp"
+#include "karkinolution/networking/client_side/synchronized_environment.hpp"
 #include "karkinolution/networking/client_side/world/world.hpp"
 #include "karkinolution/networking/client_side/world/worlds_storage.hpp"
 #include "opsiamethystos/graphics/panel/components/component.hpp"
@@ -14,10 +15,8 @@
 
 namespace KApp {
 
-	using Client        = Karkinolution::Networking::ClientSide::Client::RuntimeClient;
-	using World         = Karkinolution::Networking::ClientSide::World::World;
-	using WorldsManager = Karkinolution::Networking::ClientSide::World::WorldsStorageSynchronizer<Client>;
-	namespace Math      = Opsiamethystos::Math;
+	using World    = Karkinolution::Networking::ClientSide::World::World;
+	namespace Math = Opsiamethystos::Math;
 
 	using Button = Opsiamethystos::Graphics::Panel::Components::LowLevel::Button::RectangleButton;
 	using Opsiamethystos::Graphics::Panel::Components::LowLevel::Button::ButtonStyles;
@@ -25,8 +24,7 @@ namespace KApp {
 	using Component = Opsiamethystos::Graphics::Panel::Components::Component;
 	using Opsiamethystos::Graphics::Panel::Panel;
 	using Opsiamethystos::Graphics::Panel::Components::ComponentsStorage;
-	using WorldResponseResult  = Karkinolution::Networking::ClientSide::Client::WorldResponseResult;
-	using WorldRequestData     = Karkinolution::Networking::ClientSide::Client::WorldRequestData;
-	using SystemResponseResult = Karkinolution::Networking::ClientSide::Client::SystemResponseResult;
-	using SystemRequestData    = Karkinolution::Networking::ClientSide::Client::SystemRequestData;
+	using WorldResponseResult = Karkinolution::Networking::ClientSide::Client::WorldResponseResult;
+	using WorldRequestData    = Karkinolution::Networking::ClientSide::Client::WorldRequestData;
+	using Karkinolution::Networking::ClientSide::SynchronizedEnvironment;
 } // namespace KApp

@@ -1,23 +1,39 @@
 #pragma once
 
+#include "app/errors.hpp"
+#include "karkinolution/networking/client_side/client/client.hpp"
+#include "karkinolution/world/world.hpp"
+#include "shared/math/units.hpp"
+
 #include <app/aliases.hpp>
 #include <app/commanders/concepts.hpp>
+#include <cassert>
+#include <memory>
 #include <optional>
 #include <shared/functional/unique_gift.hpp>
+#include <utility>
 
 namespace KApp {
 	class WorldEnvironment {
 		private:
 
-			KApp::Client client;
-
-			WorldsManager worlds_manager;
+			SynchronizedEnvironment<Karkinolution::Networking::ClientSide::Client::RuntimeClient> environment;
 
 		public:
 
 			WorldEnvironment()
-				: client()
-				, worlds_manager(client) {}
+				: environment(std::make_unique<Karkinolution::Networking::ClientSide::Client::RuntimeClient>(
+					  Karkinolution::Networking::ClientSide::Client::Config{},
+					  "KApp client")) {
+
+				environment.connect();
+				environment.create_world(Karkinolution::World::WorldPreset{.seed = 2,
+																		   .size = KShared::Math::Units::Size{100, 100},
+																		   .epsilon = 10},
+										 true);
+
+				assert(environment.has_current_world());
+			}
 
 			void connect();
 
@@ -27,23 +43,19 @@ namespace KApp {
 
 			bool has_current_world() const;
 
-			std::optional<KShared::Functional::GiftLease<World>> get_current_world();
-
-			std::optional<KShared::Functional::GiftLease<const World>> get_current_world() const;
-
-			WorldResponseResult request_world_scope(const WorldRequestData &data);
-
-			SystemResponseResult request_system_scope(const SystemRequestData &data);
-
-			void throw_if_no_connected(const std::string &message) const {
-				if (!client.is_connected()) {
-					std::cerr << message << "\n";
-					assert(client.is_connected());
+			void throw_if_no_connected(std::string &&message) {
+				if (!is_connected()) {
+					throw AppError(message);
 				}
 			}
+
+			std::optional<KShared::Functional::GiftLease<const World>> take_current_world() const;
+			std::optional<KShared::Functional::GiftLease<World>>       take_current_world();
+
+			WorldResponseResult request_world_scope(const WorldRequestData &data);
 	};
 
-	static_assert(Commanders::CanRequestWorldScope<WorldEnvironment>);
-	static_assert(Commanders::AsClient<WorldEnvironment>);
+	static_assert(Commanders::CanHandleConnectionsAndRequestWorld<WorldEnvironment>);
+
 
 } // namespace KApp

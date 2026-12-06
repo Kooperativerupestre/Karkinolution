@@ -66,7 +66,7 @@ namespace KApp {
 									 [this]() {
 										 environment.throw_if_no_connected(
 											 "To make a creature, the environment should be connected");
-										 auto current_world = environment.get_current_world();
+										 auto current_world = environment.take_current_world();
 										 if (!current_world) {
 											 throw std::runtime_error("No current world is selected");
 										 }

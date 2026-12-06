@@ -460,6 +460,21 @@ namespace Karkinolution {
 							return SetWorldOutput::EXISTS_AND_COULD;
 						}
 
+						// whether the auto connect is actived, it automatically sets the created world as current
+						// world. If the goal is creating a world and connecting after it, then it's better using the
+						// auto connect = true, because it atomically connects on successful creation.
+						std::optional<WorldId> create_world(const WorldPreset &preset, bool auto_connect) {
+							std::lock_guard lock{mutex};
+
+							auto world_id = Interpreters::System::create_world(client, preset, auto_connect);
+
+							if (world_id && auto_connect) {
+								move_to_current_unlocked_(world_id.value());
+							}
+
+							return world_id;
+						}
+
 						// Refreshes the local world-ID snapshot from the connected server.
 						void sync() {
 							std::lock_guard lock{mutex};

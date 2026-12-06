@@ -1,3 +1,4 @@
+#include "app/logger.hpp"
 #include "app/presets/screen.hpp"
 #include "shared/core/color.hpp"
 
