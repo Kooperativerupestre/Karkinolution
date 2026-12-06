@@ -4,9 +4,9 @@
 #include "karkinolution/networking/frame/system/parser/internal.hpp"
 #include "shared/functional/unreachable_or_throw.hpp"
 
-#include <karkinolution/networking/frame/system/parser/system_call/core.hpp>
-#include <karkinolution/networking/frame/system/parser/system_call/sub_types/config.hpp>
-#include <karkinolution/networking/frame/system/parser/system_call/sub_types/create_world.hpp>
+#include <karkinolution/networking/frame/system/parser/request/core.hpp>
+#include <karkinolution/networking/frame/system/parser/request/sub_types/config.hpp>
+#include <karkinolution/networking/frame/system/parser/request/sub_types/create_world.hpp>
 #include <shared/binary/byte_range.hpp>
 
 namespace Karkinolution {

@@ -2,11 +2,11 @@
 
 #include "karkinolution/networking/frame/system/core_aliases.hpp"
 #include "karkinolution/networking/frame/system/parser/internal.hpp"
-#include "karkinolution/networking/frame/system/parser/system_output/core.hpp"
+#include "karkinolution/networking/frame/system/parser/response/core.hpp"
 #include "shared/functional/unreachable_or_throw.hpp"
 
-#include <karkinolution/networking/frame/system/parser/system_output/sub_types/world_created.hpp>
-#include <karkinolution/networking/frame/system/parser/system_output/sub_types/world_state.hpp>
+#include <karkinolution/networking/frame/system/parser/response/sub_types/world_created.hpp>
+#include <karkinolution/networking/frame/system/parser/response/sub_types/world_state.hpp>
 #include <shared/binary/byte_range.hpp>
 
 namespace Karkinolution {

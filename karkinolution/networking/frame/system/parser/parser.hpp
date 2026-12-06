@@ -3,14 +3,14 @@
 #include "karkinolution/networking/frame/system/core_aliases.hpp"
 #include "karkinolution/networking/frame/system/layout.hpp"
 #include "karkinolution/networking/frame/system/parser/internal.hpp"
-#include "karkinolution/networking/frame/system/parser/system_call/core.hpp"
-#include "karkinolution/networking/frame/system/parser/system_output/core.hpp"
+#include "karkinolution/networking/frame/system/parser/request/core.hpp"
+#include "karkinolution/networking/frame/system/parser/response/core.hpp"
 #include "shared/binary/byte_range.hpp"
 #include "shared/functional/unreachable_or_throw.hpp"
 
 #include <karkinolution/networking/frame/system/models.hpp>
-#include <karkinolution/networking/frame/system/parser/system_call/parser.hpp>
-#include <karkinolution/networking/frame/system/parser/system_output/parser.hpp>
+#include <karkinolution/networking/frame/system/parser/request/parser.hpp>
+#include <karkinolution/networking/frame/system/parser/response/parser.hpp>
 
 namespace Karkinolution {
 	namespace Networking {
