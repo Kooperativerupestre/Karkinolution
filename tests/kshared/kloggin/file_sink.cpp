@@ -6,7 +6,7 @@
 #include <string>
 
 using KShared::KLoggin::Sink::FileSink;
-using KShared::KLoggin::Sink::Mb;
+using KShared::KLoggin::Sink::Mib;
 
 TEST(KLogginFileSink, ClearsExistingFileOnlyWhenConfigured) {
 	const auto path = std::filesystem::temp_directory_path() / "kloggin_file_sink_clear_existing.log";
@@ -18,7 +18,7 @@ TEST(KLogginFileSink, ClearsExistingFileOnlyWhenConfigured) {
 	}
 
 	{
-		FileSink file_sink(path, false, Mb{1024}, 1);
+		FileSink file_sink(path, false, Mib{1024}, 1);
 		file_sink.write("appended");
 	}
 
@@ -29,7 +29,7 @@ TEST(KLogginFileSink, ClearsExistingFileOnlyWhenConfigured) {
 	}
 
 	{
-		FileSink file_sink(path, true, Mb{1024}, 1);
+		FileSink file_sink(path, true, Mib{1024}, 1);
 		file_sink.write("fresh");
 	}
 

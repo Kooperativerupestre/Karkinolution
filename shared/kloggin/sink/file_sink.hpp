@@ -1,6 +1,7 @@
 #pragma once
 
 
+#include <cstddef>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -13,15 +14,19 @@ namespace KShared {
 	namespace KLoggin {
 		namespace Sink {
 
-			struct Mb {
+			struct Mib {
 					int value;
+
+					[[nodiscard]] std::size_t constexpr to_bytes() const {
+						return value * 1024 * 1024;
+					}
 			};
 
 			class FileSink {
 				private:
 
 					std::ofstream         file;
-					Mb                    max_bytes_per_file_;
+					std::size_t           max_bytes_per_file_;
 					std::filesystem::path path_;
 					std::size_t           max_backup_files_;
 					bool                  clear_existing_file_on_start_;
@@ -43,10 +48,10 @@ namespace KShared {
 
 					explicit FileSink(const std::filesystem::path &path,
 									  bool                         clear_existing_file_on_start,
-									  Mb                           max_mb_per_file,
+									  Mib                          max_mb_per_file,
 									  std::size_t                  max_backup_files)
 
-						: max_bytes_per_file_(max_mb_per_file)
+						: max_bytes_per_file_(max_mb_per_file.to_bytes())
 						, max_backup_files_(max_backup_files)
 						, clear_existing_file_on_start_(clear_existing_file_on_start)
 						, file(path, std::ios::out | (clear_existing_file_on_start ? std::ios::trunc : std::ios::app))

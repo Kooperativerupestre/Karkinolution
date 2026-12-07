@@ -54,13 +54,13 @@ namespace KShared {
 			}
 
 			bool FileSink::need_rotation() const {
-				return current_file_size > 0 && current_file_size > max_bytes_per_file_.value;
+				return current_file_size > 0 && current_file_size > max_bytes_per_file_;
 			}
 
 			bool FileSink::need_rotation(std::size_t entry_size) const {
 				return current_file_size > 0
-					&& (current_file_size > max_bytes_per_file_.value
-						|| entry_size > max_bytes_per_file_.value - current_file_size);
+					&& (current_file_size > max_bytes_per_file_
+						|| entry_size > max_bytes_per_file_ - current_file_size);
 			}
 
 			void FileSink::write(const std::string_view message) {

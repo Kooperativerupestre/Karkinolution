@@ -14,7 +14,7 @@ using KShared::KLoggin::LogDispatcher;
 using KShared::KLoggin::Sink::ConsoleSink;
 using KShared::KLoggin::Sink::ConsoleSinkOutput;
 using KShared::KLoggin::Sink::FileSink;
-using KShared::KLoggin::Sink::Mb;
+using KShared::KLoggin::Sink::Mib;
 
 TEST(KLogginLogDispatcher, ReportsConfiguredSlotsAndRejectsDuplicateEmplace) {
 	using Console    = ConsoleSink;
@@ -42,7 +42,7 @@ TEST(KLogginLogDispatcher, ReportsConfiguredSlotsAndRejectsDuplicateEmplace) {
 		std::cout.rdbuf(original_buffer);
 		EXPECT_EQ(console_output.str(), "console message\n");
 
-		File file(path, false, Mb{5}, 3);
+		File file(path, false, Mib{5}, 3);
 		EXPECT_TRUE(dispatcher.emplace(std::move(file)));
 		EXPECT_TRUE(dispatcher.file_write("file message"));
 	}

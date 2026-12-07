@@ -14,7 +14,7 @@ namespace Karkinolution {
 		KShared::KLoggin::LogDispatcher dispatcher;
 		dispatcher.emplace(KShared::KLoggin::Sink::ConsoleSink{KShared::KLoggin::Sink::ConsoleSinkOutput::STDOUT});
 		dispatcher.emplace(
-			KShared::KLoggin::Sink::FileSink{"karkinolution_core.log", true, KShared::KLoggin::Sink::Mb{5}, 3});
+			KShared::KLoggin::Sink::FileSink{"karkinolution_core.log", true, KShared::KLoggin::Sink::Mib{5}, 3});
 		return dispatcher;
 	}()};
 
