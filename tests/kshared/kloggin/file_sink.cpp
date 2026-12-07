@@ -18,7 +18,7 @@ TEST(KLogginFileSink, ClearsExistingFileOnlyWhenConfigured) {
 	}
 
 	{
-		FileSink<Mb{1024}, 1> file_sink(path);
+		FileSink file_sink(path, false, Mb{1024}, 1);
 		file_sink.write("appended");
 	}
 
@@ -29,7 +29,7 @@ TEST(KLogginFileSink, ClearsExistingFileOnlyWhenConfigured) {
 	}
 
 	{
-		FileSink<Mb{1024}, 1, true> file_sink(path);
+		FileSink file_sink(path, true, Mb{1024}, 1);
 		file_sink.write("fresh");
 	}
 

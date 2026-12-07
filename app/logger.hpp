@@ -7,8 +7,8 @@
 
 namespace KApp {
 	inline KShared::KLoggin::Logger app_logger{[] {
-		KShared::KLoggin::LogDispatcher<> dispatcher;
-		dispatcher.emplace(KShared::KLoggin::Sink::ConsoleSink<KShared::KLoggin::Sink::ConsoleSinkOutput::STDOUT>{});
+		KShared::KLoggin::LogDispatcher dispatcher;
+		dispatcher.emplace(KShared::KLoggin::Sink::ConsoleSink{KShared::KLoggin::Sink::ConsoleSinkOutput::STDOUT});
 		return dispatcher;
 	}()};
 

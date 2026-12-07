@@ -90,3 +90,9 @@ dist/
 
 # --- uv ---
 .python-version
+
+
+# Karkinolution Logs
+
+karkinolution_core.log.*
+karkinolution.log.*

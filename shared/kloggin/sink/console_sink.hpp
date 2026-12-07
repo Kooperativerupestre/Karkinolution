@@ -3,10 +3,7 @@
 #include "shared/kloggin/sink/sink_interface.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
-#include <syncstream>
-#include <utility>
 
 namespace KShared {
 	namespace KLoggin::Sink {
@@ -16,22 +13,19 @@ namespace KShared {
 			STDERR
 		};
 
-		template <ConsoleSinkOutput T> class ConsoleSink {
+		class ConsoleSink {
+			private:
+
+				ConsoleSinkOutput output_mode;
+
 			public:
 
-				void write(const std::string &message) {
-					if constexpr (T == ConsoleSinkOutput::STDERR) {
-						std::osyncstream(std::cerr) << message << '\n';
-						return;
-					} else if constexpr (T == ConsoleSinkOutput::STDOUT) {
-						std::osyncstream(std::cout) << message << '\n';
-						return;
-					}
-					std::unreachable();
-				}
+				ConsoleSink(ConsoleSinkOutput output_mode)
+					: output_mode(output_mode) {}
+
+				void write(const std::string &message);
 		};
 
-		static_assert(Sink<ConsoleSink<ConsoleSinkOutput::STDOUT>>);
-		static_assert(Sink<ConsoleSink<ConsoleSinkOutput::STDERR>>);
+		static_assert(Sink<ConsoleSink>);
 	} // namespace KLoggin::Sink
 } // namespace KShared

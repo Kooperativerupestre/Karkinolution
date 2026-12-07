@@ -8,17 +8,15 @@
 #include <utility>
 
 namespace KShared::KLoggin {
-	template <typename ConsoleSinkType = Sink::ConsoleSink<Sink::ConsoleSinkOutput::STDOUT>,
-			  typename FileSinkType    = Sink::FileSink<>>
 	class LogDispatcher {
 		private:
 
-			std::optional<ConsoleSinkType> console_sink_;
-			std::optional<FileSinkType>    file_sink_;
+			std::optional<Sink::ConsoleSink> console_sink_;
+			std::optional<Sink::FileSink>    file_sink_;
 
 		public:
 
-			bool emplace(ConsoleSinkType &&sink) {
+			bool emplace(Sink::ConsoleSink &&sink) {
 				if (console_sink_) {
 					return false;
 				}
@@ -27,7 +25,7 @@ namespace KShared::KLoggin {
 				return true;
 			}
 
-			bool emplace(FileSinkType &&sink) {
+			bool emplace(Sink::FileSink &&sink) {
 				if (file_sink_) {
 					return false;
 				}

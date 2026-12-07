@@ -1,3 +1,6 @@
+#include "shared/kloggin/sink/console_sink.hpp"
+#include "shared/kloggin/sink/file_sink.hpp"
+
 #include <chrono>
 #include <filesystem>
 #include <gtest/gtest.h>
@@ -14,9 +17,9 @@ using KShared::KLoggin::Sink::FileSink;
 using KShared::KLoggin::Sink::Mb;
 
 TEST(KLogginLogDispatcher, ReportsConfiguredSlotsAndRejectsDuplicateEmplace) {
-	using Console    = ConsoleSink<ConsoleSinkOutput::STDOUT>;
-	using File       = FileSink<Mb{1024}, 1, true>;
-	using Dispatcher = LogDispatcher<Console, File>;
+	using Console    = ConsoleSink;
+	using File       = FileSink;
+	using Dispatcher = LogDispatcher;
 
 	const auto path = std::filesystem::temp_directory_path()
 		/ ("kloggin_dispatcher_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())
@@ -27,10 +30,10 @@ TEST(KLogginLogDispatcher, ReportsConfiguredSlotsAndRejectsDuplicateEmplace) {
 		EXPECT_FALSE(dispatcher.console_write("ignored"));
 		EXPECT_FALSE(dispatcher.file_write("ignored"));
 
-		Console console;
+		Console console{ConsoleSinkOutput::STDOUT};
 		EXPECT_TRUE(dispatcher.emplace(std::move(console)));
 
-		Console duplicate_console;
+		Console duplicate_console{ConsoleSinkOutput::STDOUT};
 		EXPECT_FALSE(dispatcher.emplace(std::move(duplicate_console)));
 
 		std::ostringstream console_output;
@@ -39,7 +42,7 @@ TEST(KLogginLogDispatcher, ReportsConfiguredSlotsAndRejectsDuplicateEmplace) {
 		std::cout.rdbuf(original_buffer);
 		EXPECT_EQ(console_output.str(), "console message\n");
 
-		File file(path);
+		File file(path, false, Mb{5}, 3);
 		EXPECT_TRUE(dispatcher.emplace(std::move(file)));
 		EXPECT_TRUE(dispatcher.file_write("file message"));
 	}
