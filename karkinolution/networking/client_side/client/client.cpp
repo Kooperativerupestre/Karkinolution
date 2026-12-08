@@ -83,31 +83,6 @@ namespace Karkinolution::Networking::ClientSide {
 
 	namespace Client {
 
-		void AsyncOperationsRunning::increment() {
-			std::lock_guard lock{mutex};
-			count++;
-		}
-
-		void AsyncOperationsRunning::decrement() {
-			std::lock_guard lock{mutex};
-			count--;
-			if (count == 0) {
-				cv.notify_all();
-			}
-		}
-
-		int AsyncOperationsRunning::load() {
-			std::lock_guard lock{mutex};
-			return count;
-		}
-
-		void AsyncOperationsRunning::wait_until_zero() {
-			std::unique_lock lock{mutex};
-			cv.wait(lock, [this] {
-				return count == 0;
-			});
-		}
-
 		Client::~Client() {
 			stop_new_async_operations();
 			wait_until_zero_async_operations();

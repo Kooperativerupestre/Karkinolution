@@ -1,5 +1,6 @@
 #pragma once
 
+#include "karkinolution/networking/async_operations_running.hpp"
 #include "karkinolution/networking/client_side/client/protocol_session.hpp"
 #include "karkinolution/networking/client_side/client/request_queue.hpp"
 #include "karkinolution/networking/client_side/error.hpp"
@@ -90,21 +91,6 @@ namespace Karkinolution::Networking::ClientSide {
 		struct Config {
 				std::string   host = "127.0.0.1";
 				std::uint16_t port = Karkinolution::Networking::PORT;
-		};
-
-		class AsyncOperationsRunning {
-			private:
-
-				std::mutex              mutex;
-				int                     count = 0;
-				std::condition_variable cv;
-
-			public:
-
-				void increment();
-				void decrement();
-				int  load();
-				void wait_until_zero();
 		};
 
 		using WorldResponseResult  = Protocol::SessionManager::WorldResponseResult;
