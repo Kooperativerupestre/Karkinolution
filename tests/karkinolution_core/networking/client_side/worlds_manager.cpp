@@ -153,7 +153,7 @@ namespace {
 		EXPECT_EQ(storage.see_all_world_ids().size(), ids.size());
 	}
 
-	TEST(WorldsStorageSynchronizerTest, ConstructorSynchronizesIdsAndSetClearPreserveInvariants) {
+	TEST(WorldsStorageSynchronizerTest, ConstructorSynchronizesIdsCorrectly) {
 		FakeClient client;
 		client.world_ids = {41, 43};
 		WorldsStorageSynchronizer manager{client};
@@ -161,6 +161,14 @@ namespace {
 		EXPECT_EQ(manager.see_all_world_ids().size(), 2);
 		EXPECT_FALSE(manager.has_current_world());
 		EXPECT_TRUE(manager.has_world(41));
+		EXPECT_TRUE(manager.has_world(43));
+	}
+
+	TEST(WorldsStorageSynchronizerTest, SetClearPreserveInvariants) {
+		FakeClient client;
+		client.world_ids = {41, 43};
+		WorldsStorageSynchronizer manager{client};
+
 		EXPECT_EQ(manager.set_current_world(999), SetWorldOutput::NO_EXISTS);
 		EXPECT_EQ(manager.set_current_world(41), SetWorldOutput::EXISTS_AND_COULD);
 		EXPECT_TRUE(manager.has_current_world());

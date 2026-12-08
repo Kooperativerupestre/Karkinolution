@@ -224,8 +224,10 @@ namespace Karkinolution {
 					}
 
 					auto w = world->extract();
+
 					assert(!world->is_valueless_by_move_exception());
 					id.reset();
+					world.reset();
 					return w;
 				}
 

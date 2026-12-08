@@ -367,7 +367,8 @@ namespace Karkinolution {
 								return ClearCurrentWorldIdOutput::IS_NOT_SET;
 							}
 
-							move_current_to_storage_unlocked_();
+							const auto has_been_moved = move_current_to_storage_unlocked_();
+							assert(has_been_moved);
 							return ClearCurrentWorldIdOutput::CLEANED;
 						}
 
