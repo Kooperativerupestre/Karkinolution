@@ -2,6 +2,7 @@
 
 #include "app/aliases.hpp"
 #include "app/commanders/concepts.hpp"
+#include "app/logger.hpp"
 #include "opsiamethystos/graphics/panel/components/component.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/button.hpp"
 #include "opsiamethystos/graphics/panel/layout/layout.hpp"
@@ -108,9 +109,15 @@ namespace KApp {
 					if (environment.is_connected()) {
 						button.set_text("Disconnect");
 						button.set_text_color(KShared::Colors::Presets::Red);
+						button.set_callback([this] {
+							environment.disconnect();
+						});
 					} else {
 						button.set_text("Connect");
 						button.set_text_color(KShared::Colors::Presets::Green);
+						button.set_callback([this] {
+							environment.connect();
+						});
 					}
 				}
 			}

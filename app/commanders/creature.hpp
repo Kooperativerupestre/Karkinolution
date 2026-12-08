@@ -18,9 +18,11 @@ namespace KApp {
 
 			template <CanHandleConnectionsAndRequestWorld T>
 			std::optional<WorldTypes::Creature> make_creature(T &client, World &world) {
-				app_logger.log<LogLevel::Error>(
-					"The client should be connected to call Commanders::Creature::make_creature");
-				assert(client.is_connected());
+
+				if (!client.is_connected()) {
+					app_logger.log<LogLevel::Error>(
+						"The client should be connected to call Commanders::Creature::make_creature");
+				}
 				const auto creature =
 					Karkinolution::Networking::ClientSide::World::Commanders::Creature::make_creature(client,
 																									  world,

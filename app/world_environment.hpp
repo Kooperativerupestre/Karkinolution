@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/errors.hpp"
+#include "app/logger.hpp"
 #include "karkinolution/networking/client_side/client/client.hpp"
 #include "karkinolution/world/world.hpp"
 #include "shared/math/units.hpp"
@@ -27,11 +28,20 @@ namespace KApp {
 					  "KApp client")) {
 
 				environment.connect();
-				environment.create_world(Karkinolution::World::WorldPreset{.seed = 2,
-																		   .size = KShared::Math::Units::Size{100, 100},
-																		   .epsilon = 10},
-										 true);
+				const auto has_created =
+					environment
+						.create_world(Karkinolution::World::WorldPreset{.seed    = 2,
+																		.size    = KShared::Math::Units::Size{100, 100},
+																		.epsilon = 10},
+									  true)
+						.has_value();
 
+
+				if (has_created) {
+					app_logger.log<LogLevel::Debug>("The world of app has been created");
+				} else {
+					app_logger.log<LogLevel::Debug>("The world of app has not been created");
+				}
 				assert(environment.has_current_world());
 			}
 

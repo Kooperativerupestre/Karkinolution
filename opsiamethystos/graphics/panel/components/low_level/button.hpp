@@ -147,6 +147,10 @@ namespace Opsiamethystos {
 									style_ = new_style;
 								}
 
+								void set_callback(std::function<void()> callback) {
+									callback_ = std::move(callback);
+								}
+
 								// A button is a rectangle plus a label, so slot changes must be atomic
 								// across both parts to avoid drawing a label outside its background.
 								bool set_slot(const Math::Geometry::Rectangle &slot) {
