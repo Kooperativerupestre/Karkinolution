@@ -6,8 +6,8 @@
 #include "karkinolution/testing/helpers/frame.hpp"
 
 #include <array>
-#include <cstddef>
 #include <chrono>
+#include <cstddef>
 #include <gtest/gtest.h>
 #include <karkinolution/testing/fixtures/networking.hpp>
 #include <span>
@@ -49,7 +49,7 @@ TEST_F(ClientTest, MalformedReceivedBytesReleaseOperationAndFailPendingRequest) 
 TEST_F(ClientTest, ResponseBufferOverflowDisconnectsClientAndFailsPendingRequest) {
 	namespace Networking = Karkinolution::Networking;
 
-	constexpr auto   WORLD_SCOPE  = Networking::Scope::Scope::WORLD;
+	constexpr auto        WORLD_SCOPE  = Networking::Scope::Scope::WORLD;
 	constexpr std::size_t BUFFER_LIMIT = Networking::Frames::FrameAccumulator<WORLD_SCOPE>::MAX_BYTES;
 
 	KarkinolutionClient client{

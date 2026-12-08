@@ -21,9 +21,9 @@ namespace Karkinolution {
 		class Entry {
 			private:
 
-				BaseIdType         world_id_;
-				mutable std::mutex mutex;
-				KShared::Ownership::UniqueGift<World>  gift_;
+				BaseIdType                            world_id_;
+				mutable std::mutex                    mutex;
+				KShared::Ownership::UniqueGift<World> gift_;
 
 			public:
 
