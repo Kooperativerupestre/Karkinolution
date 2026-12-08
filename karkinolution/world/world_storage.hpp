@@ -4,8 +4,8 @@
 #include "shared/core/error.hpp"
 #include "shared/core/id.hpp"
 #include "shared/functional/optional_reference.hpp"
-#include "shared/functional/unique_gift.hpp"
 #include "shared/functional/unreachable_or_throw.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <deque>
 #include <karkinolution/global_aliasses.hpp>
@@ -23,7 +23,7 @@ namespace Karkinolution {
 
 				BaseIdType         world_id_;
 				mutable std::mutex mutex;
-				UniqueGift<World>  gift_;
+				KShared::Ownership::UniqueGift<World>  gift_;
 
 			public:
 
@@ -31,12 +31,12 @@ namespace Karkinolution {
 					return world_id_;
 				}
 
-				UniqueGift<World> &gift() {
+				KShared::Ownership::UniqueGift<World> &gift() {
 					std::lock_guard lock{mutex};
 					return gift_;
 				}
 
-				const UniqueGift<World> &gift() const {
+				const KShared::Ownership::UniqueGift<World> &gift() const {
 					std::lock_guard lock{mutex};
 					return gift_;
 				}
@@ -72,9 +72,9 @@ namespace Karkinolution {
 				bool add(World &&world);
 				bool remove(BaseIdType id);
 
-				std::optional<GiftLease<World>> take(BaseIdType id);
-				std::vector<WorldId>            get_all_world_ids() const;
-				EntryState                      get_state(BaseIdType id) const;
+				std::optional<KShared::Ownership::GiftLease<World>> take(BaseIdType id);
+				std::vector<WorldId>                                get_all_world_ids() const;
+				EntryState                                          get_state(BaseIdType id) const;
 		};
 	} // namespace World
 } // namespace Karkinolution

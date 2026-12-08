@@ -1,8 +1,8 @@
-#include "shared/functional/unique_gift.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <gtest/gtest.h>
 
-using KShared::Functional::UniqueGiftStateMachine;
+using KShared::Ownership::UniqueGiftStateMachine;
 
 // Verifies that a new state machine starts available and permits only available-state transitions.
 TEST(UniqueGiftStateMachineTest, StartsAvailableAndAllowsOnlyAvailableTransitions) {

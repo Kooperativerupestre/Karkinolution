@@ -12,7 +12,7 @@
 
 #include <gtest/gtest.h>
 #include <optional>
-#include <shared/functional/unique_gift.hpp>
+#include <shared/ownership/unique_gift.hpp>
 #include <variant>
 
 namespace {
@@ -35,8 +35,8 @@ TEST(SessionManager, RoutesSystemFramesAndWorldFramesWithoutForwardingScope) {
 	const auto        world_id = storage.get_all_world_ids().front();
 	Simulation        simulation{storage};
 	SimulationAdapter adapter{simulation, 17};
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>> world_lease;
-	SessionManager                                                             manager{adapter, world_lease};
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> world_lease;
+	SessionManager                                                            manager{adapter, world_lease};
 
 	manager.receive(
 		make_system_frame(make_raw_system_call(SystemCallSubTypes::HANDSHAKE, 1, std::vector<std::byte>{})));
@@ -84,8 +84,8 @@ TEST(SessionManager, RoutesSystemFramesAndWorldFramesWithoutForwardingScope) {
 			.could_connect);
 	EXPECT_FALSE(world_lease.has_value());
 
-	SimulationAdapter                                                          next_adapter{simulation, 18};
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>> next_world_lease;
+	SimulationAdapter                                                         next_adapter{simulation, 18};
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> next_world_lease;
 	EXPECT_TRUE(next_adapter.config(world_id, next_world_lease).could_connect);
 	EXPECT_TRUE(next_world_lease.has_value());
 }
@@ -93,10 +93,10 @@ TEST(SessionManager, RoutesSystemFramesAndWorldFramesWithoutForwardingScope) {
 TEST(SessionManager, RejectsWorldFramesBeforeWorldAcquisition) {
 	WorldStorage storage;
 	ASSERT_TRUE(storage.add(Karkinolution::Testing::World::make_small_world()));
-	Simulation                                                                 simulation{storage};
-	SimulationAdapter                                                          adapter{simulation, 17};
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>> world_lease;
-	SessionManager                                                             manager{adapter, world_lease};
+	Simulation                                                                simulation{storage};
+	SimulationAdapter                                                         adapter{simulation, 17};
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> world_lease;
+	SessionManager                                                            manager{adapter, world_lease};
 
 	manager.receive(
 		make_system_frame(make_raw_system_call(SystemCallSubTypes::HANDSHAKE, 1, std::vector<std::byte>{})));
@@ -108,11 +108,11 @@ TEST(SessionManager, RejectsWorldFramesBeforeWorldAcquisition) {
 }
 
 TEST(SessionManager, RequiresHandshakeBeforeAnyOtherSystemCall) {
-	WorldStorage                                                               storage;
-	Simulation                                                                 simulation{storage};
-	SimulationAdapter                                                          adapter{simulation, 17};
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>> world_lease;
-	SessionManager                                                             manager{adapter, world_lease};
+	WorldStorage                                                              storage;
+	Simulation                                                                simulation{storage};
+	SimulationAdapter                                                         adapter{simulation, 17};
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> world_lease;
+	SessionManager                                                            manager{adapter, world_lease};
 
 	const auto world_list_call =
 		make_system_frame(make_raw_system_call(SystemCallSubTypes::GET_ALL_WORLD_IDS, 1, std::vector<std::byte>{}));
@@ -120,11 +120,11 @@ TEST(SessionManager, RequiresHandshakeBeforeAnyOtherSystemCall) {
 }
 
 TEST(SessionManager, AcknowledgesRepeatedHandshakeRequests) {
-	WorldStorage                                                               storage;
-	Simulation                                                                 simulation{storage};
-	SimulationAdapter                                                          adapter{simulation, 17};
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>> world_lease;
-	SessionManager                                                             manager{adapter, world_lease};
+	WorldStorage                                                              storage;
+	Simulation                                                                simulation{storage};
+	SimulationAdapter                                                         adapter{simulation, 17};
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> world_lease;
+	SessionManager                                                            manager{adapter, world_lease};
 
 	for (const auto call_id : {1, 2}) {
 		manager.receive(
@@ -138,11 +138,11 @@ TEST(SessionManager, AcknowledgesRepeatedHandshakeRequests) {
 }
 
 TEST(SessionManager, CreateWorldCallReturnsItsResultAndAcquiresTheWorldWhenRequested) {
-	WorldStorage                                                               storage;
-	Simulation                                                                 simulation{storage};
-	SimulationAdapter                                                          adapter{simulation, 17};
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>> world_lease;
-	SessionManager                                                             manager{adapter, world_lease};
+	WorldStorage                                                              storage;
+	Simulation                                                                simulation{storage};
+	SimulationAdapter                                                         adapter{simulation, 17};
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> world_lease;
+	SessionManager                                                            manager{adapter, world_lease};
 
 	manager.receive(
 		make_system_frame(make_raw_system_call(SystemCallSubTypes::HANDSHAKE, 1, std::vector<std::byte>{})));
@@ -173,11 +173,11 @@ TEST(SessionManager, CreateWorldCallReturnsItsResultAndAcquiresTheWorldWhenReque
 }
 
 TEST(SessionManager, RoutesFragmentedScopeAndConcatenatedFrames) {
-	WorldStorage                                                               storage;
-	Simulation                                                                 simulation{storage};
-	SimulationAdapter                                                          adapter{simulation, 17};
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>> world_lease;
-	SessionManager                                                             manager{adapter, world_lease};
+	WorldStorage                                                              storage;
+	Simulation                                                                simulation{storage};
+	SimulationAdapter                                                         adapter{simulation, 17};
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> world_lease;
+	SessionManager                                                            manager{adapter, world_lease};
 
 	auto frames = make_system_frame(make_raw_system_call(SystemCallSubTypes::HANDSHAKE, 1, std::vector<std::byte>{}));
 	const auto second_frame =

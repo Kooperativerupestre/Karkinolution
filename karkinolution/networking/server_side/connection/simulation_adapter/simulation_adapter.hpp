@@ -5,7 +5,7 @@
 #include "karkinolution/networking/server_side/simulation/simulation.hpp"
 #include "karkinolution/networking/world_state.hpp"
 #include "karkinolution/world/world.hpp"
-#include "shared/functional/unique_gift.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <optional>
 #include <vector>
@@ -35,17 +35,18 @@ namespace Karkinolution::Networking::ServerSide::Connection::SimulationAdapter {
 				return simulation.get_world_state(id);
 			}
 
-			std::optional<World::WorldId> create_world(const World::WorldPreset               &preset,
-													   bool                                    auto_connect,
-													   std::optional<GiftLease<World::World>> &world_lease) {
+			std::optional<World::WorldId>
+			create_world(const World::WorldPreset                                   &preset,
+						 bool                                                        auto_connect,
+						 std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease) {
 				return simulation.create_world(preset, auto_connect, connection_id, world_lease);
 			}
 
 			/// Leases the specified world from WorldStorage for this connection.
 			/// If successful, moves the GiftLease into world_lease and activates world acquisition.
 			/// If the world does not exist or is already held by another connection, returns false.
-			ConfigOutput config(std::optional<World::WorldId>           new_world_id,
-								std::optional<GiftLease<World::World>> &world_lease) {
+			ConfigOutput config(std::optional<World::WorldId>                               new_world_id,
+								std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease) {
 				if (!new_world_id) {
 					return {.could_connect = simulation.release_world(connection_id, world_lease)};
 				}

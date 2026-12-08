@@ -9,7 +9,7 @@
 
 using Karkinolution::World::EntryState;
 using Karkinolution::World::WorldStorage;
-using KShared::Functional::BadGiftAccess;
+using KShared::Ownership::BadGiftAccess;
 
 TEST(WorldStorageTest, ConcurrentTakesAllowOnlyOneLease) {
 	WorldStorage storage;

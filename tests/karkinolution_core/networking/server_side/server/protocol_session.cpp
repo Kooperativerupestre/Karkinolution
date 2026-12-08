@@ -9,17 +9,17 @@
 #include <karkinolution/testing/helpers/frame.hpp>
 #include <karkinolution/testing/helpers/world.hpp>
 #include <optional>
-#include <shared/functional/unique_gift.hpp>
+#include <shared/ownership/unique_gift.hpp>
 #include <utility>
 
 using Karkinolution::Networking::ServerSide::Connection::WorldSession;
 
 TEST(ProtocolSessionTest, OneCompleteFrameProducesExactlyOneResponse) {
-	KShared::Functional::UniqueGift<Karkinolution::World::World> world_owner{
+	KShared::Ownership::UniqueGift<Karkinolution::World::World> world_owner{
 		Karkinolution::Testing::World::make_small_world()};
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>> world_lease{world_owner.take()};
-	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface     lease_interface{world_lease};
-	WorldSession                                                               session{std::move(lease_interface)};
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> world_lease{world_owner.take()};
+	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface    lease_interface{world_lease};
+	WorldSession                                                              session{std::move(lease_interface)};
 
 	const auto frame = Karkinolution::Testing::Frame::make_see_creature_frame(7, 45);
 	ASSERT_TRUE(session.receive(frame));
@@ -31,11 +31,11 @@ TEST(ProtocolSessionTest, OneCompleteFrameProducesExactlyOneResponse) {
 }
 
 TEST(ProtocolSessionTest, FrameSplitAcrossTwoReceivesProducesOneResponse) {
-	KShared::Functional::UniqueGift<Karkinolution::World::World> world_owner{
+	KShared::Ownership::UniqueGift<Karkinolution::World::World> world_owner{
 		Karkinolution::Testing::World::make_small_world()};
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>> world_lease{world_owner.take()};
-	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface     lease_interface{world_lease};
-	WorldSession                                                               session{std::move(lease_interface)};
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> world_lease{world_owner.take()};
+	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface    lease_interface{world_lease};
+	WorldSession                                                              session{std::move(lease_interface)};
 
 	const auto frame = Karkinolution::Testing::Frame::make_see_creature_frame(8, 45);
 	const auto half  = frame.size() / 2;

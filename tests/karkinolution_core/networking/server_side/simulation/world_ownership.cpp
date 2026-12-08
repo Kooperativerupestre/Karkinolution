@@ -20,8 +20,8 @@ TEST(WorldOwnership, ConcurrentConnectionsOnlyOneAcquiresTheWorld) {
 	Karkinolution::Networking::ServerSide::Simulation::Simulation simulation{storage};
 	Karkinolution::Networking::ServerSide::Connection::SimulationAdapter::SimulationAdapter first{simulation, 1};
 	Karkinolution::Networking::ServerSide::Connection::SimulationAdapter::SimulationAdapter second{simulation, 2};
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>>              first_lease;
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>>              second_lease;
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>>               first_lease;
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>>               second_lease;
 	std::latch                                                                              start{2};
 	Karkinolution::Networking::ConfigOutput                                                 first_result{};
 	Karkinolution::Networking::ConfigOutput                                                 second_result{};
@@ -63,8 +63,8 @@ TEST(WorldOwnership, ConcurrentCreateWorldOperationsConnectEachCreatorAtomically
 		adapters[index] = adapter_storage[index].get();
 	}
 
-	std::array<std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>>, connection_count> leases;
-	std::array<std::optional<Karkinolution::World::WorldId>, connection_count>                               results{};
+	std::array<std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>>, connection_count> leases;
+	std::array<std::optional<Karkinolution::World::WorldId>, connection_count>                              results{};
 	std::latch                start{connection_count};
 	std::vector<std::jthread> threads;
 	threads.reserve(connection_count);
@@ -105,8 +105,8 @@ TEST(WorldOwnership, ConcurrentAcquisitionCannotStealWorldDuringCreateAndConnect
 				index + 2);
 	}
 
-	std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>> creator_lease;
-	std::array<std::optional<KShared::Functional::GiftLease<Karkinolution::World::World>>, contender_count>
+	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> creator_lease;
+	std::array<std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>>, contender_count>
 																		 contender_leases;
 	std::array<Karkinolution::Networking::ConfigOutput, contender_count> contender_results{};
 	std::latch                                                           start{contender_count + 1};

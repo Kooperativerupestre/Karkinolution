@@ -15,7 +15,7 @@
 #include "karkinolution/world/world.hpp"
 #include "shared/binary/byte_range.hpp"
 #include "shared/core/error.hpp"
-#include "shared/functional/unique_gift.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <format>
 #include <iostream>

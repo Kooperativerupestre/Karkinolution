@@ -9,9 +9,9 @@
 
 namespace Karkinolution::Networking::Frames::System {
 	Frames::System::Models::Response::Response
-	Processor::process(const Frames::System::Models::Request::Request               &call,
-					   ServerSide::Connection::SimulationAdapter::SimulationAdapter &simulation,
-					   std::optional<GiftLease<Karkinolution::World::World>>        &world_lease) {
+	Processor::process(const Frames::System::Models::Request::Request                            &call,
+					   ServerSide::Connection::SimulationAdapter::SimulationAdapter              &simulation,
+					   std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> &world_lease) {
 		const auto sub_type = call.get_sub_type();
 
 		if (sub_type == Frames::System::SystemCallSubTypes::HANDSHAKE) {

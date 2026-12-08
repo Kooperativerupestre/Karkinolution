@@ -1,4 +1,4 @@
-#include "shared/functional/unique_gift.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <atomic>
 #include <barrier>
@@ -12,16 +12,16 @@
 #include <type_traits>
 #include <vector>
 
-using KShared::Functional::BadGiftAccess;
-using KShared::Functional::GiftLease;
-using KShared::Functional::UniqueGift;
+using KShared::Ownership::BadGiftAccess;
+using KShared::Ownership::GiftLease;
+using KShared::Ownership::UniqueGift;
 
 using namespace std::chrono_literals;
 
 static_assert(!std::is_copy_constructible_v<UniqueGift<int>>);
 static_assert(!std::is_copy_assignable_v<UniqueGift<int>>);
-static_assert(!std::is_copy_constructible_v<GiftLease<int>>);
-static_assert(!std::is_copy_assignable_v<GiftLease<int>>);
+static_assert(!std::is_copy_constructible_v<KShared::Ownership::GiftLease<int>>);
+static_assert(!std::is_copy_assignable_v<KShared::Ownership::GiftLease<int>>);
 
 // Verifies that a second immediate take fails while the first lease is active.
 TEST(UniqueGiftTest, TakingAnAlreadyTakenGiftThrows) {
@@ -65,7 +65,7 @@ TEST(UniqueGiftTest, GiftLeaseGetThrowsAfterTheValueWasGivenBack) {
 	auto            lease = gift.take();
 	lease.release();
 
-	EXPECT_THROW(static_cast<const GiftLease<int> &>(lease).get(), BadGiftAccess);
+	EXPECT_THROW(static_cast<const KShared::Ownership::GiftLease<int> &>(lease).get(), BadGiftAccess);
 }
 
 // Verifies exclusive repeated acquisition under contention and checks the observable state while leased.
@@ -163,7 +163,7 @@ TEST(UniqueGiftConcurrencyTest, TakeCloseAndExtractRaceForOneStateTransition) {
 	for (int taker_index = 0; taker_index < take_count; ++taker_index) {
 		takers.emplace_back([&, taker_index] {
 			for (int round = 0; round < round_count; ++round) {
-				std::optional<GiftLease<int>> lease;
+				std::optional<KShared::Ownership::GiftLease<int>> lease;
 				start.arrive_and_wait();
 				try {
 					lease.emplace(gifts[round]->take());

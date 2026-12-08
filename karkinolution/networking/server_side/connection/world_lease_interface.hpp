@@ -1,7 +1,7 @@
 #pragma once
 
 #include "karkinolution/world/world.hpp"
-#include "shared/functional/unique_gift.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <mutex>
 #include <optional>
@@ -13,11 +13,11 @@ namespace Karkinolution {
 				class WorldLeaseInterface {
 					private:
 
-						std::optional<KShared::Functional::GiftLease<World::World>> &world_lease_;
+						std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease_;
 
 					public:
 
-						WorldLeaseInterface(std::optional<KShared::Functional::GiftLease<World::World>> &world_lease)
+						WorldLeaseInterface(std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease)
 							: world_lease_(world_lease) {}
 
 						bool has_world() const {

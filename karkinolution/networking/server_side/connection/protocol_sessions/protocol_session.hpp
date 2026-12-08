@@ -15,8 +15,8 @@
 #include "karkinolution/networking/server_side/connection/simulation_adapter/simulation_adapter.hpp"
 #include "karkinolution/world/world.hpp"
 #include "shared/core/error.hpp"
-#include "shared/functional/unique_gift.hpp"
 #include "shared/functional/unreachable_or_throw.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <cassert>
 #include <cstddef>
@@ -355,8 +355,8 @@ namespace Karkinolution {
 						using Response = std::variant<Frames::System::Models::Response::Response,
 													  Frames::World::Models::Response::Response>;
 
-						SessionManager(SimulationAdapter::SimulationAdapter                        &simulation_adapter,
-									   std::optional<KShared::Functional::GiftLease<World::World>> &world_lease)
+						SessionManager(SimulationAdapter::SimulationAdapter                       &simulation_adapter,
+									   std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease)
 							: world_session(WorldLeaseInterface(world_lease))
 							, system_session(simulation_adapter, WorldLeaseInterface(world_lease)) {}
 

@@ -80,7 +80,7 @@ namespace Karkinolution::World {
 		return true;
 	}
 
-	std::optional<GiftLease<World>> WorldStorage::take(BaseIdType id) {
+	std::optional<KShared::Ownership::GiftLease<World>> WorldStorage::take(BaseIdType id) {
 		std::lock_guard lock{mutex};
 		const auto      index = get_entries_index_unlocked(id);
 

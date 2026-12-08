@@ -10,7 +10,7 @@
 #include <cassert>
 #include <memory>
 #include <optional>
-#include <shared/functional/unique_gift.hpp>
+#include <shared/ownership/unique_gift.hpp>
 #include <utility>
 
 namespace KApp {
@@ -49,8 +49,8 @@ namespace KApp {
 				}
 			}
 
-			std::optional<KShared::Functional::GiftLease<const World>> take_current_world() const;
-			std::optional<KShared::Functional::GiftLease<World>>       take_current_world();
+			std::optional<KShared::Ownership::GiftLease<const World>> take_current_world() const;
+			std::optional<KShared::Ownership::GiftLease<World>>       take_current_world();
 
 			WorldResponseResult request_world_scope(const WorldRequestData &data);
 	};

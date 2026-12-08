@@ -6,8 +6,8 @@
 #include "karkinolution/world/world_storage.hpp"
 #include "shared/functional/data_structures.hpp"
 #include "shared/functional/optional_reference.hpp"
-#include "shared/functional/unique_gift.hpp"
 #include "shared/math/stats/compile_values.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <atomic>
 #include <mutex>
@@ -33,14 +33,17 @@ namespace Karkinolution::Networking::ServerSide::Simulation {
 
 			bool has_world(World::WorldId id) const;
 			// Creation and optional acquisition must share this lock or another connection can claim the new world.
-			std::optional<World::WorldId> create_world(const World::WorldPreset               &preset,
-													   bool                                    auto_connect,
-													   ConnectionId                            connection_id,
-													   std::optional<GiftLease<World::World>> &world_lease);
+			std::optional<World::WorldId>
+			create_world(const World::WorldPreset                                   &preset,
+						 bool                                                        auto_connect,
+						 ConnectionId                                                connection_id,
+						 std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease);
 
-			std::vector<World::WorldId>            get_all_world_ids() const;
-			std::optional<GiftLease<World::World>> take_world(World::WorldId id, ConnectionId connection_id);
-			bool release_world(ConnectionId connection_id, std::optional<GiftLease<World::World>> &world_lease);
-			std::optional<WorldState> get_world_state(World::WorldId id) const;
+			std::vector<World::WorldId>                                get_all_world_ids() const;
+			std::optional<KShared::Ownership::GiftLease<World::World>> take_world(World::WorldId id,
+																				  ConnectionId   connection_id);
+			bool                                                       release_world(ConnectionId                                                connection_id,
+																					 std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease);
+			std::optional<WorldState>                                  get_world_state(World::WorldId id) const;
 	};
 } // namespace Karkinolution::Networking::ServerSide::Simulation

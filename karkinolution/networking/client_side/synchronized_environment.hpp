@@ -8,7 +8,7 @@
 #include "karkinolution/networking/client_side/world/world.hpp"
 #include "karkinolution/networking/client_side/world/worlds_storage.hpp"
 #include "karkinolution/world/world.hpp"
-#include "shared/functional/unique_gift.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <memory>
 #include <optional>
@@ -76,12 +76,12 @@ namespace Karkinolution {
 						return worlds_storage.clear_current_world() == World::ClearCurrentWorldIdOutput::CLEANED;
 					}
 
-					std::optional<KShared::Functional::GiftLease<const ClientSide::World::World>>
+					std::optional<KShared::Ownership::GiftLease<const ClientSide::World::World>>
 					take_current_world() const {
 						return worlds_storage.see_current_world();
 					}
 
-					std::optional<KShared::Functional::GiftLease<ClientSide::World::World>> take_current_world() {
+					std::optional<KShared::Ownership::GiftLease<ClientSide::World::World>> take_current_world() {
 						return worlds_storage.see_current_world();
 					}
 

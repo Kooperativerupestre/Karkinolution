@@ -1,5 +1,5 @@
 #include "karkinolution/world/world.hpp"
-#include "shared/functional/unique_gift.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <karkinolution/networking/server_side/simulation/simulation.hpp>
 
@@ -17,10 +17,11 @@ namespace Karkinolution::Networking::ServerSide::Simulation {
 		return registry.contains(id);
 	}
 
-	std::optional<World::WorldId> Simulation::create_world(const World::WorldPreset               &preset,
-														   bool                                    auto_connect,
-														   ConnectionId                            connection_id,
-														   std::optional<GiftLease<World::World>> &world_lease) {
+	std::optional<World::WorldId>
+	Simulation::create_world(const World::WorldPreset                                   &preset,
+							 bool                                                        auto_connect,
+							 ConnectionId                                                connection_id,
+							 std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease) {
 		std::lock_guard lock{mutex};
 		World::World    world{preset};
 		const auto      world_id = world.get_id();
@@ -45,7 +46,8 @@ namespace Karkinolution::Networking::ServerSide::Simulation {
 		return worlds.get_all_world_ids();
 	}
 
-	std::optional<GiftLease<World::World>> Simulation::take_world(World::WorldId id, ConnectionId connection_id) {
+	std::optional<KShared::Ownership::GiftLease<World::World>> Simulation::take_world(World::WorldId id,
+																					  ConnectionId   connection_id) {
 		std::lock_guard lock{mutex};
 		auto            lease = worlds.take(id);
 		if (lease) {
@@ -54,7 +56,8 @@ namespace Karkinolution::Networking::ServerSide::Simulation {
 		return lease;
 	}
 
-	bool Simulation::release_world(ConnectionId connection_id, std::optional<GiftLease<World::World>> &world_lease) {
+	bool Simulation::release_world(ConnectionId                                                connection_id,
+								   std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease) {
 		std::lock_guard lock{mutex};
 		if (!world_lease) {
 			return true;

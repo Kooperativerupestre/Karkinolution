@@ -1,5 +1,5 @@
 #include "app/aliases.hpp"
-#include "shared/functional/unique_gift.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <app/world_environment.hpp>
 #include <optional>
@@ -24,11 +24,11 @@ namespace KApp {
 		return environment.has_current_world();
 	}
 
-	std::optional<KShared::Functional::GiftLease<const World>> WorldEnvironment::take_current_world() const {
+	std::optional<KShared::Ownership::GiftLease<const World>> WorldEnvironment::take_current_world() const {
 		return environment.take_current_world();
 	}
 
-	std::optional<KShared::Functional::GiftLease<World>> WorldEnvironment::take_current_world() {
+	std::optional<KShared::Ownership::GiftLease<World>> WorldEnvironment::take_current_world() {
 		return environment.take_current_world();
 	}
 

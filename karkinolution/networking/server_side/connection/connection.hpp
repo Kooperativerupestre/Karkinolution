@@ -1,7 +1,7 @@
 #pragma once
 
 #include "shared/core/id.hpp"
-#include "shared/functional/unique_gift.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <atomic>
 #include <functional>
@@ -48,10 +48,10 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 
 			inline static std::atomic<ConnectionId> next_id = 0;
 
-			ConnectionId                           id;
-			SimulationAdapter::SimulationAdapter   simulation_adapter;
-			std::optional<GiftLease<World::World>> world_ = std::nullopt;
-			void                                   clear_sending_state();
+			ConnectionId                                               id;
+			SimulationAdapter::SimulationAdapter                       simulation_adapter;
+			std::optional<KShared::Ownership::GiftLease<World::World>> world_ = std::nullopt;
+			void                                                       clear_sending_state();
 
 			SessionManager protocol_session;
 			Socket         socket_;

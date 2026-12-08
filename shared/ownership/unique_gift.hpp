@@ -1,5 +1,5 @@
 #pragma once
-#include "shared/core/error.hpp"
+
 #include "shared/functional/optional_reference.hpp"
 
 #include <cassert>
@@ -9,17 +9,13 @@
 #include <mutex>
 #include <optional>
 #include <shared/functional/terminate.hpp>
+#include <shared/ownership/gift_errors.hpp>
 #include <type_traits>
 #include <utility>
 
 namespace KShared {
-	namespace Functional {
-		class BadGiftAccess : public Errors::SimulationError {
-			public:
+	namespace Ownership {
 
-				explicit BadGiftAccess(const std::string &message)
-					: Errors::SimulationError(message) {}
-		};
 		template <typename T> class UniqueGift;
 
 		/**
@@ -53,7 +49,7 @@ namespace KShared {
 			private:
 
 				const UniqueGift<std::remove_const_t<T>> &original_gift;
-				OptionalReference<T>                      ref;
+				Functional::OptionalReference<T>          ref;
 
 				GiftLease(const UniqueGift<std::remove_const_t<T>> &original, T &value)
 					: original_gift(original)
@@ -260,7 +256,7 @@ namespace KShared {
 
 				~UniqueGift() {
 					if (state_.was_taken()) {
-						terminate("Tried to delete an UniqueGift while it was taken");
+						Functional::terminate("Tried to delete an UniqueGift while it was taken");
 					}
 				}
 
@@ -431,5 +427,5 @@ namespace KShared {
 			}
 			return false;
 		}
-	} // namespace Functional
+	} // namespace Ownership
 } // namespace KShared

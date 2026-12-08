@@ -9,8 +9,8 @@
 #include "shared/functional/data_structures.hpp"
 #include "shared/functional/double_optional_output_enum.hpp"
 #include "shared/functional/optional_reference.hpp"
-#include "shared/functional/unique_gift.hpp"
 #include "shared/functional/update_output_enum.hpp"
+#include "shared/ownership/unique_gift.hpp"
 
 #include <karkinolution/world/id.hpp>
 #include <karkinolution/world/preset.hpp>
@@ -286,8 +286,8 @@ namespace Karkinolution {
 						WorldStorage world_storage;
 
 
-						std::optional<KShared::Functional::UniqueGift<World>> current_world = std::nullopt;
-						mutable bool                                          current_world_is_taken_;
+						std::optional<KShared::Ownership::UniqueGift<World>> current_world = std::nullopt;
+						mutable bool                                         current_world_is_taken_;
 
 
 						mutable std::mutex mutex;
@@ -395,7 +395,7 @@ namespace Karkinolution {
 						}
 
 						// Acquires a mutable lease for the current world, or returns empty when none is selected.
-						std::optional<KShared::Functional::GiftLease<World>> see_current_world() {
+						std::optional<KShared::Ownership::GiftLease<World>> see_current_world() {
 							std::lock_guard lock{mutex};
 
 							if (!current_world) {
@@ -405,7 +405,7 @@ namespace Karkinolution {
 						}
 
 						// Acquires a read lease for the current world, or returns empty when none is selected.
-						std::optional<KShared::Functional::GiftLease<const World>> see_current_world() const {
+						std::optional<KShared::Ownership::GiftLease<const World>> see_current_world() const {
 							std::lock_guard lock{mutex};
 
 							if (!current_world) {
