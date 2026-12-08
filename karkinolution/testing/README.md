@@ -22,7 +22,9 @@ must not be used by production code or ordinary behavior tests.
 ## Fixtures
 
 `fixtures/networking.hpp` contains the networking test fixture and its fake server. It owns the socket acceptor and
-client `io_context` lifecycle shared by client integration tests. Domain-independent fixtures should be added here only
+client `io_context` lifecycle shared by client integration tests. It also provides `RawClient`, a blocking TCP client
+for tests against a real server that need full control over the bytes sent, including invalid ones (the real `Client`
+only builds valid frames). Domain-independent fixtures should be added here only
 when they represent a reusable test lifecycle rather than a one-off setup sequence.
 
 Test support may access private state only through an explicit friend access type whose name identifies the domain and

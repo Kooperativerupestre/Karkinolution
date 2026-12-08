@@ -7,19 +7,26 @@
 #include "karkinolution/networking/scope/motor.hpp"
 
 #include <array>
+#include <asio/io_context.hpp>
 #include <asio/read.hpp>
 #include <asio/write.hpp>
+#include <chrono>
+#include <cstddef>
 #include <exception>
+#include <functional>
 #include <gtest/gtest.h>
 #include <karkinolution/networking/asio_types.hpp>
 #include <span>
 #include <thread>
+#include <vector>
 
 namespace Karkinolution::Testing::Networking {
 
 	using Karkinolution::Networking::Acceptor;
+	using Karkinolution::Networking::AsioErrorCode;
 	using Karkinolution::Networking::EndPoint;
 	using Karkinolution::Networking::IoContext;
+	using Karkinolution::Networking::Port;
 	using Karkinolution::Networking::Socket;
 
 	class FakeServer {
@@ -98,6 +105,78 @@ namespace Karkinolution::Testing::Networking {
 			Acceptor              acceptor_;
 			std::optional<Socket> peer_;
 			bool                  first_request_was_handshake_ = false;
+	};
+
+	/// Blocking raw TCP client for tests that talk to a real server and need full control over the bytes sent,
+	/// including invalid ones. It does not use the real Client, so it never validates or rewrites what is sent.
+	class RawClient {
+		public:
+
+			/// A scope byte that is not a valid Scope, so the server must reject it while routing a frame.
+			static constexpr std::byte INVALID_SCOPE_BYTE{0xff};
+
+			/// Connects (blocking) to 127.0.0.1:port. Throws on failure.
+			explicit RawClient(Port port)
+				: socket_(io_) {
+				socket_.connect(EndPoint(asio::ip::address_v4::loopback(), port));
+			}
+
+			/// Several complete system handshake frames, back to back, ready to be sent in one write.
+			/// Call ids are first_id, first_id + 1, ...
+			static std::vector<std::byte>
+			make_handshake_burst(std::size_t count, Karkinolution::Networking::Frames::Base::RequestId first_id = 1) {
+				std::vector<std::byte> bytes;
+				for (std::size_t index = 0; index < count; ++index) {
+					const auto frame = Karkinolution::Networking::Scope::Motor::make_system_frame(
+						Karkinolution::Networking::Frames::System::Motor::make_raw_system_call(
+							Karkinolution::Networking::Frames::System::SystemCallSubTypes::HANDSHAKE,
+							first_id + static_cast<Karkinolution::Networking::Frames::Base::RequestId>(index),
+							std::vector<std::byte>{}));
+					bytes.insert(bytes.end(), frame.begin(), frame.end());
+				}
+				return bytes;
+			}
+
+			/// Sends all bytes in a single write.
+			void send_bytes(std::span<const std::byte> bytes) {
+				asio::write(socket_, asio::buffer(bytes.data(), bytes.size()));
+			}
+
+			/// Reads and discards everything the server sends until it closes the connection (EOF or error).
+			/// Returns false if that does not happen within the timeout.
+			bool wait_until_closed_by_peer(std::chrono::milliseconds timeout) {
+				std::array<std::byte, 4096> sink{};
+				bool                        closed = false;
+				std::function<void()>       read_more;
+
+				read_more = [&] {
+					socket_.async_read_some(asio::buffer(sink), [&](const AsioErrorCode &error, std::size_t) {
+						if (error) {
+							closed = true;
+							return;
+						}
+						read_more();
+					});
+				};
+
+				io_.restart();
+				read_more();
+				io_.run_for(timeout);
+
+				const bool result = closed;
+
+				// The pending read still refers to this function's locals, so it must finish before they die.
+				socket_.cancel();
+				io_.restart();
+				io_.run();
+
+				return result;
+			}
+
+		private:
+
+			IoContext io_;
+			Socket    socket_;
 	};
 
 	class ClientTest : public ::testing::Test {
