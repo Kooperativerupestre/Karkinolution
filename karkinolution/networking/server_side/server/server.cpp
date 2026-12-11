@@ -4,29 +4,36 @@
 #include "karkinolution/logger.hpp"
 #include "karkinolution/networking/port.hpp"
 #include "karkinolution/networking/server_side/connection/connection.hpp"
+#include "karkinolution/networking/server_side/connection/simulation_adapter/simulation_adapter.hpp"
 #include "karkinolution/world/world_storage.hpp"
 #include "shared/core/id.hpp"
 
 #include <algorithm>
+#include <asio/strand.hpp>
 #include <asio/write.hpp>
 #include <csignal>
 #include <format>
 #include <iomanip>
 #include <iostream>
 #include <span>
+#include <utility>
 
 namespace Karkinolution::Networking::ServerSide::Server {
 	void Server::stop() {
 		logger.log<LogLevel::Info>("Stopping server...");
 
+		// This server intentionally does not call io_context.stop() explicitly: doing so would require tracking each
+		// connection's lifetime, which would likely add considerable complexity. Instead, it relies on
+		// io_context::run() returning naturally once all handlers have completed and no work remains.
+		// Previously, closing the acceptor and canceling the signal wait before stopping connections let run() return
+		// before Connection::close() posted its finish handlers. Those handlers never ran, and WorldStorage destruction
+		// reported "Tried to delete an UniqueGift while it was taken". Stop connections first so their finish handlers
+		// are queued while the accept and signal operations still keep run() active; then cancel those operations.
+		connections.stop();
+		logger.log<LogLevel::Debug>("Closed the ConnectionsManager");
 		acceptor_.close();
-		for (auto &connection : connections) {
-			connection->close();
-		}
-
-		connections.clear();
-
-		io_context.stop();
+		logger.log<LogLevel::Debug>("Closed the acceptor of the server...");
+		signals_.cancel();
 	}
 
 	Server::Server(IoContext &io_context, Port port, Karkinolution::World::WorldStorage &world)
@@ -69,41 +76,22 @@ namespace Karkinolution::Networking::ServerSide::Server {
 		accept();
 	}
 
-	void Server::remove_connection(Connection::Connection &dead_connection) {
-		auto it = std::find_if(connections.begin(),
-							   connections.end(),
-							   [&dead_connection](const std::unique_ptr<Connection::Connection> &connection) {
-								   return connection.get() == &dead_connection;
-							   });
-
-		if (it != connections.end()) {
-			logger.log<LogLevel::Info>(
-				std::format("Connection with id = {} has been removed", dead_connection.get_id()));
-			connections.erase(it);
-		}
-	}
-
 	void Server::accept() {
-		acceptor_.async_accept([this](const AsioErrorCode &error, Socket socket) {
+		acceptor_.async_accept(asio::make_strand(io_context), [this](const AsioErrorCode &error, Socket socket) {
 			if (error) {
 				return;
 			}
 
 			logger.log<LogLevel::Info>("Accepted new connection");
 
-			auto connection = std::make_unique<Connection::Connection>(std::move(socket), simulation_);
+			auto connection_id = next_connection_id.fetch_add(1);
 
-			logger.log<LogLevel::Info>(std::format("Connection created with id = {}", connection->get_id()));
+			auto connection_preset = Connection::ConnectionPreset{std::move(socket), connection_id, simulation_};
 
-			connection->on_closed = [this](Connection::Connection &connection) {
-				asio::post(acceptor_.get_executor(), [this, &connection] {
-					remove_connection(connection);
-				});
-			};
 
-			connection->start();
+			logger.log<LogLevel::Info>(std::format("Connection created with id = {}", connection_id));
 
-			connections.push_back(std::move(connection));
+			connections.add(std::move(connection_preset));
 
 			accept();
 		});

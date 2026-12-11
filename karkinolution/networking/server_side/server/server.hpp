@@ -2,8 +2,10 @@
 
 #include "karkinolution/global_aliasses.hpp"
 #include "karkinolution/networking/asio_types.hpp"
+#include "karkinolution/networking/connection_id.hpp"
 #include "karkinolution/networking/port.hpp"
 #include "karkinolution/networking/server_side/connection/connection.hpp"
+#include "karkinolution/networking/server_side/connection/connections_manager.hpp"
 #include "karkinolution/networking/server_side/connection/simulation_adapter/simulation_adapter.hpp"
 #include "karkinolution/networking/server_side/simulation/simulation.hpp"
 #include "karkinolution/world/world.hpp"
@@ -14,8 +16,7 @@
 #include <asio/io_context.hpp>
 #include <asio/ip/tcp.hpp>
 #include <asio/signal_set.hpp>
-#include <memory>
-#include <vector>
+#include <atomic>
 
 namespace Karkinolution::Networking::ServerSide::Server {
 	class Server {
@@ -28,14 +29,13 @@ namespace Karkinolution::Networking::ServerSide::Server {
 
 		private:
 
-			std::vector<std::unique_ptr<Connection::Connection>> connections;
-
+			std::atomic<ConnectionId>           next_connection_id;
 			void                                accept();
-			void                                remove_connection(Connection::Connection &connection);
 			Karkinolution::World::WorldStorage &world_storage_;
 			Simulation::Simulation              simulation_;
 			Acceptor                            acceptor_;
 			IoContext                          &io_context;
+			Connection::ConnectionsManager      connections;
 			asio::signal_set                    signals_;
 	};
 } // namespace Karkinolution::Networking::ServerSide::Server

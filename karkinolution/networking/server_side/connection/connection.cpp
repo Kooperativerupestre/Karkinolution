@@ -2,23 +2,27 @@
 
 #include "karkinolution/global_aliasses.hpp"
 #include "karkinolution/logger.hpp"
+#include "karkinolution/networking/connection_id.hpp"
 #include "karkinolution/world/world.hpp"
 #include "shared/core/id.hpp"
 
 #include <asio/buffer.hpp>
+#include <asio/error.hpp>
+#include <asio/post.hpp>
 #include <asio/write.hpp>
 #include <format>
 #include <iostream>
 #include <karkinolution/networking/frame/system/motor.hpp>
 #include <karkinolution/networking/frame/world/motor.hpp>
 #include <karkinolution/networking/scope/motor.hpp>
+#include <system_error>
+#include <utility>
 #include <variant>
 
 namespace Karkinolution::Networking::ServerSide::Connection {
 	void Connection::on_error(const std::string &error_message) {
 		logger.log<LogLevel::Error>(std::format("Connection {} failed: {}", id, error_message));
 
-		on_closed(*this);
 
 		close();
 	}
@@ -33,42 +37,53 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 		receive();
 	}
 
-	Connection::Connection(Socket socket, Simulation::Simulation &simulation)
-		: id(next_id.fetch_add(1))
+	void Connection::finish() {
+		logger.log<LogLevel::Debug>(std::format("Connection {} is closing...", id));
+		std::error_code ec;
+		socket_.close(ec);
+		on_finished_(id);
+	}
+
+	Connection::Connection(Socket                  socket,
+						   Simulation::Simulation &simulation,
+						   ConnectionId            id,
+						   FinishedCallback      &&on_finished_callback)
+		: id(id)
 		, simulation_adapter(simulation, id)
 		, protocol_session(simulation_adapter, world_)
-		, socket_(std::move(socket)) {}
+		, socket_(std::move(socket))
+		, on_finished_(std::move(on_finished_callback)) {}
 
 	void Connection::receive() {
-		socket_.async_read_some(asio::buffer(temporary_requests),
+		socket_.async_read_some(
+			asio::buffer(temporary_requests),
 
-								[this](const AsioErrorCode &error, std::size_t bytes_received) {
-									if (error) {
+			[this, self = shared_from_this()](const AsioErrorCode &error, std::size_t bytes_received) {
+				if (error) {
 
-										if (error == asio::error::eof) {
-											logger.log<LogLevel::Info>(std::format("Connection {} closed by peer", id));
-											on_closed(*this);
-											close();
-											return;
-										}
+					if (error == asio::error::eof) {
+						logger.log<LogLevel::Info>(std::format("Connection {} closed by peer", id));
+						finish();
+					} else if (error != asio::error::operation_aborted) {
+						on_error(error.message());
+					}
 
-										on_error(error.message());
-										return;
-									}
 
-									logger.log<LogLevel::Debug>(
-										std::format("Connection {} received {} bytes", id, bytes_received));
-									try {
-										protocol_session.receive(std::span(temporary_requests).first(bytes_received));
-									} catch (const std::exception &exception) {
-										on_error(exception.what());
-										return;
-									}
+					return;
+				}
 
-									send_next();
+				logger.log<LogLevel::Debug>(std::format("Connection {} received {} bytes", id, bytes_received));
+				try {
+					protocol_session.receive(std::span(temporary_requests).first(bytes_received));
+				} catch (const std::exception &exception) {
+					on_error(exception.what());
+					return;
+				}
 
-									receive();
-								});
+				send_next();
+
+				receive();
+			});
 	}
 
 	void Connection::send_next() {
@@ -105,7 +120,7 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 		asio::async_write(socket_,
 						  asio::buffer(sending_state.bytes.data(), sending_state.bytes.size()),
 
-						  [this](const AsioErrorCode &error, std::size_t bytes_sent) {
+						  [this, self = shared_from_this()](const AsioErrorCode &error, std::size_t bytes_sent) {
 							  if (error) {
 								  on_error(error.message());
 								  return;
@@ -119,7 +134,10 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 						  });
 	}
 
+	// May be called from any thread; does not block.
 	void Connection::close() {
-		socket_.close();
+		asio::post(socket_.get_executor(), [self = shared_from_this()] {
+			self->finish();
+		});
 	}
 } // namespace Karkinolution::Networking::ServerSide::Connection

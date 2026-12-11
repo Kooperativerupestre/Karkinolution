@@ -85,10 +85,7 @@ TEST_F(ClientTest, ServerE2E) {
 	for (auto &th : threads) {
 		th.join();
 	}
-
-	asio::post(server_io, [&] {
-		application_server.stop();
-	});
+	application_server.stop();
 
 	server_thread.join();
 
