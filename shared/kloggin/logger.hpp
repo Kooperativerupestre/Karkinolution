@@ -10,6 +10,7 @@
 #include <ctime>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <utility>
 
 namespace KShared {
@@ -55,7 +56,8 @@ namespace KShared {
 
 				template <Level L> std::string make_message(const std::string &message) {
 					std::ostringstream stream;
-					stream << '[' << make_timestamp() << "] " << '[' << level_to_string<L>() << "] - " << message;
+					stream << '[' << make_timestamp() << "] " << "[Thread ID: " << std::this_thread::get_id() << "] "
+						   << '[' << level_to_string<L>() << "] - " << message;
 					return stream.str();
 				}
 
