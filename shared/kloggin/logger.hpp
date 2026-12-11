@@ -4,12 +4,16 @@
 #include "shared/kloggin/levels.hpp"
 #include "shared/kloggin/log_queue.hpp"
 
+#include <chrono>
 #include <cstddef>
+#include <cstdio>
+#include <ctime>
 #include <sstream>
 #include <string>
 #include <utility>
 
 namespace KShared {
+
 	namespace KLoggin {
 
 		template <typename T, Level LevelThreshold = Level::Debug> class Logger {
@@ -24,9 +28,34 @@ namespace KShared {
 				LogQueue<MAX_LENGTH, MAX_SIZE>       log_queue;
 				AsyncWorker<T, MAX_LENGTH, MAX_SIZE> worker;
 
+				std::string make_timestamp() {
+					using namespace std::chrono;
+
+					const auto        now = system_clock::now();
+					const auto        ms  = duration_cast<milliseconds>(now.time_since_epoch()) % 1000;
+					const std::time_t t   = system_clock::to_time_t(now);
+
+					std::tm tm{};
+#if defined(_WIN32)
+					localtime_s(&tm, &t);
+#else
+					localtime_r(&t, &tm);
+#endif
+
+					char buf[16];
+					std::snprintf(buf,
+								  sizeof buf,
+								  "%02d:%02d:%02d.%03d",
+								  tm.tm_hour,
+								  tm.tm_min,
+								  tm.tm_sec,
+								  static_cast<int>(ms.count()));
+					return buf;
+				}
+
 				template <Level L> std::string make_message(const std::string &message) {
 					std::ostringstream stream;
-					stream << '[' << level_to_string<L>() << "] - " << message;
+					stream << '[' << make_timestamp() << "] " << '[' << level_to_string<L>() << "] - " << message;
 					return stream.str();
 				}
 
