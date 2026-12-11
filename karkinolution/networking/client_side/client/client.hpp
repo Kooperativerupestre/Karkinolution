@@ -106,7 +106,7 @@ namespace Karkinolution::Networking::ClientSide {
 					, socket_(io_context_)
 					, strand_(asio::make_strand(io_context_))
 					, config(config) {
-					creation_number = client_count.fetch_add(1);
+					id = client_count.fetch_add(1);
 				}
 
 				~Client();
@@ -146,20 +146,20 @@ namespace Karkinolution::Networking::ClientSide {
 				}
 
 				std::string get_nickname() const {
-					return std::format("{}-{}", name, creation_number);
+					return std::format("{}-{}", name, id);
 				}
 
-				int get_creation_number() const {
-					return creation_number;
+				KShared::Core::Id::BaseIdType get_id() const {
+					return id;
 				}
 
-				static int get_client_count() {
+				static KShared::Core::Id::BaseIdType get_client_count() {
 					return client_count.load();
 				}
 
 			private:
 
-				inline static std::atomic<int> client_count = 0;
+				inline static std::atomic<KShared::Core::Id::BaseIdType> client_count = 0;
 
 				void on_closed();
 
@@ -168,8 +168,8 @@ namespace Karkinolution::Networking::ClientSide {
 				void send();
 
 
-				int         creation_number;
-				std::string name;
+				KShared::Core::Id::BaseIdType id;
+				std::string                   name;
 
 				Config                                config;
 				Karkinolution::Networking::IoContext &io_context_;
