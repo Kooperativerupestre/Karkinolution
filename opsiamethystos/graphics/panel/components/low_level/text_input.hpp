@@ -270,6 +270,14 @@ namespace Opsiamethystos {
 							// inside a character.
 							void set_text(std::string text);
 
+							// Removes the text, resets the cursor, selection, horizontal scroll and drag,
+							// but keeps the current focus so editing can continue.
+							void clear();
+
+							// Moves the text out, clears the editing state and removes focus.
+							[[nodiscard]]
+							std::string extract_input();
+
 							// The placeholder is presentation-only. It is not part of get_text(),
 							// cursor offsets, selection or clipboard operations.
 							void set_placeholder(std::string placeholder);

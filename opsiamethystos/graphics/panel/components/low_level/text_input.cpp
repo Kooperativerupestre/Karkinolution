@@ -335,6 +335,21 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		move_cursor(text_.size(), false);
 	}
 
+	void LowLevel::TextInput::clear() {
+		text_.clear();
+		cursor_            = 0;
+		anchor_            = 0;
+		horizontal_scroll_ = 0.0F;
+		dragging_          = false;
+	}
+
+	std::string LowLevel::TextInput::extract_input() {
+		std::string extracted = std::move(text_);
+		clear();
+		focused_ = false;
+		return extracted;
+	}
+
 	void LowLevel::TextInput::set_placeholder(std::string placeholder) {
 		if (!Utf8::is_valid(placeholder)) {
 			throw std::invalid_argument("TextInput placeholder must be well-formed UTF-8");

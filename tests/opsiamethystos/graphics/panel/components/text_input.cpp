@@ -310,6 +310,15 @@ TEST_F(GuiTextInput, StartsWithoutFocus) {
 	EXPECT_FALSE(input.is_focused());
 }
 
+TEST_F(GuiTextInput, EnterDoesNotChangeTheText) {
+	input.set_text("Creature");
+	focus();
+
+	press(Keyboard::Key::ENTER);
+
+	EXPECT_EQ(input.get_text(), "Creature");
+}
+
 TEST_F(GuiTextInput, PlaceholderIsPresentationOnlyAndStartsUnfocused) {
 	input.set_placeholder("Name");
 
@@ -1062,6 +1071,39 @@ TEST_F(GuiTextInput, ClearingLongTextResetsTheHorizontalScroll) {
 	press(Keyboard::Key::BACKSPACE);
 
 	EXPECT_TRUE(input.get_text().empty());
+	EXPECT_FLOAT_EQ(input.cursor_x(), input.get_bounds().left().value + LowLevel::TextInput::text_padding);
+}
+
+TEST_F(GuiTextInput, ClearResetsEditingStateButPreservesFocus) {
+	input.set_text("abcdefghijklm");
+	focus();
+	press(Keyboard::Key::LEFT, true);
+	ASSERT_TRUE(input.has_selection());
+
+	input.clear();
+
+	EXPECT_TRUE(input.get_text().empty());
+	EXPECT_EQ(input.get_cursor(), 0U);
+	EXPECT_EQ(input.get_anchor(), 0U);
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_TRUE(input.is_focused());
+	EXPECT_FLOAT_EQ(input.cursor_x(), input.get_bounds().left().value + LowLevel::TextInput::text_padding);
+}
+
+TEST_F(GuiTextInput, ExtractInputMovesTheTextAndClearsEditingStateAndFocus) {
+	input.set_text("abcdefghijklm");
+	focus();
+	press(Keyboard::Key::LEFT, true);
+	ASSERT_TRUE(input.has_selection());
+
+	const std::string extracted = input.extract_input();
+
+	EXPECT_EQ(extracted, "abcdefghijklm");
+	EXPECT_TRUE(input.get_text().empty());
+	EXPECT_EQ(input.get_cursor(), 0U);
+	EXPECT_EQ(input.get_anchor(), 0U);
+	EXPECT_FALSE(input.has_selection());
+	EXPECT_FALSE(input.is_focused());
 	EXPECT_FLOAT_EQ(input.cursor_x(), input.get_bounds().left().value + LowLevel::TextInput::text_padding);
 }
 

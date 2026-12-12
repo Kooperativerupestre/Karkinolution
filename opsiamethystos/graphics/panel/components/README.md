@@ -33,6 +33,12 @@ when the real text is empty and the input is unfocused. It is never stored as
 the input text, so `get_text()`, cursor offsets, selection and clipboard
 operations always refer only to user-entered text.
 
+`clear()` removes the text and resets its cursor, selection, horizontal scroll
+and active drag, while preserving focus so the user can continue typing.
+`extract_input()` transfers the text to its caller without copying, applies the
+same reset and removes focus. This separates clearing a field during editing
+from consuming its value as a completed input.
+
 ## Board ownership
 
 A `Board` is a free-positioning drawing surface, not a layout container. Its
