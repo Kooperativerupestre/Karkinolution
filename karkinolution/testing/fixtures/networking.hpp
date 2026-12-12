@@ -67,7 +67,8 @@ namespace Karkinolution::Testing::Networking {
                             Karkinolution::Networking::Frames::System::Motor::make_raw_system_output(
                                 Karkinolution::Networking::Frames::System::SystemOutputSubTypes::None,
                                 call.get_id(),
-                                std::vector<std::byte>{}));
+                                Karkinolution::Networking::Frames::System::MessageInterpreters::Response::SRI::
+                                    make_handshake(17)));
                         send_bytes(response);
                     } catch (...) {
                         server_error = std::current_exception();
@@ -100,6 +101,20 @@ namespace Karkinolution::Testing::Networking {
 
 			void send_bytes(std::span<const std::byte> bytes) {
 				asio::write(*peer_, asio::buffer(bytes.data(), bytes.size()));
+			}
+
+			void respond_to_handshake(Karkinolution::Networking::ConnectionId connection_id) {
+				std::array<std::byte, 23> request{};
+				asio::read(*peer_, asio::buffer(request));
+				const auto call = Karkinolution::Networking::Frames::System::Parser::parse_system_call_frame(
+					std::span<const std::byte>{request.data() + 1, request.size() - 1});
+				const auto response = Karkinolution::Networking::Scope::Motor::make_system_frame(
+					Karkinolution::Networking::Frames::System::Motor::make_raw_system_output(
+						Karkinolution::Networking::Frames::System::SystemOutputSubTypes::None,
+						call.get_id(),
+						Karkinolution::Networking::Frames::System::MessageInterpreters::Response::SRI::make_handshake(
+							connection_id)));
+				send_bytes(response);
 			}
 
 		private:

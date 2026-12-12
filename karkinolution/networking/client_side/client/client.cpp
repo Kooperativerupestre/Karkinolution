@@ -105,6 +105,7 @@ namespace Karkinolution::Networking::ClientSide {
 				socket_.shutdown(asio::ip::tcp::socket::shutdown_both, ec);
 				socket_.close(ec);
 				if (connected.exchange(false)) {
+					connection_id.reset();
 					logger.log<LogLevel::Info>(std::format("Client {} disconnected", get_nickname()));
 				}
 				session.fail_pending_requests();
@@ -249,6 +250,34 @@ namespace Karkinolution::Networking::ClientSide {
 				on_error(message);
 				throw ClientError(message);
 			}
+			if (!response || !response.value().has_value()) {
+				return response;
+			}
+
+			const auto &handshake_response = response.value().value();
+			if (handshake_response.get_payload().size()
+				!= Frames::System::MessageInterpreters::Layout::ResponseHandshake::TOTAL_SIZE) {
+				const auto message = "Server returned an invalid connection ID in the system handshake";
+				on_error(message);
+				throw ClientError(message);
+			}
+
+			const auto received_connection_id =
+				Frames::System::MessageInterpreters::Response::DSI::get_handshake(handshake_response.get_payload());
+			if (connection_id && connection_id.value() != received_connection_id) {
+				const auto message =
+					std::format("Client {} received connection id {} but is already connected to connection id {}",
+								get_nickname(),
+								received_connection_id,
+								connection_id.value());
+				logger.log<LogLevel::Error>(message);
+				throw ClientError(message);
+			}
+
+			connection_id = received_connection_id;
+			logger.log<LogLevel::Info>(std::format("Client {} received a handshake response from connection id {}",
+												   get_nickname(),
+												   received_connection_id));
 
 			return response;
 		}

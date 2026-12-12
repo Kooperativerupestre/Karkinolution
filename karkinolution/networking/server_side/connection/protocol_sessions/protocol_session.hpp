@@ -257,6 +257,7 @@ namespace Karkinolution {
 							return simulation_adapter.get_connection_id();
 						}
 
+						// No value means that this connection has not completed its first client handshake.
 						const std::optional<KShared::Core::Id::BaseIdType> &get_client_id() const {
 							return client_id;
 						}
@@ -397,6 +398,7 @@ namespace Karkinolution {
 							return system_session.has_response() || world_session.has_response();
 						}
 
+						// No value means that the session has not received a valid first handshake.
 						const std::optional<KShared::Core::Id::BaseIdType> &get_client_id() const {
 							return system_session.get_client_id();
 						}

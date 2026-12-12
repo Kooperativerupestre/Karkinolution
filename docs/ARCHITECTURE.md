@@ -155,7 +155,7 @@ requests until it has been acknowledged. The call has an empty payload, and the 
 system output carrying the same call ID.
 
 The server rejects any non-handshake system call received before the first handshake. The handshake payload contains the
-client's `BaseIdType` ID; the connection stores that ID after the first valid handshake so debugging can associate
+client's `BaseIdType` ID; the response carries the connection's `ConnectionId`, which the client stores after the first valid handshake so debugging can associate
 requests and responses with the client that owns the connection. Later handshakes must contain the same client ID or the
 connection rejects them. `Client::handshake()` sends another handshake without waiting and returns its call ID.
 `Client::handshake_and_await()` sends one and waits for the acknowledgement.

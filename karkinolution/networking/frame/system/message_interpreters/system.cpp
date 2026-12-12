@@ -72,6 +72,12 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 	} // namespace DSI
 
 	namespace Response::SRI {
+		std::array<std::byte, Layout::ResponseHandshake::TOTAL_SIZE> make_handshake(ConnectionId connection_id) {
+			std::array<std::byte, Layout::ResponseHandshake::TOTAL_SIZE> bytes{};
+			KShared::Binary::Utils::append_bytes(bytes, KShared::Binary::Serializer::serialize(connection_id), 0);
+			return bytes;
+		}
+
 		std::array<std::byte,
 				   ::Karkinolution::Networking::Frames::System::Interpreter::SRI::Layout::ConfigOutput::TotalSize>
 		make_config_output(const ConfigOutput &output) {
@@ -91,4 +97,10 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 			return bytes;
 		}
 	} // namespace Response::SRI
+
+	namespace Response::DSI {
+		ConnectionId get_handshake(const std::vector<std::byte> &bytes, std::size_t offset) {
+			return KShared::Binary::Deserializer::deserialize<ConnectionId>(bytes, offset);
+		}
+	} // namespace Response::DSI
 } // namespace Karkinolution::Networking::Frames::System::MessageInterpreters

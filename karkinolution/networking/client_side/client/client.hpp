@@ -4,6 +4,7 @@
 #include "karkinolution/networking/client_side/client/protocol_session.hpp"
 #include "karkinolution/networking/client_side/client/request_queue.hpp"
 #include "karkinolution/networking/client_side/error.hpp"
+#include "karkinolution/networking/connection_id.hpp"
 #include "karkinolution/networking/frame/system/contract.hpp"
 #include "karkinolution/networking/frame/system/core_aliases.hpp"
 #include "karkinolution/networking/port.hpp"
@@ -153,6 +154,12 @@ namespace Karkinolution::Networking::ClientSide {
 					return id;
 				}
 
+				/// Returns the connection ID after a valid handshake response, or no value before one or after
+				/// disconnect.
+				std::optional<ConnectionId> get_connection_id() const {
+					return connection_id;
+				}
+
 				static KShared::Core::Id::BaseIdType get_client_count() {
 					return client_count.load();
 				}
@@ -183,8 +190,9 @@ namespace Karkinolution::Networking::ClientSide {
 
 				std::array<std::byte, MAX_TEMPORARY_RESPONSE_SIZE> temporary_responses;
 
-				SendingState      sending_state;
-				std::atomic<bool> connected = false;
+				SendingState                sending_state;
+				std::atomic<bool>           connected = false;
+				std::optional<ConnectionId> connection_id;
 
 				AsyncOperationsRunning current_async_operations_running;
 				std::atomic<bool>      stopped_new_async_operations = false;
@@ -227,6 +235,11 @@ namespace Karkinolution::Networking::ClientSide {
 
 				KShared::Core::Id::BaseIdType get_id() const {
 					return client->get_id();
+				}
+
+				/// Returns the active connection ID, or no value before connection or after disconnection.
+				std::optional<ConnectionId> get_connection_id() const {
+					return client ? client->get_connection_id() : std::nullopt;
 				}
 
 				WorldResponseResult  request_world_scope(const WorldRequestData &data);

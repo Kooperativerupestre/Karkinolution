@@ -1,5 +1,6 @@
 #pragma once
 
+#include "karkinolution/networking/connection_id.hpp"
 #include "karkinolution/networking/frame/system/interpreter.hpp"
 #include "karkinolution/networking/frame/system/message_interpreters/models.hpp"
 #include "shared/binary/fields.hpp"
@@ -57,11 +58,21 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 		Models::WorldCreatedOutput get_world_created(const std::vector<std::byte> &bytes, std::size_t offset = 0);
 	} // namespace DSI
 
+	namespace Layout::ResponseHandshake {
+		using ConnectionIdField                 = KShared::Binary::Field<0, sizeof(ConnectionId)>;
+		inline constexpr std::size_t TOTAL_SIZE = ConnectionIdField::END;
+	} // namespace Layout::ResponseHandshake
+
 	namespace Response::SRI {
+		std::array<std::byte, Layout::ResponseHandshake::TOTAL_SIZE> make_handshake(ConnectionId connection_id);
 		std::array<std::byte,
 				   ::Karkinolution::Networking::Frames::System::Interpreter::SRI::Layout::ConfigOutput::TotalSize>
 		make_config_output(const ConfigOutput &output);
 		std::array<std::byte, Layout::WorldCreated::TOTAL_SIZE>
 		make_world_created(const Models::WorldCreatedOutput &output);
 	} // namespace Response::SRI
+
+	namespace Response::DSI {
+		ConnectionId get_handshake(const std::vector<std::byte> &bytes, std::size_t offset = 0);
+	} // namespace Response::DSI
 } // namespace Karkinolution::Networking::Frames::System::MessageInterpreters

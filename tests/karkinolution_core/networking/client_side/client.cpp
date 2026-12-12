@@ -17,6 +17,31 @@ TEST_F(ClientTest, ConnectSendsHandshakeAsItsFirstSystemCall) {
 	server.connect_client(client);
 
 	EXPECT_TRUE(server.first_request_was_handshake());
+	EXPECT_EQ(client.get_connection_id(), 17);
+	client.stop_new_async_operations();
+	client.wait_until_zero_async_operations();
+}
+
+TEST_F(ClientTest, RepeatedHandshakeKeepsTheOriginalConnectionId) {
+	KarkinolutionClient client{
+		io,
+		Karkinolution::Networking::ClientSide::Client::Config{.host = "127.0.0.1", .port = server.port()}};
+	server.connect_client(client);
+
+	std::thread same_id_response([this] {
+		server.respond_to_handshake(17);
+	});
+	EXPECT_NO_THROW((void)client.handshake_and_await());
+	same_id_response.join();
+	EXPECT_EQ(client.get_connection_id(), 17);
+
+	std::thread different_id_response([this] {
+		server.respond_to_handshake(18);
+	});
+	EXPECT_THROW((void)client.handshake_and_await(), ClientError);
+	different_id_response.join();
+	EXPECT_EQ(client.get_connection_id(), 17);
+
 	client.stop_new_async_operations();
 	client.wait_until_zero_async_operations();
 }
