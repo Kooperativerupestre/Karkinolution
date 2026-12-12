@@ -39,6 +39,15 @@ and active drag, while preserving focus so the user can continue typing.
 same reset and removes focus. This separates clearing a field during editing
 from consuming its value as a completed input.
 
+A `ListBox` is a permanently visible, fixed-size list of text labels. It is not
+a dropdown: opening, closing and overlap belong to a higher-level component
+that may compose a list box. The list owns exactly one selected label and
+reports it as text so application domains do not enter the graphics component.
+Labels must be unique because the selected text is the mapping key; an empty
+label is valid but should normally be replaced with explicit text so a null
+option remains clear to users. Selection state is separate from the fixed box
+geometry, and labels that do not fit are clipped rather than resizing the box.
+
 ## Board ownership
 
 A `Board` is a free-positioning drawing surface, not a layout container. Its

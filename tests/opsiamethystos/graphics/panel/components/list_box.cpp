@@ -1,0 +1,126 @@
+#include <gtest/gtest.h>
+#include <memory>
+#include <opsiamethystos/drivers/mouse.hpp>
+#include <opsiamethystos/graphics/panel/components/component.hpp>
+#include <opsiamethystos/graphics/panel/components/low_level/list_box.hpp>
+#include <opsiamethystos/graphics/panel/panel.hpp>
+#include <opsiamethystos/math/geometry/geometry.hpp>
+#include <shared/core/color.hpp>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+	namespace Geometry   = Opsiamethystos::Math::Geometry;
+	namespace Mouse      = Opsiamethystos::Drivers::Mouse;
+	namespace Components = Opsiamethystos::Graphics::Panel::Components;
+	namespace LowLevel   = Components::LowLevel;
+
+	using KShared::Colors::Presets::Black;
+	using KShared::Colors::Presets::Blue;
+	using KShared::Colors::Presets::Green;
+	using KShared::Colors::Presets::Red;
+	using KShared::Colors::Presets::White;
+
+	struct ScriptedMouse {
+			Geometry::Position cursor{0, 0};
+			bool               left_went_down = false;
+
+			Mouse::Source source() {
+				return Mouse::Source{.cursor_position =
+										 [this] {
+											 return cursor;
+										 },
+									 .was_pressed =
+										 [this](const Mouse::Buttons button) {
+											 return left_went_down && button == Mouse::Buttons::LEFT;
+										 },
+									 .is_down =
+										 [](const Mouse::Buttons) {
+											 return false;
+										 }};
+			}
+	};
+
+	LowLevel::ListBox make_list_box(ScriptedMouse           &mouse,
+									std::vector<std::string> labels            = {"Female", "Male", "None"},
+									std::size_t              initial_selection = 0) {
+		return LowLevel::ListBox{
+			Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{60}},
+			std::move(labels),
+			initial_selection,
+			KShared::Math::LV::CT::GreaterThanZeroValue<float>{20.0F},
+			KShared::Math::LV::CT::GreaterThanZeroValue<int>{16},
+			Black,
+			White,
+			Blue,
+			Red,
+			mouse.source()};
+	}
+
+	void click(LowLevel::ListBox &list_box, ScriptedMouse &mouse, const Geometry::Position &position) {
+		mouse.cursor         = position;
+		mouse.left_went_down = true;
+		list_box.handle_input({100, 100});
+		mouse.left_went_down = false;
+	}
+} // namespace
+
+TEST(ListBox, ConstructsWithOneSelectedLabel) {
+	ScriptedMouse mouse;
+	const auto    list_box = make_list_box(mouse, {"Female", "Male", "None"}, 1);
+
+	EXPECT_EQ(list_box.get_selected(), "Male");
+	EXPECT_EQ(list_box.get_selected_index(), 1U);
+}
+
+TEST(ListBox, RejectsInvalidConstruction) {
+	ScriptedMouse mouse;
+
+	EXPECT_THROW(make_list_box(mouse, {}), std::invalid_argument);
+	EXPECT_THROW(make_list_box(mouse, {"same", "same"}), std::invalid_argument);
+	EXPECT_THROW(make_list_box(mouse, {"one", "two"}, 2), std::invalid_argument);
+	EXPECT_THROW(make_list_box(mouse, {std::string{"bad\xC3"}}), std::invalid_argument);
+}
+
+TEST(ListBox, AllowsAnEmptyLabel) {
+	ScriptedMouse mouse;
+	const auto    list_box = make_list_box(mouse, {"", "Male"});
+
+	EXPECT_TRUE(list_box.get_selected().empty());
+}
+
+TEST(ListBox, AClickSelectsEachVisibleRow) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse);
+
+	click(list_box, mouse, {100, 80});
+	EXPECT_EQ(list_box.get_selected(), "Female");
+	click(list_box, mouse, {100, 100});
+	EXPECT_EQ(list_box.get_selected(), "Male");
+	click(list_box, mouse, {100, 120});
+	EXPECT_EQ(list_box.get_selected(), "None");
+}
+
+TEST(ListBox, ClickOutsideDoesNotChangeSelection) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse, {"one", "two", "three"}, 1);
+
+	click(list_box, mouse, {300, 300});
+
+	EXPECT_EQ(list_box.get_selected_index(), 1U);
+}
+
+TEST(ListBox, AcceptsAChangedPanelSlotAndKeepsTheIndexConsistent) {
+	ScriptedMouse mouse;
+	auto          component = std::make_shared<Components::Component>(Components::AllComponents{make_list_box(mouse)});
+	Opsiamethystos::Graphics::Panel::Panel panel{
+		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{200}, Geometry::Height{100}}};
+
+	ASSERT_TRUE(panel.add(component));
+	const auto slot = Geometry::Rectangle{Geometry::Position{20, 10}, Geometry::Width{100}, Geometry::Height{60}};
+	ASSERT_TRUE(panel.set_bounds(component->get_id(), slot));
+
+	EXPECT_EQ(std::get<LowLevel::ListBox>(component->get_data()).get_bounds(), slot);
+	EXPECT_EQ(panel.find_one_collision_in_area(slot), component->get_id());
+}

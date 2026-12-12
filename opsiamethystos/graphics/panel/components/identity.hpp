@@ -18,7 +18,8 @@ namespace Opsiamethystos {
 					TEXT,
 					RECTANGLE_LABEL,
 					CIRCLE_LABEL,
-					TEXT_INPUT
+					TEXT_INPUT,
+					LIST_BOX
 				};
 
 				struct ComponentId {

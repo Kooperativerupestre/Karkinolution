@@ -1,0 +1,78 @@
+#pragma once
+
+#include "opsiamethystos/drivers/mouse.hpp"
+#include "opsiamethystos/graphics/panel/components/base_component.hpp"
+#include "opsiamethystos/graphics/panel/components/identity.hpp"
+#include "opsiamethystos/graphics/panel/components/low_level/rectangle.hpp"
+#include "opsiamethystos/math/geometry/geometry.hpp"
+#include "shared/core/color.hpp"
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
+	// A fixed-size text list with exactly one selected row. The list is always visible;
+	// scrolling and dropdown behavior belong to higher-level components that compose it.
+	// Labels are kept as text because the component must remain independent of application
+	// domains. Empty labels are valid but should normally be replaced by explicit text.
+	class ListBox : public Components::BaseComponent<Components::ComponentType::LIST_BOX> {
+		private:
+
+			Rectangle                   background_;
+			std::vector<std::string>    labels_;
+			std::size_t                 selected_index_;
+			GreaterThanZeroValue<float> row_height_;
+			GreaterThanZeroValue<int>   font_size_;
+			Drivers::Mouse::Source      mouse_;
+			KShared::Colors::Color      text_color_;
+			KShared::Colors::Color      selected_color_;
+			KShared::Colors::Color      highlight_color_;
+
+			[[nodiscard]] Math::Geometry::Rectangle screen_bounds(const Math::Geometry::Position &origin) const;
+
+			void select_row_at_cursor(const Math::Geometry::Position &origin);
+
+		public:
+
+			ListBox(const Math::Geometry::Rectangle &bounds,
+					std::vector<std::string>         labels,
+					std::size_t                      initial_selection,
+					GreaterThanZeroValue<float>      row_height,
+					GreaterThanZeroValue<int>        font_size,
+					const KShared::Colors::Color    &background_color,
+					const KShared::Colors::Color    &text_color,
+					const KShared::Colors::Color    &selected_color,
+					const KShared::Colors::Color    &highlight_color,
+					Drivers::Mouse::Source           mouse);
+
+			[[nodiscard]] Math::Geometry::Rectangle get_bounds() const {
+				return background_.get_bounds();
+			}
+
+			[[nodiscard]] const std::string &get_selected() const noexcept {
+				return labels_[selected_index_];
+			}
+
+			[[nodiscard]] std::size_t get_selected_index() const noexcept {
+				return selected_index_;
+			}
+
+			[[nodiscard]] const std::vector<std::string> &get_labels() const noexcept {
+				return labels_;
+			}
+
+			[[nodiscard]] const KShared::Colors::Color &get_highlight_color() const noexcept {
+				return highlight_color_;
+			}
+
+			// The list keeps its fixed form when a panel assigns a new layout slot.
+			bool set_slot(const Math::Geometry::Rectangle &slot) {
+				return background_.set_slot(slot);
+			}
+
+			void handle_input(const Math::Geometry::Position &origin);
+			void draw(const Math::Geometry::Position &origin) const;
+			void run(const Math::Geometry::Position &origin);
+	};
+} // namespace Opsiamethystos::Graphics::Panel::Components::LowLevel

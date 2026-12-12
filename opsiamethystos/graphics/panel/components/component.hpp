@@ -7,6 +7,7 @@
 #include "opsiamethystos/graphics/panel/components/low_level/circle_label.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/label.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/line.hpp"
+#include "opsiamethystos/graphics/panel/components/low_level/list_box.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/rectangle.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/text.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/text_input.hpp"
@@ -39,6 +40,7 @@ namespace Opsiamethystos {
 												   LowLevel::RectangleLabel,
 												   LowLevel::Text,
 												   LowLevel::TextInput,
+												   LowLevel::ListBox,
 												   MediumLevel::Grid>;
 				using Bound         = std::variant<Math::Geometry::Circle, Math::Geometry::Rectangle>;
 
