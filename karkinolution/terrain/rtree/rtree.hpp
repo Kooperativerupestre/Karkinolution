@@ -43,6 +43,8 @@ namespace Karkinolution::Terrain::Trees::RTree {
 	struct FindSplitOutput {
 			size_t best_index;
 			double total_score;
+			double best_area;
+			double best_overlap;
 	};
 
 	template <typename Id> struct GetBestOrdenationOutput {
@@ -195,7 +197,10 @@ namespace Karkinolution::Terrain::Trees::RTree {
 					}
 				}
 
-				return {.best_index = best_index, .total_score = total_score};
+				return {.best_index   = best_index,
+						.total_score  = total_score,
+						.best_area    = best_area_sum,
+						.best_overlap = best_score};
 			}
 
 			FindSplitOutput find_best_split_intersection(std::vector<Entry<Id>> &entries, size_t min_entries) {
@@ -209,6 +214,8 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 				return find_best_split_intersection(pointers, min_entries);
 			}
+
+		private:
 
 			using OrderedEntries = std::array<std::array<std::vector<std::reference_wrapper<Entry<Id>>>, 2>, 2>;
 
@@ -250,7 +257,15 @@ namespace Karkinolution::Terrain::Trees::RTree {
 					});
 			}
 
+			double get_axis_score(const OrderedEntries &entries, size_t min_entries, KShared::Math::Vec::Axis axis) {
+				return compute_axis_margin_score(entries[index(axis)][index(Bound::MAX)], min_entries)
+					+ compute_axis_margin_score(entries[index(axis)][index(Bound::MIN)], min_entries);
+			}
+
+		public:
+
 			GetBestOrdenationOutput<Id> get_best_ordenation(std::vector<Entry<Id>> &entries, size_t min_entries) {
+
 				OrderedEntries ordenations;
 
 				for (auto &entry : entries) {
@@ -266,22 +281,27 @@ namespace Karkinolution::Terrain::Trees::RTree {
 				order_by_max_y(ordenations);
 				order_by_min_y(ordenations);
 
-				double                                          best_score = std::numeric_limits<double>::infinity();
-				std::vector<std::reference_wrapper<Entry<Id>>>* ptr        = nullptr;
+				double x_score = get_axis_score(ordenations, min_entries, KShared::Math::Vec::Axis::X);
+				double y_score = get_axis_score(ordenations, min_entries, KShared::Math::Vec::Axis::Y);
 
-				for (auto &axis : ordenations) {
-					for (auto &bound : axis) {
-						auto   output      = compute_axis_margin_score(bound, min_entries);
-						double total_score = output;
+				auto best_axis = x_score < y_score ? KShared::Math::Vec::Axis::X : KShared::Math::Vec::Axis::Y;
 
-						if (total_score < best_score) {
-							best_score = total_score;
-							ptr        = &bound;
-						}
+				auto &axis_orders = ordenations[index(best_axis)];
+
+
+				std::vector<std::reference_wrapper<Entry<Id>>>* best_ptr = nullptr;
+				FindSplitOutput                                 best{};
+
+				for (auto &ordering : axis_orders) {
+					FindSplitOutput result = find_best_split_intersection(ordering, min_entries);
+
+					if (best_ptr == nullptr || result.best_overlap < best.best_overlap
+						|| (result.best_overlap == best.best_overlap && result.best_area < best.best_area)) {
+						best     = result;
+						best_ptr = &ordering;
 					}
 				}
-
-				return {.best_index = find_best_split_intersection(*ptr, min_entries).best_index, .entries = *ptr};
+				return {.best_index = best.best_index, .entries = *best_ptr};
 			}
 
 			SplitOutput<Id> split(std::vector<Entry<Id>> &entries, size_t min_entries) {
