@@ -210,8 +210,48 @@ namespace Karkinolution::Terrain::Trees::RTree {
 				return find_best_split_intersection(pointers, min_entries);
 			}
 
+			using OrderedEntries = std::array<std::array<std::vector<std::reference_wrapper<Entry<Id>>>, 2>, 2>;
+
+			void order_by_max_x(OrderedEntries &ordenations) {
+				std::ranges::sort(
+					ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MAX)],
+					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+						return std::pair{A.get().box.max.x, A.get().box.min.x}
+						< std::pair{B.get().box.max.x, B.get().box.min.x};
+					});
+			}
+
+			void order_by_min_x(OrderedEntries &ordenations) {
+
+
+				std::ranges::sort(
+					ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MIN)],
+					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+						return std::pair{A.get().box.min.x, A.get().box.max.x}
+						< std::pair{B.get().box.min.x, B.get().box.max.x};
+					});
+			}
+
+			void order_by_max_y(OrderedEntries &ordenations) {
+				std::ranges::sort(
+					ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MAX)],
+					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+						return std::pair{A.get().box.max.y, A.get().box.min.y}
+						< std::pair{B.get().box.max.y, B.get().box.min.y};
+					});
+			}
+
+			void order_by_min_y(OrderedEntries &ordenations) {
+				std::ranges::sort(
+					ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MIN)],
+					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+						return std::pair{A.get().box.min.y, A.get().box.max.y}
+						< std::pair{B.get().box.min.y, B.get().box.max.y};
+					});
+			}
+
 			GetBestOrdenationOutput<Id> get_best_ordenation(std::vector<Entry<Id>> &entries, size_t min_entries) {
-				std::array<std::array<std::vector<std::reference_wrapper<Entry<Id>>>, 2>, 2> ordenations;
+				OrderedEntries ordenations;
 
 				for (auto &entry : entries) {
 					ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MAX)].push_back(entry);
@@ -221,33 +261,10 @@ namespace Karkinolution::Terrain::Trees::RTree {
 					ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MIN)].push_back(entry);
 				}
 
-				std::ranges::sort(
-					ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MAX)],
-					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
-						return std::pair{A.get().box.max.x, A.get().box.min.x}
-						< std::pair{B.get().box.max.x, B.get().box.min.x};
-					});
-
-				std::ranges::sort(
-					ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MIN)],
-					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
-						return std::pair{A.get().box.min.x, A.get().box.max.x}
-						< std::pair{B.get().box.min.x, B.get().box.max.x};
-					});
-
-				std::ranges::sort(
-					ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MAX)],
-					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
-						return std::pair{A.get().box.max.y, A.get().box.min.y}
-						< std::pair{B.get().box.max.y, B.get().box.min.y};
-					});
-
-				std::ranges::sort(
-					ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MIN)],
-					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
-						return std::pair{A.get().box.min.y, A.get().box.max.y}
-						< std::pair{B.get().box.min.y, B.get().box.max.y};
-					});
+				order_by_max_x(ordenations);
+				order_by_min_x(ordenations);
+				order_by_max_y(ordenations);
+				order_by_min_y(ordenations);
 
 				double                                          best_score = std::numeric_limits<double>::infinity();
 				std::vector<std::reference_wrapper<Entry<Id>>>* ptr        = nullptr;
