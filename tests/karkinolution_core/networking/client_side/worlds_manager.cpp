@@ -2,10 +2,14 @@
 #include "karkinolution/networking/frame/system/interpreter.hpp"
 #include "karkinolution/networking/frame/system/message_interpreters/system.hpp"
 #include "karkinolution/networking/frame/system/motor.hpp"
+#include "karkinolution/networking/frame/world/interpreters/territory.hpp"
+#include "karkinolution/networking/frame/world/motor.hpp"
 
 #include <atomic>
 #include <gtest/gtest.h>
 #include <mutex>
+#include <shared/binary/serializer.hpp>
+#include <shared/binary/types/list.hpp>
 #include <thread>
 #include <utility>
 
@@ -16,6 +20,7 @@ namespace {
 	using Karkinolution::Networking::ClientSide::Protocol::SystemSession;
 	using Karkinolution::Networking::ClientSide::Protocol::WorldSession;
 	using SystemResponse = Karkinolution::Networking::Frames::System::Models::Response::Response;
+	using WorldResponse  = Karkinolution::Networking::Frames::World::Models::Response::Response;
 	using Karkinolution::Networking::ClientSide::World::SetWorldOutput;
 	using Karkinolution::Networking::ClientSide::World::WorldId;
 	using Karkinolution::Networking::ClientSide::World::WorldInexistenceReason;
@@ -78,6 +83,38 @@ namespace {
 		private:
 
 			std::mutex mutex;
+	};
+
+	// FakeClient intentionally rejects world requests because the storage-only tests
+	// do not need world contents. Selecting a current world now performs its initial
+	// load, so tests covering selection and synchronization need this specialized fake
+	// with valid empty world snapshots instead of a network server.
+	class LoadedWorldFakeClient : public FakeClient {
+		public:
+
+			WorldSession::ResponseResult
+			request_world_scope(const Karkinolution::Networking::ClientSide::Client::WorldRequestData &request) {
+				using namespace Karkinolution::Networking::Frames::World;
+
+				if (request.resource == Resource::TERRITORY) {
+					const auto payload =
+						TerritorySRI::serialize_territory({.size = KShared::Math::Units::Size{100, 100}});
+					return std::optional<WorldResponse>{
+						Motor::make_response(ResponseSubTypes::TERRITORY, 1, payload, ResponseCardinality::ONE)};
+				}
+
+				const auto empty_ids = KShared::Binary::Types::List::SRI::serialize<sizeof(WorldId)>(
+					std::vector<WorldId>{},
+					[](WorldId id) {
+						return KShared::Binary::Serializer::serialize(id);
+					});
+
+				const auto response_type = request.resource == Resource::CREATURE ? ResponseSubTypes::CREATURE
+					: request.resource == Resource::CORPSE                        ? ResponseSubTypes::CORPSE
+																				  : ResponseSubTypes::SOIL;
+				return std::optional<WorldResponse>{
+					Motor::make_response(response_type, 1, empty_ids, ResponseCardinality::ALL)};
+			}
 	};
 
 	TEST(WorldStorageTest, SyncProducesAnExactSetAndPreservesUnemplacedState) {
@@ -165,7 +202,7 @@ namespace {
 	}
 
 	TEST(WorldsStorageSynchronizerTest, SetClearPreserveInvariants) {
-		FakeClient client;
+		LoadedWorldFakeClient client;
 		client.world_ids = {41, 43};
 		WorldsStorageSynchronizer manager{client};
 
@@ -215,8 +252,8 @@ namespace {
 	}
 
 	TEST(WorldsStorageSynchronizerTest, ConcurrentReadsSelectionsClearsAndServerDeletionsStayConsistent) {
-		constexpr WorldId world_id = 79;
-		FakeClient        client;
+		constexpr WorldId     world_id = 79;
+		LoadedWorldFakeClient client;
 		client.world_ids = {world_id};
 		WorldsStorageSynchronizer synchronizer{client};
 		std::atomic<bool>         start = false;
