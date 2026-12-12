@@ -4,6 +4,7 @@
 #include "opsiamethystos/graphics/render/render.hpp"
 #include "opsiamethystos/logger.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
@@ -44,6 +45,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 		if (!mouse_.was_pressed) {
 			throw std::invalid_argument("ListBox needs Mouse::Source::was_pressed");
 		}
+		if (!mouse_.wheel_move) {
+			throw std::invalid_argument("ListBox needs Mouse::Source::wheel_move");
+		}
 
 		std::unordered_set<std::string> unique_labels;
 		unique_labels.reserve(labels_.size());
@@ -71,6 +75,20 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 		return {bounds.position + origin, bounds.width, bounds.height};
 	}
 
+	float ListBox::maximum_scroll() const noexcept {
+		const auto content_height = static_cast<float>(labels_.size()) * row_height_.value();
+		return std::max(0.0F, content_height - static_cast<float>(background_.get_bounds().height.value()));
+	}
+
+	void ListBox::scroll_from_wheel(const Math::Geometry::Position &origin) {
+		if (!Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(), screen_bounds(origin))) {
+			return;
+		}
+
+		vertical_scroll_ -= mouse_.wheel_move() * row_height_.value();
+		vertical_scroll_ = std::clamp(vertical_scroll_, 0.0F, maximum_scroll());
+	}
+
 	void ListBox::select_row_at_cursor(const Math::Geometry::Position &origin) {
 		const auto cursor  = mouse_.cursor_position();
 		const auto bounds  = background_.get_bounds();
@@ -79,13 +97,14 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 			return;
 		}
 
-		const auto row = static_cast<std::size_t>(local_y / row_height_.value());
+		const auto row = static_cast<std::size_t>((local_y + vertical_scroll_) / row_height_.value());
 		if (row < labels_.size()) {
 			selected_index_ = row;
 		}
 	}
 
 	void ListBox::handle_input(const Math::Geometry::Position &origin) {
+		scroll_from_wheel(origin);
 		if (!mouse_.was_pressed(Drivers::Mouse::Buttons::LEFT)) {
 			return;
 		}
@@ -100,8 +119,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 
 		const Render::Scissor clip{screen_bounds(origin)};
 		for (std::size_t index = 0; index < labels_.size(); ++index) {
-			const float row_top = bounds.top().value + static_cast<float>(index) * row_height_.value();
-			const auto  row =
+			const float row_top =
+				bounds.top().value + static_cast<float>(index) * row_height_.value() - vertical_scroll_;
+			const auto row =
 				Math::Geometry::Rectangle::from_edges(Math::Geometry::Left{bounds.left().value},
 													  Math::Geometry::Top{row_top},
 													  Math::Geometry::Right{bounds.right().value},

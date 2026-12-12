@@ -25,6 +25,7 @@ namespace {
 	struct ScriptedMouse {
 			Geometry::Position cursor{0, 0};
 			bool               left_went_down = false;
+			float              wheel          = 0.0F;
 
 			Mouse::Source source() {
 				return Mouse::Source{.cursor_position =
@@ -38,6 +39,10 @@ namespace {
 									 .is_down =
 										 [](const Mouse::Buttons) {
 											 return false;
+										 },
+									 .wheel_move =
+										 [this] {
+											 return wheel;
 										 }};
 			}
 	};
@@ -63,6 +68,13 @@ namespace {
 		mouse.left_went_down = true;
 		list_box.handle_input({100, 100});
 		mouse.left_went_down = false;
+	}
+
+	void wheel(LowLevel::ListBox &list_box, ScriptedMouse &mouse, const float amount) {
+		mouse.cursor = {100, 100};
+		mouse.wheel  = amount;
+		list_box.handle_input({100, 100});
+		mouse.wheel = 0.0F;
 	}
 } // namespace
 
@@ -109,6 +121,55 @@ TEST(ListBox, ClickOutsideDoesNotChangeSelection) {
 	click(list_box, mouse, {300, 300});
 
 	EXPECT_EQ(list_box.get_selected_index(), 1U);
+}
+
+TEST(ListBox, WheelMovesOneRowPerUnitAndKeepsSelectionIndependent) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse, {"one", "two", "three", "four", "five"}, 0);
+
+	wheel(list_box, mouse, -2.0F);
+
+	EXPECT_FLOAT_EQ(list_box.get_vertical_scroll(), 40.0F);
+	EXPECT_EQ(list_box.get_selected_index(), 0U);
+}
+
+TEST(ListBox, WheelIsClampedAtBothEnds) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse, {"one", "two", "three", "four", "five"});
+
+	wheel(list_box, mouse, -100.0F);
+	EXPECT_FLOAT_EQ(list_box.get_vertical_scroll(), 40.0F);
+	wheel(list_box, mouse, 100.0F);
+	EXPECT_FLOAT_EQ(list_box.get_vertical_scroll(), 0.0F);
+}
+
+TEST(ListBox, AShortListDoesNotScroll) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse, {"one", "two"});
+
+	wheel(list_box, mouse, -100.0F);
+
+	EXPECT_FLOAT_EQ(list_box.get_vertical_scroll(), 0.0F);
+}
+
+TEST(ListBox, WheelOutsideTheBoxDoesNotScroll) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse, {"one", "two", "three", "four"});
+	mouse.cursor           = {300, 300};
+	mouse.wheel            = -1.0F;
+	list_box.handle_input({100, 100});
+
+	EXPECT_FLOAT_EQ(list_box.get_vertical_scroll(), 0.0F);
+}
+
+TEST(ListBox, ClickingAfterScrollingSelectsTheVisibleRow) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse, {"one", "two", "three", "four", "five"});
+
+	wheel(list_box, mouse, -2.0F);
+	click(list_box, mouse, {100, 80});
+
+	EXPECT_EQ(list_box.get_selected(), "three");
 }
 
 TEST(ListBox, AcceptsAChangedPanelSlotAndKeepsTheIndexConsistent) {

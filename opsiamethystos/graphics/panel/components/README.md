@@ -47,6 +47,11 @@ Labels must be unique because the selected text is the mapping key; an empty
 label is valid but should normally be replaced with explicit text so a null
 option remains clear to users. Selection state is separate from the fixed box
 geometry, and labels that do not fit are clipped rather than resizing the box.
+When the content is taller than the box, the list keeps its vertical scroll
+offset separate from selection: wheel input moves one row per wheel unit and
+clamps at both content ends, while the selected label remains selected even
+when it scrolls out of view. Clicking a visible row accounts for the current
+offset, so the row under the pointer remains the one selected.
 
 ## Board ownership
 

@@ -55,6 +55,10 @@ namespace Opsiamethystos {
 					// every frame while it stays down, unlike was_pressed. It is what tells a drag
 					// from a click.
 					std::function<bool(Buttons)> is_down;
+
+					// The wheel movement reported in the current frame. Positive values move the
+					// content upward and negative values move it downward.
+					std::function<float()> wheel_move;
 			};
 
 			// The real mouse, read through Raylib. Needs the window to be open.
