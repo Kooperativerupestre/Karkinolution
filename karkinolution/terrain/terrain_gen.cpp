@@ -50,8 +50,20 @@ namespace Karkinolution::Terrain::TerrainFactory {
 
 		Territory territory{size};
 
-		for (double width = 0.0; width <= size.width.value; width += epsilon) {
-			for (double height = 0.0; height <= size.height.value; height += epsilon) {
+		// Territory bounds are centered at the origin. Generating coordinates from
+		// zero to the full size places every soil in one positive quadrant; soils
+		// beyond the centered bounds are then rejected by Territory::add().
+		// Keep the centers inside the radius-adjusted bounds so their soil boxes fit
+		// completely inside the territory.
+		const double half_width   = size.width.value / 2.0;
+		const double half_height  = size.height.value / 2.0;
+		const double first_width  = -half_width + max_radius.value;
+		const double first_height = -half_height + max_radius.value;
+		const double last_width   = half_width - max_radius.value;
+		const double last_height  = half_height - max_radius.value;
+
+		for (double width = first_width; width <= last_width; width += epsilon) {
+			for (double height = first_height; height <= last_height; height += epsilon) {
 
 				const Vec2 coord{width, height};
 
