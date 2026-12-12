@@ -89,6 +89,10 @@ namespace KApp {
 						"Make creature",
 						KShared::Colors::Presets::Gold,
 						20}});
+
+				components.emplace(3,
+								   Component{Opsiamethystos::Graphics::Panel::Components::Board{
+									   Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 300, 300}}});
 			}
 
 			template <typename T> T &get_component(std::size_t index) {
@@ -143,6 +147,7 @@ namespace KApp {
 				panel.add(components.share(0).value());
 				panel.add(components.share(1).value());
 				panel.add(components.share(2).value());
+				panel.add(components.share(3).value());
 
 				update_components();
 
@@ -153,38 +158,40 @@ namespace KApp {
 				// the widest one keeps the slot stable, so the buttons next to it do not move.
 				const auto status_width = Font::measure_text("Disconnected", 20).width;
 
-				panel.set_layout(
+				const auto controls =
 					Layout::row({Layout::content(components.share(0).value(), {.width = status_width, .height = 100}),
 								 Layout::content(components.share(1).value()),
 								 Layout::content(components.share(2).value())},
-								{.spacing = 10, .cross_align = Layout::CrossAlign::START}));
+								{.spacing = 10, .cross_align = Layout::CrossAlign::START});
+
+				panel.set_layout(
+					Layout::column({Layout::content(controls),
+									Layout::content(components.share(3).value(), {.width = 300, .height = 300})},
+								   {.spacing = 10, .cross_align = Layout::CrossAlign::CENTER}));
 			}
 
 			void run() {
 				update_components();
 			};
+
+			Opsiamethystos::Graphics::Panel::Components::Board &get_board() {
+				return get_component<Opsiamethystos::Graphics::Panel::Components::Board>(3);
+			}
 	};
 
 	class Synchronizer {
 		private:
 
 
-			WorldEnvironment           environment;
-			std::shared_ptr<Component> board_component;
-			Viewer                     viewer;
-			Graphics::Drawer           drawer;
+			WorldEnvironment environment;
+			Viewer           viewer;
+			Graphics::Drawer drawer;
 
 		public:
 
 			Synchronizer(Panel &panel)
-				: board_component(std::make_shared<Component>(Opsiamethystos::Graphics::Panel::Components::Board{
-					  Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 300, 300}}))
-				, viewer(environment, panel)
-				, drawer(300,
-						 300,
-						 std::get<Opsiamethystos::Graphics::Panel::Components::Board>(board_component->get_data())) {
-				panel.add(board_component);
-			}
+				: viewer(environment, panel)
+				, drawer(300, 300, viewer.get_board()) {}
 
 			bool has_current_world() const {
 				return environment.has_current_world();

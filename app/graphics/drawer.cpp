@@ -51,19 +51,13 @@ namespace KApp::Graphics {
 	}
 
 	void Drawer::draw_background() const {
-		const Opsiamethystos::Math::Geometry::Rectangle map{
-			{0.0F, 0.0F},
-			Opsiamethystos::Math::Geometry::Width{static_cast<double>(width)},
-			Opsiamethystos::Math::Geometry::Height{static_cast<double>(height)}};
+		const auto map = board.get_bounds();
 
 		board.draw_rectangle(map, KShared::Colors::Presets::Silver);
 	}
 
 	void Drawer::draw_soils(const World &world) const {
-		const Opsiamethystos::Math::Geometry::Rectangle map{
-			{0.0F, 0.0F},
-			Opsiamethystos::Math::Geometry::Width{static_cast<double>(width)},
-			Opsiamethystos::Math::Geometry::Height{static_cast<double>(height)}};
+		const auto map = board.get_bounds();
 
 		if (world.get_soils().empty()) {
 			return;
@@ -107,15 +101,18 @@ namespace KApp::Graphics {
 	}
 
 	void Drawer::draw_creatures(const World &world) const {
+		const auto  map              = board.get_bounds();
+		const float map_width        = static_cast<float>(map.width.value());
+		const float map_height       = static_cast<float>(map.height.value());
 		const float world_width      = static_cast<float>(world.get_size().width.value);
 		const float world_height     = static_cast<float>(world.get_size().height.value);
-		const float scale_x          = static_cast<float>(width) / world_width;
-		const float scale_y          = static_cast<float>(height) / world_height;
+		const float scale_x          = map_width / world_width;
+		const float scale_y          = map_height / world_height;
 		const float scale            = std::min(scale_x, scale_y);
-		const float map_left         = -static_cast<float>(width) / 2.0F;
-		const float map_top          = -static_cast<float>(height) / 2.0F;
-		const float content_offset_x = (static_cast<float>(width) - world_width * scale) / 2.0F;
-		const float content_offset_y = (static_cast<float>(height) - world_height * scale) / 2.0F;
+		const float map_left         = map.left().value;
+		const float map_top          = map.top().value;
+		const float content_offset_x = (map_width - world_width * scale) / 2.0F;
+		const float content_offset_y = (map_height - world_height * scale) / 2.0F;
 		const float minimum_x        = -world_width / 2.0F;
 		const float minimum_y        = -world_height / 2.0F;
 

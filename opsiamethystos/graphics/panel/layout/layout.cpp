@@ -71,21 +71,7 @@ namespace Opsiamethystos {
 						return slot;
 					}
 
-					// Content measurement is intentionally queried bottom-up through leaf
-					// callbacks. Containers do not invent intrinsic sizes in v1; their
-					// allocated box is supplied top-down by the parent stack.
-					Size measure_node(const Node &node) {
-						return std::visit(
-							[](const auto &value) -> Size {
-								using Value = std::remove_cvref_t<decltype(value)>;
-								if constexpr (std::same_as<Value, Leaf>) {
-									return value.measure ? value.measure() : Size{};
-								} else {
-									return {};
-								}
-							},
-							node.value);
-					}
+					Size measure_node(const Node &node);
 
 					// The size a child asks for. Only Content children carry a minimum, which turns
 					// the measurement into a floor so changing content does not move its neighbours.
@@ -96,6 +82,41 @@ namespace Opsiamethystos {
 							measured.height = std::max(measured.height, content->minimum.height);
 						}
 						return measured;
+					}
+
+					// Container measurements are computed bottom-up so nested content nodes
+					// receive a valid cross-axis extent during the top-down layout pass.
+					Size measure_node(const Node &node) {
+						return std::visit(
+							[](const auto &value) -> Size {
+								using Value = std::remove_cvref_t<decltype(value)>;
+								if constexpr (std::same_as<Value, Leaf>) {
+									return value.measure ? value.measure() : Size{};
+								} else {
+									Size size{};
+									for (const auto &child : value.children) {
+										const auto child_size = measure_child(child);
+										if (value.direction == Direction::HORIZONTAL) {
+											size.width += child_size.width;
+											size.height = std::max(size.height, child_size.height);
+										} else {
+											size.width = std::max(size.width, child_size.width);
+											size.height += child_size.height;
+										}
+									}
+									const auto spacing = value.spacing
+										* static_cast<double>(value.children.empty() ? 0 : value.children.size() - 1);
+									if (value.direction == Direction::HORIZONTAL) {
+										size.width += spacing + value.padding.left + value.padding.right;
+										size.height += value.padding.top + value.padding.floor;
+									} else {
+										size.width += value.padding.left + value.padding.right;
+										size.height += spacing + value.padding.top + value.padding.floor;
+									}
+									return size;
+								}
+							},
+							node.value);
 					}
 
 					void append_node(const Node &node, const Edges &box, LayoutResult &result);

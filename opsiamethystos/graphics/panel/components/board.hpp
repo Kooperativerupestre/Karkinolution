@@ -47,6 +47,11 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 				return bounds_;
 			}
 
+			bool set_slot(const Math::Geometry::Rectangle &slot) noexcept {
+				bounds_ = slot;
+				return true;
+			}
+
 			// Positions are supplied by the caller; Board does not rearrange them.
 			bool draw_circle(const Math::Geometry::Circle &circle, const KShared::Colors::Color &color);
 			bool draw_triangle(const Math::Geometry::Triangle &triangle, const KShared::Colors::Color &color);
