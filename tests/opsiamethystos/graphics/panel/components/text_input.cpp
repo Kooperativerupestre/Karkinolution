@@ -310,6 +310,36 @@ TEST_F(GuiTextInput, StartsWithoutFocus) {
 	EXPECT_FALSE(input.is_focused());
 }
 
+TEST_F(GuiTextInput, PlaceholderIsPresentationOnlyAndStartsUnfocused) {
+	input.set_placeholder("Name");
+
+	EXPECT_EQ(input.get_placeholder(), "Name");
+	EXPECT_TRUE(input.get_text().empty());
+	EXPECT_FALSE(input.is_focused());
+}
+
+TEST_F(GuiTextInput, PlaceholderDoesNotReplaceUserTextOrEditingState) {
+	input.set_placeholder("Name");
+	focus();
+	keyboard.typed = {U'A'};
+	frame();
+
+	EXPECT_EQ(input.get_text(), "A");
+	EXPECT_EQ(input.get_placeholder(), "Name");
+	EXPECT_TRUE(input.is_focused());
+
+	input.set_text("");
+	EXPECT_TRUE(input.get_text().empty());
+	EXPECT_TRUE(input.is_focused());
+}
+
+TEST_F(GuiTextInput, PlaceholderRejectsMalformedUtf8WithoutChangingIt) {
+	input.set_placeholder("Name");
+
+	EXPECT_THROW(input.set_placeholder("\xFF"), std::invalid_argument);
+	EXPECT_EQ(input.get_placeholder(), "Name");
+}
+
 TEST_F(GuiTextInput, AClickInsideGivesFocus) {
 	click(input, mouse, inside_the_box);
 

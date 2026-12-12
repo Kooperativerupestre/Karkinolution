@@ -27,6 +27,12 @@ scrolls horizontally to keep the cursor visible. Cursor placement, selection
 geometry and drawing use the same scroll offset; the text, selection and cursor
 are clipped to the box. The text does not change the box's bounds.
 
+An optional placeholder belongs to the `TextInput` because it presents the
+field's empty state rather than being a second text component. It is drawn only
+when the real text is empty and the input is unfocused. It is never stored as
+the input text, so `get_text()`, cursor offsets, selection and clipboard
+operations always refer only to user-entered text.
+
 ## Board ownership
 
 A `Board` is a free-positioning drawing surface, not a layout container. Its

@@ -7,6 +7,7 @@
 #include "opsiamethystos/graphics/panel/components/board.hpp"
 #include "opsiamethystos/graphics/panel/components/component.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/button.hpp"
+#include "opsiamethystos/graphics/panel/components/low_level/text_input.hpp"
 #include "opsiamethystos/graphics/panel/layout/layout.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 #include "shared/core/color.hpp"
@@ -93,6 +94,17 @@ namespace KApp {
 				components.emplace(3,
 								   Component{Opsiamethystos::Graphics::Panel::Components::Board{
 									   Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 300, 300}}});
+
+				// Temporary UI prototype for exercising the native placeholder and editing
+				// contract without assigning a domain meaning to the entered name yet.
+				TextInput name_input{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 40},
+									 KShared::Colors::Presets::White,
+									 KShared::Colors::Presets::Black,
+									 20,
+									 Opsiamethystos::Drivers::Keyboard::raylib_source(),
+									 Opsiamethystos::Drivers::Mouse::raylib_source()};
+				name_input.set_placeholder("Name");
+				components.emplace(4, Component{std::move(name_input)});
 			}
 
 			template <typename T> T &get_component(std::size_t index) {
@@ -148,6 +160,7 @@ namespace KApp {
 				panel.add(components.share(1).value());
 				panel.add(components.share(2).value());
 				panel.add(components.share(3).value());
+				panel.add(components.share(4).value());
 
 				update_components();
 
@@ -161,7 +174,8 @@ namespace KApp {
 				const auto controls =
 					Layout::row({Layout::content(components.share(0).value(), {.width = status_width, .height = 100}),
 								 Layout::content(components.share(1).value()),
-								 Layout::content(components.share(2).value())},
+								 Layout::content(components.share(2).value()),
+								 Layout::content(components.share(4).value())},
 								{.spacing = 10, .cross_align = Layout::CrossAlign::START});
 
 				panel.set_layout(

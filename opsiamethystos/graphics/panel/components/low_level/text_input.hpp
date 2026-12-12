@@ -92,12 +92,15 @@ namespace Opsiamethystos {
 					//
 					// The text is always well-formed UTF-8, and a character is always removed as a
 					// whole, never as one byte of a multi-byte character such as "ã".
+					// An optional placeholder is drawn only while text_ is empty and the box is
+					// unfocused. It remains presentation-only and never enters text_.
 					class TextInput : public Components::BaseComponent<Components::ComponentType::TEXT_INPUT> {
 						private:
 
 							// The box itself: it draws the background, holds the bounds and accepts slots.
 							Rectangle   background_;
 							std::string text_;
+							std::string placeholder_;
 							std::size_t cursor_ = 0;
 							// Horizontal text offset, adjusted to keep the cursor in the visible area.
 							float horizontal_scroll_ = 0.0F;
@@ -106,6 +109,7 @@ namespace Opsiamethystos {
 							Drivers::Keyboard::Source                                                keyboard_;
 							Drivers::Mouse::Source                                                   mouse_;
 							KShared::Colors::Color                                                   text_color_;
+							KShared::Colors::Color                                                   placeholder_color_;
 							KShared::Colors::Color                                                   selection_color_;
 							GreaterThanZeroValue<int>                                                font_size_;
 							std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure_;
@@ -189,7 +193,8 @@ namespace Opsiamethystos {
 									  Drivers::Mouse::Source           mouse,
 									  std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure =
 										  Drivers::Font::measure_text,
-									  std::optional<KShared::Colors::Color> selection_color = std::nullopt);
+									  std::optional<KShared::Colors::Color> selection_color = std::nullopt,
+									  std::string                           placeholder     = {});
 
 							[[nodiscard]]
 							Math::Geometry::Rectangle get_bounds() const {
@@ -199,6 +204,11 @@ namespace Opsiamethystos {
 							[[nodiscard]]
 							const std::string &get_text() const noexcept {
 								return text_;
+							}
+
+							[[nodiscard]]
+							const std::string &get_placeholder() const noexcept {
+								return placeholder_;
 							}
 
 							// The cursor, as a byte offset into get_text(): 0 is before the first
@@ -259,6 +269,10 @@ namespace Opsiamethystos {
 							// the previous text and cursor: a malformed string would let the cursor stop
 							// inside a character.
 							void set_text(std::string text);
+
+							// The placeholder is presentation-only. It is not part of get_text(),
+							// cursor offsets, selection or clipboard operations.
+							void set_placeholder(std::string placeholder);
 
 							// The box has a fixed size, so any slot is accepted. The text does not
 							// change the size of the box. A new width may change the horizontal view.

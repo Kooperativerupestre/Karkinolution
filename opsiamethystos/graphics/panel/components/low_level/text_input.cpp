@@ -106,11 +106,14 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 								   Drivers::Keyboard::Source        keyboard,
 								   Drivers::Mouse::Source           mouse,
 								   std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure,
-								   std::optional<KShared::Colors::Color> selection_color)
+								   std::optional<KShared::Colors::Color> selection_color,
+								   std::string                           placeholder)
 		: background_(bounds, background_color)
+		, placeholder_(std::move(placeholder))
 		, keyboard_(std::move(keyboard))
 		, mouse_(std::move(mouse))
 		, text_color_(text_color)
+		, placeholder_color_(text_color.with_alpha(KShared::Colors::Components::Alpha{0.55F}))
 		, selection_color_(
 			  selection_color.value_or(text_color.with_alpha(KShared::Colors::Components::Alpha{selection_opacity})))
 		, font_size_(font_size)
@@ -144,6 +147,9 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		}
 		if (!measure_) {
 			throw std::invalid_argument("TextInput needs a text measure function");
+		}
+		if (!Utf8::is_valid(placeholder_)) {
+			throw std::invalid_argument("TextInput placeholder must be well-formed UTF-8");
 		}
 	}
 
@@ -329,6 +335,13 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		move_cursor(text_.size(), false);
 	}
 
+	void LowLevel::TextInput::set_placeholder(std::string placeholder) {
+		if (!Utf8::is_valid(placeholder)) {
+			throw std::invalid_argument("TextInput placeholder must be well-formed UTF-8");
+		}
+		placeholder_ = std::move(placeholder);
+	}
+
 	void LowLevel::TextInput::handle_input(const Math::Geometry::Position &origin) {
 		update_focus(origin);
 		follow_drag(origin);
@@ -445,7 +458,14 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 			const auto  bounds = background_.get_bounds();
 			const float x      = bounds.left().value + origin.x + text_padding - horizontal_scroll_;
 			const float y      = bounds.position.y + origin.y - static_cast<float>(font_size_.value()) / 2.0F;
-			Render::draw_simple_text(text_, Math::Geometry::Position{x, y}, font_size_, text_color_);
+			// Select the placeholder only at the rendering boundary. It is never copied into
+			// text_, so editing and get_text() cannot observe presentation state.
+			const bool         show_placeholder = text_.empty() && !focused_ && !placeholder_.empty();
+			const std::string &displayed_text   = show_placeholder ? placeholder_ : text_;
+			Render::draw_simple_text(displayed_text,
+									 Math::Geometry::Position{x, y},
+									 font_size_,
+									 show_placeholder ? placeholder_color_ : text_color_);
 
 			if (focused_) {
 				// The cursor is always visible while focused. Blinking needs an injected time source
