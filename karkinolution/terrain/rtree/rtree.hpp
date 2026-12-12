@@ -306,9 +306,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 			SplitOutput<Id> split(std::vector<Entry<Id>> &entries, size_t min_entries) {
 
-				auto best_ordenation = get_best_ordenation(entries, min_entries).entries;
-
-				size_t split_index = find_best_split_intersection(best_ordenation, min_entries).best_index;
+				auto [split_index, best_ordenation] = get_best_ordenation(entries, min_entries);
 
 				std::vector<std::reference_wrapper<Entry<Id>>> right;
 				std::vector<std::reference_wrapper<Entry<Id>>> left;
