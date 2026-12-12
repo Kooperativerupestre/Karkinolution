@@ -4,6 +4,7 @@
 #include "shared/math/units.hpp"
 
 #include <FastNoise/FastNoise.h>
+#include <cassert>
 #include <karkinolution/terrain/soil/soil.hpp>
 #include <karkinolution/terrain/terrain.hpp>
 #include <shared/math/geometry/models.hpp>
@@ -31,49 +32,75 @@ namespace Karkinolution::Terrain::TerrainFactory {
 		return Soil::SoilTypes::WATER;
 	}
 
-	// Soil height is temporarily fixed to simplify interface and physics development.
-	// Variable heights will be reintroduced later.
-	Territory gen_terrain(const KShared::Math::Units::Size      &size,
-						  int                                    seed,
-						  float                                  scale,
-						  float                                  epsilon,
-						  const KShared::Math::Geometry::Radius &min_radius,
-						  const KShared::Math::Geometry::Radius &max_radius) {
+	Territory gen_terrain(const KShared::Math::Units::Size &size,
+						  int                               seed,
+						  float                             scale,
+						  float                             epsilon,
+						  double                            min_factor,
+						  double                            max_factor) {
+		// Radii are derived from the grid step, so factors must be sane.
+		assert(epsilon > 0.0f);
+		assert(min_factor <= max_factor);
+
+		// Base noise: simplex, scaled to control the size of the soil regions
+		// (a smaller scale gives larger, smoother regions).
 		auto simplex = FastNoise::New<FastNoise::Simplex>();
 		simplex->SetScale(scale);
 
+		// Fractal Brownian motion on top of simplex: each octave adds finer detail,
+		// so region borders are irregular instead of perfectly smooth blobs.
 		auto terrain_noise = FastNoise::New<FastNoise::FractalFBm>();
 		terrain_noise->SetSource(simplex);
 		terrain_noise->SetOctaveCount(5);
-		terrain_noise->SetGain(0.5f);
-		terrain_noise->SetLacunarity(2.0f);
+		terrain_noise->SetGain(0.5f);       // each octave contributes half the amplitude of the previous one
+		terrain_noise->SetLacunarity(2.0f); // each octave doubles the frequency
 
 		Territory territory{size};
 
-		// Territory bounds are centered at the origin. Generating coordinates from
-		// zero to the full size places every soil in one positive quadrant; soils
-		// beyond the centered bounds are then rejected by Territory::add().
-		// Keep the centers inside the radius-adjusted bounds so their soil boxes fit
-		// completely inside the territory.
-		const double half_width   = size.width.value / 2.0;
-		const double half_height  = size.height.value / 2.0;
-		const double first_width  = -half_width + max_radius.value;
-		const double first_height = -half_height + max_radius.value;
-		const double last_width   = half_width - max_radius.value;
-		const double last_height  = half_height - max_radius.value;
+		// The radius is a consequence of the grid step (epsilon), not an independent
+		// parameter. With a factor around 0.5-0.7, neighboring circles barely overlap
+		// and almost no gaps remain between them.
+		const double min_radius = epsilon * min_factor;
+		const double max_radius = epsilon * max_factor;
 
-		for (double width = first_width; width <= last_width; width += epsilon) {
-			for (double height = first_height; height <= last_height; height += epsilon) {
+		// Territory bounds are centered at the origin.
+		const double half_width  = size.width.value / 2.0;
+		const double half_height = size.height.value / 2.0;
 
-				const Vec2 coord{width, height};
+		// Keep every center inside the bounds shrunk by the LARGEST possible radius,
+		// so no circle sticks out of the territory and Territory::add() never rejects one.
+		const double first_x = -half_width + max_radius;
+		const double first_y = -half_height + max_radius;
+		const double last_x  = half_width - max_radius;
+		const double last_y  = half_height - max_radius;
 
+		// The territory is smaller than a single circle: nothing fits, return it empty.
+		if (last_x < first_x || last_y < first_y) {
+			return territory;
+		}
+
+		// Number of grid columns/rows that fit between the first and last center.
+		// Looping by integer index avoids the floating-point drift of `x += epsilon`,
+		// which can accumulate error and skip the last column/row.
+		const int cols = static_cast<int>(std::floor((last_x - first_x) / epsilon)) + 1;
+		const int rows = static_cast<int>(std::floor((last_y - first_y) / epsilon)) + 1;
+
+		for (int i = 0; i < cols; ++i) {
+			for (int j = 0; j < rows; ++j) {
+
+				// Circle center: one per grid cell.
+				const Vec2 coord{first_x + i * epsilon, first_y + j * epsilon};
+
+				// Sample the noise at the center; the value is in roughly [-1, 1].
 				const auto noise_value =
 					terrain_noise->GenSingle2D(static_cast<float>(coord.x), static_cast<float>(coord.y), seed);
 
+				// Map the noise value to a soil type (ROCK / DIRT / SAND / WATER).
 				const auto soil_type = TerrainFactory::get_soil_type(noise_value);
 
-				const auto radius =
-					KShared::Functional::KRandom::RandomGenerators::generate(min_radius.value, max_radius.value);
+				// Small random variation in size so the terrain does not look
+				// like a perfectly regular grid of identical circles.
+				const auto radius = KShared::Functional::KRandom::RandomGenerators::generate(min_radius, max_radius);
 
 				auto soil = Soil::SoilF::gen_soil_piece(soil_type, radius, coord);
 

@@ -71,7 +71,5 @@ namespace Karkinolution::World {
 		, territory(Terrain::TerrainFactory::gen_terrain(preset.size,
 														 preset.seed,
 														 Terrain::TerrainFactory::TerrainScale::NORMAL,
-														 preset.epsilon,
-														 KShared::Math::Geometry::Radius(10.0),
-														 KShared::Math::Geometry::Radius(20.0))) {}
+														 preset.epsilon)) {}
 } // namespace Karkinolution::World

@@ -21,12 +21,12 @@ namespace Karkinolution {
 
 			Soil::SoilTypes get_soil_type(const KShared::Math::LV::CT::SignedNormalizedValue<float> &factor);
 
-			Territory gen_terrain(const KShared::Math::Units::Size      &size,
-								  int                                    seed,
-								  float                                  scale,
-								  float                                  epsilon,
-								  const KShared::Math::Geometry::Radius &min_radius,
-								  const KShared::Math::Geometry::Radius &max_radius);
+			Territory gen_terrain(const KShared::Math::Units::Size &size,
+								  int                               seed,
+								  float                             scale,
+								  float                             epsilon,
+								  double                            min_factor = 0.55,
+								  double                            max_factor = 0.65);
 
 
 		} // namespace TerrainFactory
