@@ -94,8 +94,8 @@ namespace Karkinolution::Terrain::Trees::RTree {
 				return mbr;
 			}
 
-			double compute_axis_margin_score(std::vector<std::reference_wrapper<Entry<Id>>> &entries,
-											 size_t                                          min_entries) {
+			double compute_axis_margin_score(const std::vector<std::reference_wrapper<Entry<Id>>> &entries,
+											 size_t                                                min_entries) {
 				size_t size = entries.size();
 
 				std::vector<Box2D> prefix;
