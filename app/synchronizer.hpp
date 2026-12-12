@@ -2,6 +2,7 @@
 
 #include "app/aliases.hpp"
 #include "app/commanders/concepts.hpp"
+#include "app/graphics/drawer.hpp"
 #include "app/logger.hpp"
 #include "opsiamethystos/graphics/panel/components/component.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/button.hpp"
@@ -161,11 +162,13 @@ namespace KApp {
 
 			WorldEnvironment environment;
 			Viewer           viewer;
+			Graphics::Drawer drawer;
 
 		public:
 
 			Synchronizer(Panel &panel)
-				: viewer(environment, panel) {}
+				: viewer(environment, panel)
+				, drawer(300, 300, Math::Geometry::Position{400, 225}) {}
 
 			bool has_current_world() const {
 				return environment.has_current_world();
@@ -185,6 +188,9 @@ namespace KApp {
 
 			void run() {
 				viewer.run();
+				if (const auto world = environment.take_current_world()) {
+					drawer.draw(world->get());
+				}
 			}
 	};
 } // namespace KApp

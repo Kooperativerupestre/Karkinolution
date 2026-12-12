@@ -43,6 +43,7 @@ namespace KApp {
 					app_logger.log<LogLevel::Debug>("The world of app has not been created");
 				}
 				assert(environment.has_current_world());
+				environment.sync_after_client_connects();
 			}
 
 			void connect();
