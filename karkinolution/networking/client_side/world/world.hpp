@@ -132,7 +132,7 @@ namespace Karkinolution::Networking::ClientSide::World {
 
 				const auto optional_size = Interpreters::Territory::see_territory(client);
 				assert(optional_size);
-				size        = optional_size.value();
+				size        = optional_size.value().size;
 				has_loaded_ = true;
 				return true;
 			}
@@ -264,14 +264,14 @@ namespace Karkinolution::Networking::ClientSide::World {
 					const auto corpse = Interpreters::Corpse::see_corpse(client, all_corpse_ids[i]);
 
 					assert(corpse);
-					const auto has_added = add(corpse);
+					const auto has_added = add(corpse.value());
 					assert(has_added);
 				}
-				for (size_t i = 0; i << all_creature_ids.size(); i++) {
+				for (size_t i = 0; i < all_creature_ids.size(); i++) {
 					const auto creature = Interpreters::Creature::see_creature(client, all_creature_ids[i]);
 
 					assert(creature);
-					const auto has_added = add(creature);
+					const auto has_added = add(creature.value());
 					assert(has_added);
 				}
 				has_loaded_ = true;
