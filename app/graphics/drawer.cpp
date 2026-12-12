@@ -1,5 +1,4 @@
 #include "karkinolution/terrain/soil/soil.hpp"
-#include "opsiamethystos/graphics/render/render.hpp"
 #include "shared/core/color.hpp"
 
 #include <algorithm>
@@ -11,10 +10,10 @@ namespace KApp::Graphics {
 		inline constexpr float CREATURE_VISUAL_SCALE_FACTOR = 75.0F;
 	} // namespace
 
-	Drawer::Drawer(uint64_t width, uint64_t height, Opsiamethystos::Math::Geometry::Position position)
+	Drawer::Drawer(uint64_t width, uint64_t height, Opsiamethystos::Graphics::Panel::Components::Board &board)
 		: width(width)
 		, height(height)
-		, position(position) {}
+		, board(board) {}
 
 	KShared::Colors::Color Drawer::soil_color(Karkinolution::Terrain::Soil::SoilTypes type) {
 		using Karkinolution::Terrain::Soil::SoilTypes;
@@ -53,16 +52,16 @@ namespace KApp::Graphics {
 
 	void Drawer::draw_background() const {
 		const Opsiamethystos::Math::Geometry::Rectangle map{
-			position,
+			{0.0F, 0.0F},
 			Opsiamethystos::Math::Geometry::Width{static_cast<double>(width)},
 			Opsiamethystos::Math::Geometry::Height{static_cast<double>(height)}};
 
-		Opsiamethystos::Render::draw_rectangle(map, KShared::Colors::Presets::Silver);
+		board.draw_rectangle(map, KShared::Colors::Presets::Silver);
 	}
 
 	void Drawer::draw_soils(const World &world) const {
 		const Opsiamethystos::Math::Geometry::Rectangle map{
-			position,
+			{0.0F, 0.0F},
 			Opsiamethystos::Math::Geometry::Width{static_cast<double>(width)},
 			Opsiamethystos::Math::Geometry::Height{static_cast<double>(height)}};
 
@@ -103,7 +102,7 @@ namespace KApp::Graphics {
 			const Opsiamethystos::Math::Geometry::Circle soil_circle{
 				soil_position,
 				Opsiamethystos::Math::Geometry::Radius{static_cast<float>(soil.radius.value) * scale}};
-			Opsiamethystos::Render::draw_circle(soil_circle, soil_color(soil.type));
+			board.draw_circle(soil_circle, soil_color(soil.type));
 		}
 	}
 
@@ -113,8 +112,8 @@ namespace KApp::Graphics {
 		const float scale_x          = static_cast<float>(width) / world_width;
 		const float scale_y          = static_cast<float>(height) / world_height;
 		const float scale            = std::min(scale_x, scale_y);
-		const float map_left         = position.x - static_cast<float>(width) / 2.0F;
-		const float map_top          = position.y - static_cast<float>(height) / 2.0F;
+		const float map_left         = -static_cast<float>(width) / 2.0F;
+		const float map_top          = -static_cast<float>(height) / 2.0F;
 		const float content_offset_x = (static_cast<float>(width) - world_width * scale) / 2.0F;
 		const float content_offset_y = (static_cast<float>(height) - world_height * scale) / 2.0F;
 		const float minimum_x        = -world_width / 2.0F;
@@ -131,12 +130,14 @@ namespace KApp::Graphics {
 													  * CREATURE_VISUAL_SCALE_FACTOR},
 				Opsiamethystos::Math::Geometry::Height{static_cast<double>(creature.morphology.size.height.value)
 													   * scale * CREATURE_VISUAL_SCALE_FACTOR}};
-			Opsiamethystos::Render::draw_rectangle(creature_rectangle, creature_color(creature.specie));
+			board.draw_rectangle(creature_rectangle, creature_color(creature.specie));
 		}
 	}
 
 	void Drawer::draw(const World &world) const {
+		board.clear();
 		draw_background();
+		draw_soils(world);
 		draw_creatures(world);
 	}
 

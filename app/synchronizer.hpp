@@ -4,6 +4,7 @@
 #include "app/commanders/concepts.hpp"
 #include "app/graphics/drawer.hpp"
 #include "app/logger.hpp"
+#include "opsiamethystos/graphics/panel/components/board.hpp"
 #include "opsiamethystos/graphics/panel/components/component.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/button.hpp"
 #include "opsiamethystos/graphics/panel/layout/layout.hpp"
@@ -168,15 +169,22 @@ namespace KApp {
 		private:
 
 
-			WorldEnvironment environment;
-			Viewer           viewer;
-			Graphics::Drawer drawer;
+			WorldEnvironment           environment;
+			std::shared_ptr<Component> board_component;
+			Viewer                     viewer;
+			Graphics::Drawer           drawer;
 
 		public:
 
 			Synchronizer(Panel &panel)
-				: viewer(environment, panel)
-				, drawer(300, 300, Math::Geometry::Position{400, 225}) {}
+				: board_component(std::make_shared<Component>(Opsiamethystos::Graphics::Panel::Components::Board{
+					  Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 300, 300}}))
+				, viewer(environment, panel)
+				, drawer(300,
+						 300,
+						 std::get<Opsiamethystos::Graphics::Panel::Components::Board>(board_component->get_data())) {
+				panel.add(board_component);
+			}
 
 			bool has_current_world() const {
 				return environment.has_current_world();

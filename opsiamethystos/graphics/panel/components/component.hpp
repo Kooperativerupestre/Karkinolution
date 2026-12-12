@@ -1,5 +1,6 @@
 #pragma once
 
+#include "opsiamethystos/graphics/panel/components/board.hpp"
 #include "opsiamethystos/graphics/panel/components/identity.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/button.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/circle.hpp"
@@ -30,6 +31,7 @@ namespace Opsiamethystos {
 			namespace Components {
 
 				using AllComponents = std::variant<LowLevel::Button::RectangleButton,
+												   Board,
 												   LowLevel::Circle,
 												   LowLevel::CircleLabel,
 												   LowLevel::Line,

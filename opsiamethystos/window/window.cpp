@@ -35,7 +35,7 @@ namespace Opsiamethystos {
 			, height(height)
 			, title_(std::move(title))
 			, background_color(std::move(background_color)) {
-			InitWindow(width, height, title.c_str());
+			InitWindow(width, height, title_.c_str());
 			set_fps();
 		}
 

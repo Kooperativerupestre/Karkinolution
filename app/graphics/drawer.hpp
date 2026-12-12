@@ -1,6 +1,7 @@
 #pragma once
 #include "karkinolution/organism/entities/creature/ontology.hpp"
 #include "karkinolution/terrain/soil/soil.hpp"
+#include "opsiamethystos/graphics/panel/components/board.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 #include "shared/core/color.hpp"
 
@@ -12,8 +13,8 @@ namespace KApp {
 		class Drawer {
 			private:
 
-				uint64_t                                 width, height;
-				Opsiamethystos::Math::Geometry::Position position;
+				uint64_t                                            width, height;
+				Opsiamethystos::Graphics::Panel::Components::Board &board;
 
 				static KShared::Colors::Color soil_color(Karkinolution::Terrain::Soil::SoilTypes type);
 				static KShared::Colors::Color
@@ -25,7 +26,7 @@ namespace KApp {
 
 			public:
 
-				Drawer(uint64_t width, uint64_t height, Opsiamethystos::Math::Geometry::Position position);
+				Drawer(uint64_t width, uint64_t height, Opsiamethystos::Graphics::Panel::Components::Board &board);
 
 				void draw(const World &world) const;
 		};
