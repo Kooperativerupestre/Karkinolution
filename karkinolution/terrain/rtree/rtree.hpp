@@ -30,42 +30,44 @@
 // ============================================================
 
 namespace Karkinolution::Terrain::Trees::RTree {
+	template <typename Id> struct OrphanEntry {
+			Entry<Id> entry;
+			size_t    depth;
+	};
+
+	enum class SplitRootOutput : uint8_t {
+		RIGHT,
+		LEFT
+	};
+
+	struct FindSplitOutput {
+			size_t best_index;
+			double total_score;
+	};
+
+	template <typename Id> struct GetBestOrdenationOutput {
+			size_t                                         best_index;
+			std::vector<std::reference_wrapper<Entry<Id>>> entries;
+	};
+
+	template <typename Id> struct SplitOutput {
+			std::vector<std::reference_wrapper<Entry<Id>>> left;
+			std::vector<std::reference_wrapper<Entry<Id>>> right;
+	};
+
+	template <typename Id> struct FindSoilPieceOutput {
+			std::vector<std::reference_wrapper<Node<Id>>> path;
+			std::optional<size_t>                         index = std::nullopt;
+			bool                                          found;
+	};
+
+	struct _Internal_FindSoilPieceOutput {
+			bool                  found;
+			std::optional<size_t> index = std::nullopt;
+	};
+
 	namespace RStarTreeMotor {
-		struct FindSplitOutput {
-				size_t best_index;
-				double total_score;
-		};
 
-		template <typename Id> struct GetBestOrdenationOutput {
-				size_t                                         best_index;
-				std::vector<std::reference_wrapper<Entry<Id>>> entries;
-		};
-
-		template <typename Id> struct SplitOutput {
-				std::vector<std::reference_wrapper<Entry<Id>>> left;
-				std::vector<std::reference_wrapper<Entry<Id>>> right;
-		};
-
-		template <typename Id> struct FindSoilPieceOutput {
-				std::vector<std::reference_wrapper<Node<Id>>> path;
-				std::optional<size_t>                         index = std::nullopt;
-				bool                                          found;
-		};
-
-		struct _Internal_FindSoilPieceOutput {
-				bool                  found;
-				std::optional<size_t> index = std::nullopt;
-		};
-
-		template <typename Id> struct OrphanEntry {
-				Entry<Id> entry;
-				size_t    depth;
-		};
-
-		enum class SplitRootOutput : uint8_t {
-			RIGHT,
-			LEFT
-		};
 
 		// namespace RStarTreeMotor
 
@@ -286,6 +288,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		}
 
 	} // namespace RStarTreeMotor
+
 } // namespace Karkinolution::Terrain::Trees::RTree
 
 // ============================================================
@@ -333,8 +336,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 			std::vector<Id> find(const Box2D &box, const std::vector<Entry<Id>> &entries, std::vector<Id> &ids) const;
 
-			RStarTreeMotor::_Internal_FindSoilPieceOutput
-			find_node(Id id, std::vector<std::reference_wrapper<Node<Id>>> &path);
+			_Internal_FindSoilPieceOutput find_node(Id id, std::vector<std::reference_wrapper<Node<Id>>> &path);
 
 			void
 			insert_entry(Entry<Id> entry, std::vector<std::reference_wrapper<Node<Id>>> path, bool already_reinserted);
@@ -353,7 +355,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 			void refresh_mbrs(Node<Id> &node);
 			void refresh_path_mbrs(std::vector<std::reference_wrapper<Node<Id>>> &path);
 
-			RStarTreeMotor::FindSoilPieceOutput<Id> find(Id id);
+			FindSoilPieceOutput<Id> find(Id id);
 
 			bool   exists_impl(const Node<Id> &node, Id id) const;
 			size_t leaf_depth() const;
@@ -559,18 +561,18 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 		auto split_output = RStarTreeMotor::split(old_root.entries, MIN_ENTRIES);
 
-		std::optional<RStarTreeMotor::SplitRootOutput> output = std::nullopt;
+		std::optional<SplitRootOutput> output = std::nullopt;
 
 		if (target.has_value()) {
 			for (const auto &entry : split_output.left) {
 				if (std::holds_alternative<std::unique_ptr<Node<Id>>>(entry.get().content)) {
-					output = RStarTreeMotor::SplitRootOutput::LEFT;
+					output = SplitRootOutput::LEFT;
 				}
 			}
 
 			for (const auto &entry : split_output.right) {
 				if (std::holds_alternative<std::unique_ptr<Node<Id>>>(entry.get().content)) {
-					output = RStarTreeMotor::SplitRootOutput::RIGHT;
+					output = SplitRootOutput::RIGHT;
 				}
 			}
 		}
@@ -615,7 +617,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 			return std::nullopt;
 		}
 
-		if (output == RStarTreeMotor::SplitRootOutput::LEFT) {
+		if (output == SplitRootOutput::LEFT) {
 			return std::ref(old_root.entries[0]);
 		} else {
 			return std::ref(old_root.entries[1]);
@@ -631,7 +633,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 		size_t path_size = path.size();
 
-		std::vector<RStarTreeMotor::OrphanEntry<Id>> removed_entries;
+		std::vector<OrphanEntry<Id>> removed_entries;
 
 		leaf.entries.push_back(std::move(entry));
 
@@ -665,8 +667,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 				std::ranges::sort(indices_to_remove, std::greater<>());
 
 				for (size_t idx : indices_to_remove) {
-					removed_entries.push_back(
-						RStarTreeMotor::OrphanEntry{std::move(leaf.entries[idx]), path.size() - 1});
+					removed_entries.push_back(OrphanEntry{std::move(leaf.entries[idx]), path.size() - 1});
 
 					leaf.entries.erase(leaf.entries.begin() + idx);
 				}
@@ -824,7 +825,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		return ids;
 	}
 
-	template <typename Id> RStarTreeMotor::FindSoilPieceOutput<Id> RStarTree<Id>::find(Id id) {
+	template <typename Id> FindSoilPieceOutput<Id> RStarTree<Id>::find(Id id) {
 		std::vector<std::reference_wrapper<Node<Id>>> path{*root_};
 
 		auto output = find_node(id, path);
@@ -833,8 +834,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 	}
 
 	template <typename Id>
-	RStarTreeMotor::_Internal_FindSoilPieceOutput
-	RStarTree<Id>::find_node(Id id, std::vector<std::reference_wrapper<Node<Id>>> &path) {
+	_Internal_FindSoilPieceOutput RStarTree<Id>::find_node(Id id, std::vector<std::reference_wrapper<Node<Id>>> &path) {
 
 		for (size_t i = 0; i < path.back().get().entries.size(); i++) {
 
@@ -877,7 +877,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 		auto &path_entries = path.back().get().entries;
 
-		std::vector<RStarTreeMotor::OrphanEntry<Id>> orphaned_entries;
+		std::vector<OrphanEntry<Id>> orphaned_entries;
 
 		path_entries.erase(path_entries.begin() + find_output.index.value());
 
@@ -892,8 +892,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 				for (size_t n_i = node_size; n_i-- > 0;) {
 
-					orphaned_entries.push_back(
-						RStarTreeMotor::OrphanEntry{.entry = std::move(node.entries[n_i]), .depth = i});
+					orphaned_entries.push_back(OrphanEntry{.entry = std::move(node.entries[n_i]), .depth = i});
 
 					node.entries.erase(node.entries.begin() + n_i);
 				}
