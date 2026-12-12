@@ -9,16 +9,16 @@
 
 using Karkinolution::Terrain::Soil::SoilPieceId;
 using Karkinolution::Terrain::Trees::RTree::Box2D;
+using Karkinolution::Terrain::Trees::RTree::Entry;
+using Karkinolution::Terrain::Trees::RTree::Node;
 using Karkinolution::Terrain::Trees::RTree::NodeType;
 using Karkinolution::Terrain::Trees::RTree::RStarTree;
-using Karkinolution::Terrain::Trees::RTree::RtreeEntry;
-using Karkinolution::Terrain::Trees::RTree::RtreeNode;
 using KShared::Math::Vec::Vec2;
 namespace RStarTreeMotor = Karkinolution::Terrain::Trees::RTree::RStarTreeMotor;
 
 using TRStarTree  = RStarTree<SoilPieceId>;
-using TRTreeNode  = RtreeNode<SoilPieceId>;
-using TRTreeEntry = RtreeEntry<SoilPieceId>;
+using TRTreeNode  = Node<SoilPieceId>;
+using TRTreeEntry = Entry<SoilPieceId>;
 
 namespace {
 

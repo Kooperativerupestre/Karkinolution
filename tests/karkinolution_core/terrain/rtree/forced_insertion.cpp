@@ -74,16 +74,16 @@
 
 using Karkinolution::Terrain::Soil::SoilPieceId;
 using Karkinolution::Terrain::Trees::RTree::Box2D;
+using Karkinolution::Terrain::Trees::RTree::Entry;
+using Karkinolution::Terrain::Trees::RTree::Node;
 using Karkinolution::Terrain::Trees::RTree::NodeType;
 using Karkinolution::Terrain::Trees::RTree::RStarTree;
-using Karkinolution::Terrain::Trees::RTree::RtreeEntry;
-using Karkinolution::Terrain::Trees::RTree::RtreeNode;
 using KShared::Math::Vec::Vec2;
 namespace Box2DMotor = Karkinolution::Terrain::Trees::RTree::Box2DMotor;
 
-using TRStarTree  = RStarTree<SoilPieceId>;
-using TRTreeNode  = RtreeNode<SoilPieceId>;
-using TRTreeEntry = RtreeEntry<SoilPieceId>;
+using Tree        = RStarTree<SoilPieceId>;
+using TRTreeNode  = Node<SoilPieceId>;
+using TRTreeEntry = Entry<SoilPieceId>;
 
 namespace {
 	constexpr double world_size = 100.0;
@@ -136,10 +136,10 @@ namespace {
 
 	std::optional<std::string>
 	find_violation(const TRTreeNode &node, size_t depth, std::optional<size_t> &leaf_depth, bool is_root) {
-		if (node.entries.size() > TRStarTree::MAX_ENTRIES) {
+		if (node.entries.size() > Tree::MAX_ENTRIES) {
 			return "node has more than MAX_ENTRIES entries";
 		}
-		if (!is_root && node.entries.size() < TRStarTree::MIN_ENTRIES) {
+		if (!is_root && node.entries.size() < Tree::MIN_ENTRIES) {
 			return "non-root node has fewer than MIN_ENTRIES entries";
 		}
 
@@ -176,7 +176,7 @@ namespace {
 		return std::nullopt;
 	}
 
-	std::optional<std::string> check_tree(const TRStarTree &tree) {
+	std::optional<std::string> check_tree(const Tree &tree) {
 		std::optional<size_t> leaf_depth;
 		return find_violation(tree.root(), 0, leaf_depth, true);
 	}
@@ -185,7 +185,7 @@ namespace {
 	// Returns a description of the first problem, or std::nullopt when the tree stayed sound.
 	std::optional<std::string> run_seed(uint64_t seed) {
 		const auto               boxes = make_terrain_like_boxes(seed);
-		TRStarTree               tree;
+		Tree                     tree;
 		std::vector<SoilPieceId> inserted;
 
 		for (size_t i = 0; i < boxes.size(); ++i) {

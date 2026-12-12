@@ -37,19 +37,19 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		};
 
 		template <typename Id> struct GetBestOrdenationOutput {
-				size_t                                              best_index;
-				std::vector<std::reference_wrapper<RtreeEntry<Id>>> entries;
+				size_t                                         best_index;
+				std::vector<std::reference_wrapper<Entry<Id>>> entries;
 		};
 
 		template <typename Id> struct SplitOutput {
-				std::vector<std::reference_wrapper<RtreeEntry<Id>>> left;
-				std::vector<std::reference_wrapper<RtreeEntry<Id>>> right;
+				std::vector<std::reference_wrapper<Entry<Id>>> left;
+				std::vector<std::reference_wrapper<Entry<Id>>> right;
 		};
 
 		template <typename Id> struct FindSoilPieceOutput {
-				std::vector<std::reference_wrapper<RtreeNode<Id>>> path;
-				std::optional<size_t>                              index = std::nullopt;
-				bool                                               found;
+				std::vector<std::reference_wrapper<Node<Id>>> path;
+				std::optional<size_t>                         index = std::nullopt;
+				bool                                          found;
 		};
 
 		struct _Internal_FindSoilPieceOutput {
@@ -58,8 +58,8 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		};
 
 		template <typename Id> struct OrphanEntry {
-				RtreeEntry<Id> entry;
-				size_t         depth;
+				Entry<Id> entry;
+				size_t    depth;
 		};
 
 		enum class SplitRootOutput : uint8_t {
@@ -69,8 +69,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 		// namespace RStarTreeMotor
 
-		template <typename Id>
-		Box2D calculate_mbr(const std::vector<RtreeEntry<Id>> &entries, size_t begin, size_t end) {
+		template <typename Id> Box2D calculate_mbr(const std::vector<Entry<Id>> &entries, size_t begin, size_t end) {
 			Box2D mbr = entries[begin].box;
 
 			for (size_t i = begin + 1; i < end; i++) {
@@ -81,8 +80,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		}
 
 		template <typename Id>
-		Box2D
-		calculate_mbr(const std::vector<std::reference_wrapper<RtreeEntry<Id>>> &entries, size_t begin, size_t end) {
+		Box2D calculate_mbr(const std::vector<std::reference_wrapper<Entry<Id>>> &entries, size_t begin, size_t end) {
 			Box2D mbr = entries[begin].get().box;
 
 			for (size_t i = begin + 1; i < end; i++) {
@@ -93,8 +91,8 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		}
 
 		template <typename Id>
-		FindSplitOutput find_best_split_margin(std::vector<std::reference_wrapper<RtreeEntry<Id>>> &entries,
-											   size_t                                               min_entries) {
+		FindSplitOutput find_best_split_margin(std::vector<std::reference_wrapper<Entry<Id>>> &entries,
+											   size_t                                          min_entries) {
 			size_t size = entries.size();
 
 			std::vector<Box2D> prefix;
@@ -145,8 +143,8 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		}
 
 		template <typename Id>
-		FindSplitOutput find_best_split_intersection(std::vector<std::reference_wrapper<RtreeEntry<Id>>> &entries,
-													 size_t                                               min_entries) {
+		FindSplitOutput find_best_split_intersection(std::vector<std::reference_wrapper<Entry<Id>>> &entries,
+													 size_t                                          min_entries) {
 
 			size_t size = entries.size();
 
@@ -201,9 +199,9 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		}
 
 		template <typename Id>
-		FindSplitOutput find_best_split_intersection(std::vector<RtreeEntry<Id>> &entries, size_t min_entries) {
+		FindSplitOutput find_best_split_intersection(std::vector<Entry<Id>> &entries, size_t min_entries) {
 
-			std::vector<std::reference_wrapper<RtreeEntry<Id>>> pointers;
+			std::vector<std::reference_wrapper<Entry<Id>>> pointers;
 			pointers.reserve(entries.size());
 
 			for (auto &entry : entries) {
@@ -214,8 +212,8 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		}
 
 		template <typename Id>
-		GetBestOrdenationOutput<Id> get_best_ordenation(std::vector<RtreeEntry<Id>> &entries, size_t min_entries) {
-			std::array<std::array<std::vector<std::reference_wrapper<RtreeEntry<Id>>>, 2>, 2> ordenations;
+		GetBestOrdenationOutput<Id> get_best_ordenation(std::vector<Entry<Id>> &entries, size_t min_entries) {
+			std::array<std::array<std::vector<std::reference_wrapper<Entry<Id>>>, 2>, 2> ordenations;
 
 			for (auto &entry : entries) {
 				ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MAX)].push_back(entry);
@@ -225,36 +223,32 @@ namespace Karkinolution::Terrain::Trees::RTree {
 				ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MIN)].push_back(entry);
 			}
 
-			std::ranges::sort(
-				ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MAX)],
-				[](const std::reference_wrapper<RtreeEntry<Id>> A, const std::reference_wrapper<RtreeEntry<Id>> B) {
-					return std::pair{A.get().box.max.x, A.get().box.min.x}
-					< std::pair{B.get().box.max.x, B.get().box.min.x};
-				});
+			std::ranges::sort(ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MAX)],
+							  [](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+								  return std::pair{A.get().box.max.x, A.get().box.min.x}
+								  < std::pair{B.get().box.max.x, B.get().box.min.x};
+							  });
 
-			std::ranges::sort(
-				ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MIN)],
-				[](const std::reference_wrapper<RtreeEntry<Id>> A, const std::reference_wrapper<RtreeEntry<Id>> B) {
-					return std::pair{A.get().box.min.x, A.get().box.max.x}
-					< std::pair{B.get().box.min.x, B.get().box.max.x};
-				});
+			std::ranges::sort(ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MIN)],
+							  [](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+								  return std::pair{A.get().box.min.x, A.get().box.max.x}
+								  < std::pair{B.get().box.min.x, B.get().box.max.x};
+							  });
 
-			std::ranges::sort(
-				ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MAX)],
-				[](const std::reference_wrapper<RtreeEntry<Id>> A, const std::reference_wrapper<RtreeEntry<Id>> B) {
-					return std::pair{A.get().box.max.y, A.get().box.min.y}
-					< std::pair{B.get().box.max.y, B.get().box.min.y};
-				});
+			std::ranges::sort(ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MAX)],
+							  [](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+								  return std::pair{A.get().box.max.y, A.get().box.min.y}
+								  < std::pair{B.get().box.max.y, B.get().box.min.y};
+							  });
 
-			std::ranges::sort(
-				ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MIN)],
-				[](const std::reference_wrapper<RtreeEntry<Id>> A, const std::reference_wrapper<RtreeEntry<Id>> B) {
-					return std::pair{A.get().box.min.y, A.get().box.max.y}
-					< std::pair{B.get().box.min.y, B.get().box.max.y};
-				});
+			std::ranges::sort(ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MIN)],
+							  [](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+								  return std::pair{A.get().box.min.y, A.get().box.max.y}
+								  < std::pair{B.get().box.min.y, B.get().box.max.y};
+							  });
 
-			double                                               best_score = std::numeric_limits<double>::infinity();
-			std::vector<std::reference_wrapper<RtreeEntry<Id>>>* ptr        = nullptr;
+			double                                          best_score = std::numeric_limits<double>::infinity();
+			std::vector<std::reference_wrapper<Entry<Id>>>* ptr        = nullptr;
 
 			for (auto &axis : ordenations) {
 				for (auto &bound : axis) {
@@ -271,14 +265,14 @@ namespace Karkinolution::Terrain::Trees::RTree {
 			return {.best_index = find_best_split_intersection(*ptr, min_entries).best_index, .entries = *ptr};
 		}
 
-		template <typename Id> SplitOutput<Id> split(std::vector<RtreeEntry<Id>> &entries, size_t min_entries) {
+		template <typename Id> SplitOutput<Id> split(std::vector<Entry<Id>> &entries, size_t min_entries) {
 
 			auto best_ordenation = get_best_ordenation(entries, min_entries).entries;
 
 			size_t split_index = find_best_split_intersection(best_ordenation, min_entries).best_index;
 
-			std::vector<std::reference_wrapper<RtreeEntry<Id>>> right;
-			std::vector<std::reference_wrapper<RtreeEntry<Id>>> left;
+			std::vector<std::reference_wrapper<Entry<Id>>> right;
+			std::vector<std::reference_wrapper<Entry<Id>>> left;
 
 			for (size_t i = 0; i < best_ordenation.size(); i++) {
 				if (i < split_index) {
@@ -320,51 +314,48 @@ namespace Karkinolution::Terrain::Trees::RTree {
 			int             size() const;
 			void            clear();
 
-			const RtreeNode<Id> &root() const {
+			const Node<Id> &root() const {
 				return *root_.get();
 			}
 
 		private:
 
-			std::unique_ptr<RtreeNode<Id>> root_;
+			std::unique_ptr<Node<Id>> root_;
 
-			void get_all_ids(std::vector<Id> &ids, const RtreeNode<Id> &node) const;
+			void get_all_ids(std::vector<Id> &ids, const Node<Id> &node) const;
 
-			void size(int &count, const RtreeNode<Id> &node) const;
+			void size(int &count, const Node<Id> &node) const;
 
-			void split(RtreeNode<Id> &leaf, RtreeNode<Id>* parent);
+			void split(Node<Id> &leaf, Node<Id>* parent);
 
-			std::optional<std::reference_wrapper<RtreeEntry<Id>>>
-			split_root(RtreeNode<Id> &old_root, std::optional<RtreeNode<Id>*> target = std::nullopt);
+			std::optional<std::reference_wrapper<Entry<Id>>> split_root(Node<Id>                &old_root,
+																		std::optional<Node<Id>*> target = std::nullopt);
 
-			std::vector<Id>
-			find(const Box2D &box, const std::vector<RtreeEntry<Id>> &entries, std::vector<Id> &ids) const;
+			std::vector<Id> find(const Box2D &box, const std::vector<Entry<Id>> &entries, std::vector<Id> &ids) const;
 
 			RStarTreeMotor::_Internal_FindSoilPieceOutput
-			find_node(Id id, std::vector<std::reference_wrapper<RtreeNode<Id>>> &path);
+			find_node(Id id, std::vector<std::reference_wrapper<Node<Id>>> &path);
 
-			void insert_entry(RtreeEntry<Id>                                     entry,
-							  std::vector<std::reference_wrapper<RtreeNode<Id>>> path,
-							  bool                                               already_reinserted);
+			void
+			insert_entry(Entry<Id> entry, std::vector<std::reference_wrapper<Node<Id>>> path, bool already_reinserted);
 
-			size_t choose_by_enlargement(RtreeNode<Id> &node, const Box2D &box);
+			size_t choose_by_enlargement(Node<Id> &node, const Box2D &box);
 
-			size_t choose_by_overlap(RtreeNode<Id> &node, const Box2D &box);
+			size_t choose_by_overlap(Node<Id> &node, const Box2D &box);
 
-			void choose_leaf(std::vector<std::reference_wrapper<RtreeNode<Id>>> &nodes, const Box2D &box);
+			void choose_leaf(std::vector<std::reference_wrapper<Node<Id>>> &nodes, const Box2D &box);
 
-			void reinsert_orphan(RtreeEntry<Id> entry, size_t depth);
+			void reinsert_orphan(Entry<Id> entry, size_t depth);
 
-			void choose_node_at_depth(std::vector<std::reference_wrapper<RtreeNode<Id>>> &nodes,
-									  const Box2D                                        &box,
-									  size_t                                              depth);
+			void
+			choose_node_at_depth(std::vector<std::reference_wrapper<Node<Id>>> &nodes, const Box2D &box, size_t depth);
 
-			void refresh_mbrs(RtreeNode<Id> &node);
-			void refresh_path_mbrs(std::vector<std::reference_wrapper<RtreeNode<Id>>> &path);
+			void refresh_mbrs(Node<Id> &node);
+			void refresh_path_mbrs(std::vector<std::reference_wrapper<Node<Id>>> &path);
 
 			RStarTreeMotor::FindSoilPieceOutput<Id> find(Id id);
 
-			bool   exists_impl(const RtreeNode<Id> &node, Id id) const;
+			bool   exists_impl(const Node<Id> &node, Id id) const;
 			size_t leaf_depth() const;
 
 			// ============================================================
@@ -374,10 +365,9 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 	template <typename Id>
 	RStarTree<Id>::RStarTree()
-		: root_(std::make_unique<RtreeNode<Id>>(
-			  RtreeNode<Id>{.type = NodeType::LEAF, .box = std::nullopt, .entries = {}})) {}
+		: root_(std::make_unique<Node<Id>>(Node<Id>{.type = NodeType::LEAF, .box = std::nullopt, .entries = {}})) {}
 
-	template <typename Id> size_t RStarTree<Id>::choose_by_enlargement(RtreeNode<Id> &node, const Box2D &box) {
+	template <typename Id> size_t RStarTree<Id>::choose_by_enlargement(Node<Id> &node, const Box2D &box) {
 
 		size_t best_index = 0;
 
@@ -404,12 +394,12 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		return best_index;
 	}
 
-	template <typename Id> size_t RStarTree<Id>::choose_by_overlap(RtreeNode<Id> &node, const Box2D &box) {
+	template <typename Id> size_t RStarTree<Id>::choose_by_overlap(Node<Id> &node, const Box2D &box) {
 
 		auto &node_children      = node.entries;
 		auto  node_children_size = node_children.size();
 
-		std::vector<std::reference_wrapper<RtreeEntry<Id>>> entries;
+		std::vector<std::reference_wrapper<Entry<Id>>> entries;
 		entries.reserve(node_children_size);
 
 		std::vector<double> enlargement_list;
@@ -463,18 +453,18 @@ namespace Karkinolution::Terrain::Trees::RTree {
 	}
 
 	template <typename Id> size_t RStarTree<Id>::leaf_depth() const {
-		size_t               depth = 0;
-		const RtreeNode<Id>* node  = root_.get();
+		size_t          depth = 0;
+		const Node<Id>* node  = root_.get();
 
 		while (node->type != NodeType::LEAF) {
-			node = std::get<std::unique_ptr<RtreeNode<Id>>>(node->entries[0].content).get();
+			node = std::get<std::unique_ptr<Node<Id>>>(node->entries[0].content).get();
 			++depth;
 		}
 		return depth;
 	}
 
 	template <typename Id>
-	void RStarTree<Id>::choose_leaf(std::vector<std::reference_wrapper<RtreeNode<Id>>> &nodes, const Box2D &box) {
+	void RStarTree<Id>::choose_leaf(std::vector<std::reference_wrapper<Node<Id>>> &nodes, const Box2D &box) {
 
 		auto &last_node = nodes.back().get();
 
@@ -484,9 +474,9 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 		bool children_are_leaves = false;
 
-		if (std::holds_alternative<std::unique_ptr<RtreeNode<Id>>>(last_node.entries[0].content)) {
+		if (std::holds_alternative<std::unique_ptr<Node<Id>>>(last_node.entries[0].content)) {
 
-			auto &first_child = *std::get<std::unique_ptr<RtreeNode<Id>>>(last_node.entries[0].content);
+			auto &first_child = *std::get<std::unique_ptr<Node<Id>>>(last_node.entries[0].content);
 
 			children_are_leaves = first_child.type == NodeType::LEAF;
 		}
@@ -494,21 +484,21 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		size_t best_index =
 			children_are_leaves ? choose_by_overlap(last_node, box) : choose_by_enlargement(last_node, box);
 
-		RtreeNode<Id> &child = *std::get<std::unique_ptr<RtreeNode<Id>>>(last_node.entries[best_index].content);
+		Node<Id> &child = *std::get<std::unique_ptr<Node<Id>>>(last_node.entries[best_index].content);
 
 		nodes.push_back(child);
 
 		choose_leaf(nodes, box);
 	}
 
-	template <typename Id> void RStarTree<Id>::split(RtreeNode<Id> &node, RtreeNode<Id>* parent) {
+	template <typename Id> void RStarTree<Id>::split(Node<Id> &node, Node<Id>* parent) {
 
 		const NodeType node_type = node.type;
 
 		auto split_output = RStarTreeMotor::split(node.entries, MIN_ENTRIES);
 
-		std::vector<RtreeEntry<Id>> left_entries;
-		std::vector<RtreeEntry<Id>> right_entries;
+		std::vector<Entry<Id>> left_entries;
+		std::vector<Entry<Id>> right_entries;
 
 		left_entries.reserve(split_output.left.size());
 		right_entries.reserve(split_output.right.size());
@@ -530,7 +520,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 			node.box = RStarTreeMotor::calculate_mbr(node.entries, 0, node.entries.size());
 		}
 
-		auto right_node = std::make_unique<RtreeNode<Id>>();
+		auto right_node = std::make_unique<Node<Id>>();
 
 		right_node->type    = node_type;
 		right_node->entries = std::move(right_entries);
@@ -540,9 +530,9 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 		for (auto &entry : parent->entries) {
 
-			if (std::holds_alternative<std::unique_ptr<RtreeNode<Id>>>(entry.content)) {
+			if (std::holds_alternative<std::unique_ptr<Node<Id>>>(entry.content)) {
 
-				auto &child = std::get<std::unique_ptr<RtreeNode<Id>>>(entry.content);
+				auto &child = std::get<std::unique_ptr<Node<Id>>>(entry.content);
 
 				if (child.get() == &node) {
 
@@ -558,12 +548,12 @@ namespace Karkinolution::Terrain::Trees::RTree {
 			throw KShared::Errors::SimulationError("Node must be in parent");
 		}
 
-		parent->entries.push_back(RtreeEntry<Id>{.box = right_node->box.value(), .content = std::move(right_node)});
+		parent->entries.push_back(Entry<Id>{.box = right_node->box.value(), .content = std::move(right_node)});
 	}
 
 	template <typename Id>
-	std::optional<std::reference_wrapper<RtreeEntry<Id>>>
-	RStarTree<Id>::split_root(RtreeNode<Id> &old_root, std::optional<RtreeNode<Id>*> target) {
+	std::optional<std::reference_wrapper<Entry<Id>>> RStarTree<Id>::split_root(Node<Id>                &old_root,
+																			   std::optional<Node<Id>*> target) {
 
 		const NodeType node_type = old_root.type;
 
@@ -573,20 +563,20 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 		if (target.has_value()) {
 			for (const auto &entry : split_output.left) {
-				if (std::holds_alternative<std::unique_ptr<RtreeNode<Id>>>(entry.get().content)) {
+				if (std::holds_alternative<std::unique_ptr<Node<Id>>>(entry.get().content)) {
 					output = RStarTreeMotor::SplitRootOutput::LEFT;
 				}
 			}
 
 			for (const auto &entry : split_output.right) {
-				if (std::holds_alternative<std::unique_ptr<RtreeNode<Id>>>(entry.get().content)) {
+				if (std::holds_alternative<std::unique_ptr<Node<Id>>>(entry.get().content)) {
 					output = RStarTreeMotor::SplitRootOutput::RIGHT;
 				}
 			}
 		}
 
-		std::vector<RtreeEntry<Id>> left_entries;
-		std::vector<RtreeEntry<Id>> right_entries;
+		std::vector<Entry<Id>> left_entries;
+		std::vector<Entry<Id>> right_entries;
 
 		left_entries.reserve(split_output.left.size());
 		right_entries.reserve(split_output.right.size());
@@ -599,13 +589,13 @@ namespace Karkinolution::Terrain::Trees::RTree {
 			right_entries.push_back(std::move(entry.get()));
 		}
 
-		auto left_node = std::make_unique<RtreeNode<Id>>();
+		auto left_node = std::make_unique<Node<Id>>();
 
 		left_node->type    = node_type;
 		left_node->entries = std::move(left_entries);
 		left_node->box     = RStarTreeMotor::calculate_mbr(left_node->entries, 0, left_node->entries.size());
 
-		auto right_node = std::make_unique<RtreeNode<Id>>();
+		auto right_node = std::make_unique<Node<Id>>();
 
 		right_node->type    = node_type;
 		right_node->entries = std::move(right_entries);
@@ -615,9 +605,9 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		old_root.type = NodeType::INTERNAL;
 		old_root.entries.clear();
 
-		old_root.entries.push_back(RtreeEntry<Id>{.box = left_node->box.value(), .content = std::move(left_node)});
+		old_root.entries.push_back(Entry<Id>{.box = left_node->box.value(), .content = std::move(left_node)});
 
-		old_root.entries.push_back(RtreeEntry<Id>{.box = right_node->box.value(), .content = std::move(right_node)});
+		old_root.entries.push_back(Entry<Id>{.box = right_node->box.value(), .content = std::move(right_node)});
 
 		old_root.box = RStarTreeMotor::calculate_mbr(old_root.entries, 0, old_root.entries.size());
 
@@ -633,9 +623,9 @@ namespace Karkinolution::Terrain::Trees::RTree {
 	}
 
 	template <typename Id>
-	void RStarTree<Id>::insert_entry(RtreeEntry<Id>                                     entry,
-									 std::vector<std::reference_wrapper<RtreeNode<Id>>> path,
-									 bool                                               already_reinserted) {
+	void RStarTree<Id>::insert_entry(Entry<Id>                                     entry,
+									 std::vector<std::reference_wrapper<Node<Id>>> path,
+									 bool                                          already_reinserted) {
 
 		auto &leaf = path.back().get();
 
@@ -707,7 +697,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 			auto &split_entry = entry->get();
 
-			auto* split_node = std::get<std::unique_ptr<RtreeNode<Id>>>(split_entry.content).get();
+			auto* split_node = std::get<std::unique_ptr<Node<Id>>>(split_entry.content).get();
 
 			path.insert(path.begin() + 1, *split_node);
 		}
@@ -718,16 +708,16 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 	template <typename Id> void RStarTree<Id>::insert(Id id, const Box2D &box, bool already_reinserted) {
 
-		std::vector<std::reference_wrapper<RtreeNode<Id>>> path{*root_};
+		std::vector<std::reference_wrapper<Node<Id>>> path{*root_};
 
 		choose_leaf(path, box);
 
-		insert_entry(RtreeEntry<Id>{.box = box, .content = id}, std::move(path), already_reinserted);
+		insert_entry(Entry<Id>{.box = box, .content = id}, std::move(path), already_reinserted);
 	}
 
-	template <typename Id> void RStarTree<Id>::reinsert_orphan(RtreeEntry<Id> entry, size_t depth) {
+	template <typename Id> void RStarTree<Id>::reinsert_orphan(Entry<Id> entry, size_t depth) {
 
-		std::vector<std::reference_wrapper<RtreeNode<Id>>> path{*root_};
+		std::vector<std::reference_wrapper<Node<Id>>> path{*root_};
 
 		choose_node_at_depth(path, entry.box, depth);
 
@@ -735,30 +725,29 @@ namespace Karkinolution::Terrain::Trees::RTree {
 	}
 
 	template <typename Id>
-	void RStarTree<Id>::choose_node_at_depth(std::vector<std::reference_wrapper<RtreeNode<Id>>> &nodes,
-											 const Box2D                                        &box,
-											 size_t                                              depth) {
+	void RStarTree<Id>::choose_node_at_depth(std::vector<std::reference_wrapper<Node<Id>>> &nodes,
+											 const Box2D                                   &box,
+											 size_t                                         depth) {
 
 		while (nodes.size() - 1 < depth) {
-			RtreeNode<Id> &node = nodes.back().get();
+			Node<Id> &node = nodes.back().get();
 
 			bool children_are_leaves = false;
 
-			if (!node.entries.empty()
-				&& std::holds_alternative<std::unique_ptr<RtreeNode<Id>>>(node.entries[0].content)) {
+			if (!node.entries.empty() && std::holds_alternative<std::unique_ptr<Node<Id>>>(node.entries[0].content)) {
 
-				const auto &first_child = *std::get<std::unique_ptr<RtreeNode<Id>>>(node.entries[0].content);
+				const auto &first_child = *std::get<std::unique_ptr<Node<Id>>>(node.entries[0].content);
 
 				children_are_leaves = first_child.type == NodeType::LEAF;
 			}
 
 			size_t best_index = children_are_leaves ? choose_by_overlap(node, box) : choose_by_enlargement(node, box);
 
-			nodes.push_back(*std::get<std::unique_ptr<RtreeNode<Id>>>(node.entries[best_index].content));
+			nodes.push_back(*std::get<std::unique_ptr<Node<Id>>>(node.entries[best_index].content));
 		}
 	}
 
-	template <typename Id> void RStarTree<Id>::refresh_mbrs(RtreeNode<Id> &node) {
+	template <typename Id> void RStarTree<Id>::refresh_mbrs(Node<Id> &node) {
 
 		if (node.entries.empty()) {
 			node.box = std::nullopt;
@@ -768,25 +757,24 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		node.box = RStarTreeMotor::calculate_mbr(node.entries, 0, node.entries.size());
 	}
 
-	template <typename Id>
-	void RStarTree<Id>::refresh_path_mbrs(std::vector<std::reference_wrapper<RtreeNode<Id>>> &path) {
+	template <typename Id> void RStarTree<Id>::refresh_path_mbrs(std::vector<std::reference_wrapper<Node<Id>>> &path) {
 		if (path.empty()) {
 			return;
 		}
 
 		for (size_t i = path.size(); i-- > 0;) {
-			RtreeNode<Id> &node = path[i].get();
+			Node<Id> &node = path[i].get();
 
 			refresh_mbrs(node);
 			if (i == 0) {
 				continue;
 			}
 
-			RtreeNode<Id> &parent = path[i - 1].get();
+			Node<Id> &parent = path[i - 1].get();
 
 			for (auto &entry : parent.entries) {
-				if (std::holds_alternative<std::unique_ptr<RtreeNode<Id>>>(entry.content)
-					&& std::get<std::unique_ptr<RtreeNode<Id>>>(entry.content).get() == &node) {
+				if (std::holds_alternative<std::unique_ptr<Node<Id>>>(entry.content)
+					&& std::get<std::unique_ptr<Node<Id>>>(entry.content).get() == &node) {
 
 					if (node.box.has_value()) {
 						entry.box = node.box.value();
@@ -809,7 +797,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 					ids.push_back(std::get<Id>(entry.content));
 
 				} else {
-					find(box, std::get<std::unique_ptr<RtreeNode<Id>>>(entry.content)->entries, ids);
+					find(box, std::get<std::unique_ptr<Node<Id>>>(entry.content)->entries, ids);
 				}
 			}
 		}
@@ -819,7 +807,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 	template <typename Id>
 	std::vector<Id>
-	RStarTree<Id>::find(const Box2D &box, const std::vector<RtreeEntry<Id>> &entries, std::vector<Id> &ids) const {
+	RStarTree<Id>::find(const Box2D &box, const std::vector<Entry<Id>> &entries, std::vector<Id> &ids) const {
 
 		for (const auto &entry : entries) {
 			if (Box2DMotor::intersect(box, entry.box)) {
@@ -829,7 +817,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 					ids.push_back(std::get<Id>(entry.content));
 
 				} else {
-					find(box, std::get<std::unique_ptr<RtreeNode<Id>>>(entry.content)->entries, ids);
+					find(box, std::get<std::unique_ptr<Node<Id>>>(entry.content)->entries, ids);
 				}
 			}
 		}
@@ -837,7 +825,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 	}
 
 	template <typename Id> RStarTreeMotor::FindSoilPieceOutput<Id> RStarTree<Id>::find(Id id) {
-		std::vector<std::reference_wrapper<RtreeNode<Id>>> path{*root_};
+		std::vector<std::reference_wrapper<Node<Id>>> path{*root_};
 
 		auto output = find_node(id, path);
 
@@ -846,7 +834,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 	template <typename Id>
 	RStarTreeMotor::_Internal_FindSoilPieceOutput
-	RStarTree<Id>::find_node(Id id, std::vector<std::reference_wrapper<RtreeNode<Id>>> &path) {
+	RStarTree<Id>::find_node(Id id, std::vector<std::reference_wrapper<Node<Id>>> &path) {
 
 		for (size_t i = 0; i < path.back().get().entries.size(); i++) {
 
@@ -860,7 +848,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 				}
 
 			} else {
-				auto &node = *std::get<std::unique_ptr<RtreeNode<Id>>>(entry.content);
+				auto &node = *std::get<std::unique_ptr<Node<Id>>>(entry.content);
 
 				path.push_back(node);
 
@@ -912,8 +900,8 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 				for (size_t p_i = parent.entries.size(); p_i-- > 0;) {
 
-					if (std::holds_alternative<std::unique_ptr<RtreeNode<Id>>>(parent.entries[p_i].content)
-						&& &*std::get<std::unique_ptr<RtreeNode<Id>>>(parent.entries[p_i].content) == &node) {
+					if (std::holds_alternative<std::unique_ptr<Node<Id>>>(parent.entries[p_i].content)
+						&& &*std::get<std::unique_ptr<Node<Id>>>(parent.entries[p_i].content) == &node) {
 
 						parent.entries.erase(parent.entries.begin() + p_i);
 
@@ -958,9 +946,9 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		 * object itself alive.
 		 */
 		if (root_->entries.size() == 1
-			&& std::holds_alternative<std::unique_ptr<RtreeNode<Id>>>(root_->entries.back().content)) {
+			&& std::holds_alternative<std::unique_ptr<Node<Id>>>(root_->entries.back().content)) {
 
-			auto new_root = std::move(std::get<std::unique_ptr<RtreeNode<Id>>>(root_->entries.back().content));
+			auto new_root = std::move(std::get<std::unique_ptr<Node<Id>>>(root_->entries.back().content));
 
 			root_->type    = new_root->type;
 			root_->box     = new_root->box;
@@ -975,7 +963,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		return exists_impl(*root_, id);
 	}
 
-	template <typename Id> bool RStarTree<Id>::exists_impl(const RtreeNode<Id> &node, Id id) const {
+	template <typename Id> bool RStarTree<Id>::exists_impl(const Node<Id> &node, Id id) const {
 
 		for (const auto &entry : node.entries) {
 			if (std::holds_alternative<Id>(entry.content)) {
@@ -985,7 +973,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 				}
 
 			} else {
-				const auto &child = *std::get<std::unique_ptr<RtreeNode<Id>>>(entry.content);
+				const auto &child = *std::get<std::unique_ptr<Node<Id>>>(entry.content);
 
 				if (exists_impl(child, id)) {
 					return true;
@@ -1015,27 +1003,27 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		return count;
 	}
 
-	template <typename Id> void RStarTree<Id>::size(int &count, const RtreeNode<Id> &node) const {
+	template <typename Id> void RStarTree<Id>::size(int &count, const Node<Id> &node) const {
 		if (node.type == NodeType::LEAF) {
 			count += node.entries.size();
 		} else {
-			for (const RtreeEntry<Id> &entry : node.entries) {
-				assert(std::holds_alternative<std::unique_ptr<RtreeNode<Id>>>(entry.content));
-				size(count, *std::get<std::unique_ptr<RtreeNode<Id>>>(entry.content));
+			for (const Entry<Id> &entry : node.entries) {
+				assert(std::holds_alternative<std::unique_ptr<Node<Id>>>(entry.content));
+				size(count, *std::get<std::unique_ptr<Node<Id>>>(entry.content));
 			}
 		}
 	}
 
-	template <typename Id> void RStarTree<Id>::get_all_ids(std::vector<Id> &ids, const RtreeNode<Id> &node) const {
+	template <typename Id> void RStarTree<Id>::get_all_ids(std::vector<Id> &ids, const Node<Id> &node) const {
 
 		if (node.type == NodeType::LEAF) {
-			for (const RtreeEntry<Id> &entry : node.entries) {
+			for (const Entry<Id> &entry : node.entries) {
 				ids.push_back(std::get<Id>(entry.content));
 			}
 		} else {
-			for (const RtreeEntry<Id> &entry : node.entries) {
-				assert(std::holds_alternative<std::unique_ptr<RtreeNode<Id>>>(entry.content));
-				get_all_ids(ids, *std::get<std::unique_ptr<RtreeNode<Id>>>(entry.content));
+			for (const Entry<Id> &entry : node.entries) {
+				assert(std::holds_alternative<std::unique_ptr<Node<Id>>>(entry.content));
+				get_all_ids(ids, *std::get<std::unique_ptr<Node<Id>>>(entry.content));
 			}
 		}
 	}

@@ -8,16 +8,16 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		INTERNAL
 	};
 
-	template <typename IdType> struct RtreeNode;
+	template <typename IdType> struct Node;
 
-	template <typename IdType> struct RtreeEntry {
-			Box2D                                                    box;
-			std::variant<IdType, std::unique_ptr<RtreeNode<IdType>>> content;
+	template <typename IdType> struct Entry {
+			Box2D                                               box;
+			std::variant<IdType, std::unique_ptr<Node<IdType>>> content;
 	};
 
-	template <typename IdType> struct RtreeNode {
-			NodeType                        type;
-			std::optional<Box2D>            box;
-			std::vector<RtreeEntry<IdType>> entries;
+	template <typename IdType> struct Node {
+			NodeType                   type;
+			std::optional<Box2D>       box;
+			std::vector<Entry<IdType>> entries;
 	};
 } // namespace Karkinolution::Terrain::Trees::RTree
