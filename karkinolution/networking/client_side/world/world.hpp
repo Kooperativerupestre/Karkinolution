@@ -34,7 +34,7 @@ namespace Karkinolution::Networking::ClientSide::World {
 			std::vector<Soil> soils;
 
 			std::optional<KShared::Math::Units::Size> size;
-			bool                                      has_loaded_;
+			bool                                      has_loaded_ = false;
 
 			template <CanRequestWorldScope T> SyncOutput sync_soil(T &client, SoilId id) {
 				if (!has_soil(id)) {
