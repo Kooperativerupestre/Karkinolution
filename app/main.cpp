@@ -69,7 +69,6 @@ int main() {
 	}
 
 	app_logger.log<LogLevel::Info>("Closing KApp...");
-	window.close();
 	app_logger.shutdown();
 	return 0;
 }

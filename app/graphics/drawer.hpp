@@ -1,4 +1,5 @@
 #pragma once
+#include "karkinolution/organism/entities/creature/ontology.hpp"
 #include "karkinolution/terrain/soil/soil.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 #include "shared/core/color.hpp"
@@ -15,6 +16,12 @@ namespace KApp {
 				Opsiamethystos::Math::Geometry::Position position;
 
 				static KShared::Colors::Color soil_color(Karkinolution::Terrain::Soil::SoilTypes type);
+				static KShared::Colors::Color
+				creature_color(Karkinolution::Organisms::Entities::Creature::CreatureSpecies specie);
+
+				void draw_background() const;
+				void draw_soils(const World &world) const;
+				void draw_creatures(const World &world) const;
 
 			public:
 

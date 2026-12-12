@@ -33,7 +33,7 @@ namespace Opsiamethystos {
 		Window::Window(uint64_t width, uint64_t height, std::string title, KShared::Colors::Color background_color)
 			: width(width)
 			, height(height)
-			, title(std::move(title))
+			, title_(std::move(title))
 			, background_color(std::move(background_color)) {
 			InitWindow(width, height, title.c_str());
 			set_fps();
@@ -46,10 +46,6 @@ namespace Opsiamethystos {
 
 		void Window::end() const {
 			end_drawing();
-		}
-
-		void Window::close() const {
-			CloseWindow();
 		}
 
 		bool Window::should_run() const {

@@ -17,7 +17,7 @@ namespace Opsiamethystos {
 
 
 				uint64_t               width, height;
-				std::string            title;
+				std::string            title_;
 				KShared::Colors::Color background_color;
 
 
@@ -34,7 +34,6 @@ namespace Opsiamethystos {
 
 				void run() const;
 				void end() const;
-				void close() const;
 				~Window();
 		};
 	} // namespace Window

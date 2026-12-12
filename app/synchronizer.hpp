@@ -64,22 +64,30 @@ namespace KApp {
 
 				components.emplace(
 					2,
-					Component{Button{Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 100, 100},
-									 [this]() {
-										 environment.throw_if_no_connected(
-											 "To make a creature, the environment should be connected");
-										 auto current_world = environment.take_current_world();
-										 if (!current_world) {
-											 throw std::runtime_error("No current world is selected");
-										 }
-										 Commanders::Creature::make_creature(environment, current_world->get());
-									 },
-									 ButtonStyles{KShared::Colors::Presets::White,
-												  KShared::Colors::Presets::Gray,
-												  KShared::Colors::Presets::Purple},
-									 "Make creature",
-									 KShared::Colors::Presets::Gold,
-									 20}});
+					Component{Button{
+						Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 100, 100},
+						[this]() {
+							environment.throw_if_no_connected(
+								"To make a creature, the environment should be connected");
+
+							auto current_world = environment.take_current_world();
+							if (!current_world) {
+								throw std::runtime_error("No current world is selected");
+							}
+							const auto has_created =
+								Commanders::Creature::make_creature(environment, current_world->get()).has_value();
+							if (has_created) {
+								app_logger.log<LogLevel::Info>("Created creature");
+							} else {
+								app_logger.log<LogLevel::Info>("Could not create creature");
+							}
+						},
+						ButtonStyles{KShared::Colors::Presets::White,
+									 KShared::Colors::Presets::Gray,
+									 KShared::Colors::Presets::Purple},
+						"Make creature",
+						KShared::Colors::Presets::Gold,
+						20}});
 			}
 
 			template <typename T> T &get_component(std::size_t index) {

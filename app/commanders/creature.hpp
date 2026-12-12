@@ -9,6 +9,7 @@
 #include <app/commanders/concepts.hpp>
 #include <app/networking/concepts.hpp>
 #include <app/world_types.hpp>
+#include <cassert>
 #include <optional>
 
 namespace KApp {
