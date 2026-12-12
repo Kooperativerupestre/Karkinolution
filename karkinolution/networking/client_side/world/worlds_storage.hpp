@@ -145,6 +145,18 @@ namespace Karkinolution {
 							world->take()->sync(client);
 						}
 
+						template <CanRequestWorldScope T> void load(T &client) {
+							assert(world.has_value() && "The current world should be set before load");
+							assert(world->is_takeable()
+								   && "The current world should be takeable (UniqueGift) before load");
+							// The first call loads the complete server snapshot, including existing
+							// creatures and soils. Once that initial load has happened, load()
+							// declines to run again and sync() keeps the local world updated.
+							if (!world->take()->load(client)) {
+								world->take()->sync(client);
+							}
+						}
+
 					public:
 
 						CurrentWorld() {}
@@ -174,7 +186,7 @@ namespace Karkinolution {
 							id = new_world.get_id();
 							world.emplace(std::move(new_world));
 							assert_invariants_after_successful_move();
-							sync(client);
+							load(client);
 							return true;
 						}
 
@@ -185,7 +197,7 @@ namespace Karkinolution {
 							id = new_id;
 							world.emplace(World{new_id});
 							assert_invariants_after_successful_move();
-							sync(client);
+							load(client);
 							return true;
 						}
 

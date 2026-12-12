@@ -7,6 +7,7 @@
 #include "karkinolution/networking/client_side/world/commanders/corpse.hpp"
 #include "karkinolution/networking/client_side/world/commanders/creature.hpp"
 #include "karkinolution/networking/client_side/world/commanders/soil.hpp"
+#include "karkinolution/networking/client_side/world/worlds_storage.hpp"
 #include "karkinolution/networking/port.hpp"
 #include "karkinolution/networking/server_side/server/server.hpp"
 #include "karkinolution/organism/entities/corpse/physiology.hpp"
@@ -24,6 +25,8 @@ using Karkinolution::Networking::IoContext;
 using Karkinolution::Networking::PORT;
 using Karkinolution::Networking::ClientSide::Client::Client;
 using Karkinolution::Networking::ClientSide::Client::Config;
+using Karkinolution::Networking::ClientSide::World::SetWorldOutput;
+using Karkinolution::Networking::ClientSide::World::WorldsStorageSynchronizer;
 using Karkinolution::Networking::ClientSide::World::Commanders::Corpse::tick_corpse;
 using Karkinolution::Networking::ClientSide::World::Commanders::Creature::tick_creature;
 using Karkinolution::Networking::ClientSide::World::Commanders::Soil::tick_soil;
@@ -228,6 +231,52 @@ TEST_F(ClientTest, SoilTickReturnsUpdatedSoilAndUpdatesLocalWorld) {
 
 	EXPECT_TRUE(succeeded);
 	EXPECT_TRUE(local_world.has_soil(soil_id));
+}
+
+TEST_F(ClientTest, SelectingPopulatedWorldLoadsExistingCreaturesAndSoils) {
+	IoContext server_io;
+
+	World      server_world = Karkinolution::Testing::World::make_small_world();
+	const auto created      = Karkinolution::API::Creature::make_creature(server_world,
+                                                                     std::nullopt,
+                                                                     std::nullopt,
+                                                                     std::nullopt,
+                                                                     std::nullopt);
+	ASSERT_TRUE(created);
+
+	const auto world_id           = server_world.get_id();
+	const auto expected_soils     = server_world.see_territory().registry().size();
+	const auto expected_creatures = std::size_t{1};
+
+	WorldStorage storage;
+	ASSERT_TRUE(storage.add(std::move(server_world)));
+	ServerType application_server{server_io, PORT, storage};
+
+	std::thread server_thread{[&] {
+		server_io.run();
+	}};
+
+	{
+		Client client{io, Config{.host = "127.0.0.1", .port = PORT}};
+		client.connect();
+		ASSERT_TRUE(client.is_connected());
+
+		WorldsStorageSynchronizer synchronizer{client};
+		EXPECT_EQ(synchronizer.set_current_world(world_id), SetWorldOutput::EXISTS_AND_COULD);
+
+		const auto current_world = synchronizer.see_current_world();
+		ASSERT_TRUE(current_world.has_value());
+		EXPECT_EQ(current_world->get().get_soils().size(), expected_soils);
+		EXPECT_EQ(current_world->get().get_creatures().size(), expected_creatures);
+
+		client.stop_new_async_operations();
+		client.wait_until_zero_async_operations();
+	}
+
+	asio::post(server_io, [&] {
+		application_server.stop();
+	});
+	server_thread.join();
 }
 
 TEST_F(ClientTest, ServerAcceptsNewClientAfterDisconnect) {
