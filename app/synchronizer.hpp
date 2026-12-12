@@ -16,13 +16,17 @@
 #include <app/commanders/creature.hpp>
 #include <app/world_environment.hpp>
 #include <cstddef>
+#include <format>
 #include <iostream>
 #include <karkinolution/networking/client_side/world/world.hpp>
 #include <karkinolution/networking/client_side/world/worlds_storage.hpp>
+#include <magic_enum/magic_enum.hpp>
 #include <memory>
 #include <opsiamethystos/graphics/models/models.hpp>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace KApp {
 
@@ -62,41 +66,49 @@ namespace KApp {
 									 20}});
 
 				// Create creature button
-
-
 				components.emplace(
 					2,
-					Component{Button{
-						Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 100, 100},
-						[this]() {
-							environment.throw_if_no_connected(
-								"To make a creature, the environment should be connected");
+					Component{Button{Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 100, 100},
+									 [this]() {
+										 std::string entered_name = get_component<TextInput>(4).extract_input();
+										 std::optional<std::string> name;
+										 if (!entered_name.empty()) {
+											 name.emplace(std::move(entered_name));
+										 }
 
-							auto current_world = environment.take_current_world();
-							if (!current_world) {
-								throw std::runtime_error("No current world is selected");
-							}
-							const auto has_created =
-								Commanders::Creature::make_creature(environment, current_world->get()).has_value();
-							if (has_created) {
-								app_logger.log<LogLevel::Info>("Created creature");
-							} else {
-								app_logger.log<LogLevel::Info>("Could not create creature");
-							}
-						},
-						ButtonStyles{KShared::Colors::Presets::White,
-									 KShared::Colors::Presets::Gray,
-									 KShared::Colors::Presets::Purple},
-						"Make creature",
-						KShared::Colors::Presets::Gold,
-						20}});
+										 environment.throw_if_no_connected(
+											 "To make a creature, the environment should be connected");
+
+										 auto current_world = environment.take_current_world();
+										 if (!current_world) {
+											 throw std::runtime_error("No current world is selected");
+										 }
+										 const auto created = Commanders::Creature::make_creature(environment,
+																								  current_world->get(),
+																								  name);
+										 if (created) {
+											 app_logger.log<LogLevel::Info>(std::format(
+												 "Created creature: name={}, gender={}, species={}, position=({}, {})",
+												 created->name,
+												 magic_enum::enum_name(created->gender),
+												 magic_enum::enum_name(created->specie),
+												 created->position.x,
+												 created->position.y));
+										 } else {
+											 app_logger.log<LogLevel::Info>("Could not create creature");
+										 }
+									 },
+									 ButtonStyles{KShared::Colors::Presets::White,
+												  KShared::Colors::Presets::Gray,
+												  KShared::Colors::Presets::Purple},
+									 "Make creature",
+									 KShared::Colors::Presets::Gold,
+									 20}});
 
 				components.emplace(3,
 								   Component{Opsiamethystos::Graphics::Panel::Components::Board{
 									   Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 300, 300}}});
 
-				// Temporary UI prototype for exercising the native placeholder and editing
-				// contract without assigning a domain meaning to the entered name yet.
 				TextInput name_input{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 40},
 									 KShared::Colors::Presets::White,
 									 KShared::Colors::Presets::Black,
@@ -172,10 +184,10 @@ namespace KApp {
 				const auto status_width = Font::measure_text("Disconnected", 20).width;
 
 				const auto controls =
-					Layout::row({Layout::content(components.share(0).value(), {.width = status_width, .height = 100}),
+					Layout::row({Layout::content(components.share(4).value()),
+								 Layout::content(components.share(0).value(), {.width = status_width, .height = 100}),
 								 Layout::content(components.share(1).value()),
-								 Layout::content(components.share(2).value()),
-								 Layout::content(components.share(4).value())},
+								 Layout::content(components.share(2).value())},
 								{.spacing = 10, .cross_align = Layout::CrossAlign::START});
 
 				panel.set_layout(
