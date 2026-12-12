@@ -1,7 +1,6 @@
 #include "app/aliases.hpp"
 #include "app/logger.hpp"
 #include "app/synchronizer.hpp"
-#include "app/window.hpp"
 #include "opsiamethystos/drivers/keyboard.hpp"
 #include "opsiamethystos/drivers/mouse.hpp"
 #include "opsiamethystos/graphics/panel/components/board.hpp"
@@ -12,6 +11,7 @@
 #include "opsiamethystos/graphics/panel/layout_error.hpp"
 #include "opsiamethystos/graphics/panel/panel.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
+#include "opsiamethystos/window/window.hpp"
 #include "shared/core/color.hpp"
 
 #include <format>
@@ -27,13 +27,15 @@ int main() {
 
 	KApp::app_logger.log<LogLevel::Info>("App is initializing");
 
-	KApp::Presets::Screen screen_preset{.width = 800, .height = 450};
 
-	KApp::app_logger.log<LogLevel::Info>(
-		std::format("The width of screen is {} and the height is {}", screen_preset.width, screen_preset.height));
+	uint64_t window_width  = 800;
+	uint64_t window_height = 450;
 
-	KApp::Window::init_before_loop(screen_preset);
 
+	KApp::app_logger.log<LogLevel::Info>(std::format("The width of the screen is {}", window_width));
+	KApp::app_logger.log<LogLevel::Info>(std::format("The height of the screen is {}", window_height));
+
+	Opsiamethystos::Window::Window window{window_width, window_height, "Karkinolution", KShared::Colors::Presets::Cyan};
 
 	auto panel_width    = Opsiamethystos::Math::Geometry::Width{800};
 	auto panel_height   = Opsiamethystos::Math::Geometry::Height{450};
@@ -50,9 +52,9 @@ int main() {
 
 
 	app_logger.log<LogLevel::Debug>("The windows is initializing");
-	while (!KApp::Window::should_window_close()) {
-		KApp::Window::init_inside_loop();
 
+	while (window.should_run()) {
+		window.run();
 		synchronizer.run();
 
 		const auto layout = panel.update();
@@ -63,12 +65,11 @@ int main() {
 
 		panel.draw();
 
-
-		KApp::Window::end_inside_loop();
+		window.end();
 	}
 
 	app_logger.log<LogLevel::Info>("Closing KApp...");
-	KApp::Window::end_after_loop();
+	window.close();
 	app_logger.shutdown();
 	return 0;
 }
