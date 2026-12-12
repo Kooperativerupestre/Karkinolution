@@ -14,11 +14,11 @@ using Karkinolution::Terrain::Trees::RTree::Node;
 using Karkinolution::Terrain::Trees::RTree::NodeType;
 using Karkinolution::Terrain::Trees::RTree::RStarTree;
 using KShared::Math::Vec::Vec2;
-namespace RStarTreeMotor = Karkinolution::Terrain::Trees::RTree::RStarTreeMotor;
 
-using TRStarTree  = RStarTree<SoilPieceId>;
-using TRTreeNode  = Node<SoilPieceId>;
-using TRTreeEntry = Entry<SoilPieceId>;
+using TRStarTree      = RStarTree<SoilPieceId>;
+using TRTreeNode      = Node<SoilPieceId>;
+using TRTreeEntry     = Entry<SoilPieceId>;
+using TRStarTreeMotor = Karkinolution::Terrain::Trees::RTree::Motor<SoilPieceId>;
 
 namespace {
 
@@ -59,8 +59,9 @@ namespace {
 	}
 
 	void assert_mbr_invariant(const TRTreeNode &node) {
+		auto motor = TRStarTreeMotor();
 		if (!node.entries.empty()) {
-			Box2D expected = RStarTreeMotor::calculate_mbr(node.entries, 0, node.entries.size());
+			Box2D expected = motor.calculate_mbr(node.entries, 0, node.entries.size());
 
 			ASSERT_TRUE(node.box.has_value());
 

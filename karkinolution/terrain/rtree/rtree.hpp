@@ -66,227 +66,227 @@ namespace Karkinolution::Terrain::Trees::RTree {
 			std::optional<size_t> index = std::nullopt;
 	};
 
-	namespace RStarTreeMotor {
+	template <typename Id>
 
+	class Motor {
+		public:
 
-		// namespace RStarTreeMotor
+			Box2D calculate_mbr(const std::vector<Entry<Id>> &entries, size_t begin, size_t end) {
+				Box2D mbr = entries[begin].box;
 
-		template <typename Id> Box2D calculate_mbr(const std::vector<Entry<Id>> &entries, size_t begin, size_t end) {
-			Box2D mbr = entries[begin].box;
-
-			for (size_t i = begin + 1; i < end; i++) {
-				mbr = Box2DMotor::combine(mbr, entries[i].box);
-			}
-
-			return mbr;
-		}
-
-		template <typename Id>
-		Box2D calculate_mbr(const std::vector<std::reference_wrapper<Entry<Id>>> &entries, size_t begin, size_t end) {
-			Box2D mbr = entries[begin].get().box;
-
-			for (size_t i = begin + 1; i < end; i++) {
-				mbr = Box2DMotor::combine(mbr, entries[i].get().box);
-			}
-
-			return mbr;
-		}
-
-		template <typename Id>
-		double compute_axis_margin_score(std::vector<std::reference_wrapper<Entry<Id>>> &entries, size_t min_entries) {
-			size_t size = entries.size();
-
-			std::vector<Box2D> prefix;
-			std::vector<Box2D> suffix;
-
-			prefix.reserve(size);
-			suffix.reserve(size);
-
-			prefix.resize(size);
-			suffix.resize(size);
-
-			prefix[0]        = entries[0].get().box;
-			suffix[size - 1] = entries[size - 1].get().box;
-
-			for (size_t i = size - 1; i > 0; i--) {
-				suffix[i - 1] = Box2DMotor::combine(suffix[i], entries[i - 1].get().box);
-			}
-
-			for (size_t i = 1; i < size; i++) {
-				prefix[i] = Box2DMotor::combine(prefix[i - 1], entries[i].get().box);
-			}
-
-			size_t best_index = min_entries;
-
-			double best_score = prefix[best_index - 1].margin() + suffix[best_index].margin();
-
-			double total_score = best_score;
-
-			double best_area_sum = prefix[best_index - 1].area() + suffix[best_index].area();
-
-			for (size_t i = min_entries + 1; i <= size - min_entries; i++) {
-
-				const double current_score = prefix[i - 1].margin() + suffix[i].margin();
-
-				const double current_area = prefix[i - 1].area() + suffix[i].area();
-
-				total_score += current_score;
-
-				if (current_score < best_score || (current_score == best_score && current_area < best_area_sum)) {
-
-					best_score    = current_score;
-					best_index    = i;
-					best_area_sum = current_area;
+				for (size_t i = begin + 1; i < end; i++) {
+					mbr = Box2DMotor::combine(mbr, entries[i].box);
 				}
+
+				return mbr;
 			}
 
-			return total_score;
-		}
+			Box2D
+			calculate_mbr(const std::vector<std::reference_wrapper<Entry<Id>>> &entries, size_t begin, size_t end) {
+				Box2D mbr = entries[begin].get().box;
 
-		template <typename Id>
-		FindSplitOutput find_best_split_intersection(std::vector<std::reference_wrapper<Entry<Id>>> &entries,
-													 size_t                                          min_entries) {
-
-			size_t size = entries.size();
-
-			std::vector<Box2D> prefix;
-			std::vector<Box2D> suffix;
-
-			prefix.reserve(size);
-			suffix.reserve(size);
-
-			prefix.resize(size);
-			suffix.resize(size);
-
-			prefix[0]        = entries[0].get().box;
-			suffix[size - 1] = entries[size - 1].get().box;
-
-			for (size_t i = size - 1; i > 0; i--) {
-				suffix[i - 1] = Box2DMotor::combine(suffix[i], entries[i - 1].get().box);
-			}
-
-			for (size_t i = 1; i < size; i++) {
-				prefix[i] = Box2DMotor::combine(prefix[i - 1], entries[i].get().box);
-			}
-
-			size_t best_index = min_entries;
-
-			double best_score = Box2DMotor::overlap_area(prefix[best_index - 1], suffix[best_index]);
-
-			double total_score = best_score;
-
-			double best_area_sum = prefix[best_index - 1].area() + suffix[best_index].area();
-
-			double current_score;
-			double current_area;
-
-			for (size_t i = min_entries + 1; i <= size - min_entries; i++) {
-
-				current_score = Box2DMotor::overlap_area(prefix[i - 1], suffix[i]);
-
-				current_area = prefix[i - 1].area() + suffix[i].area();
-
-				total_score += current_score;
-
-				if (current_score < best_score || (current_score == best_score && current_area < best_area_sum)) {
-
-					best_score    = current_score;
-					best_index    = i;
-					best_area_sum = current_area;
+				for (size_t i = begin + 1; i < end; i++) {
+					mbr = Box2DMotor::combine(mbr, entries[i].get().box);
 				}
+
+				return mbr;
 			}
 
-			return {.best_index = best_index, .total_score = total_score};
-		}
+			double compute_axis_margin_score(std::vector<std::reference_wrapper<Entry<Id>>> &entries,
+											 size_t                                          min_entries) {
+				size_t size = entries.size();
 
-		template <typename Id>
-		FindSplitOutput find_best_split_intersection(std::vector<Entry<Id>> &entries, size_t min_entries) {
+				std::vector<Box2D> prefix;
+				std::vector<Box2D> suffix;
 
-			std::vector<std::reference_wrapper<Entry<Id>>> pointers;
-			pointers.reserve(entries.size());
+				prefix.reserve(size);
+				suffix.reserve(size);
 
-			for (auto &entry : entries) {
-				pointers.push_back(entry);
-			}
+				prefix.resize(size);
+				suffix.resize(size);
 
-			return find_best_split_intersection(pointers, min_entries);
-		}
+				prefix[0]        = entries[0].get().box;
+				suffix[size - 1] = entries[size - 1].get().box;
 
-		template <typename Id>
-		GetBestOrdenationOutput<Id> get_best_ordenation(std::vector<Entry<Id>> &entries, size_t min_entries) {
-			std::array<std::array<std::vector<std::reference_wrapper<Entry<Id>>>, 2>, 2> ordenations;
+				for (size_t i = size - 1; i > 0; i--) {
+					suffix[i - 1] = Box2DMotor::combine(suffix[i], entries[i - 1].get().box);
+				}
 
-			for (auto &entry : entries) {
-				ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MAX)].push_back(entry);
-				ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MIN)].push_back(entry);
+				for (size_t i = 1; i < size; i++) {
+					prefix[i] = Box2DMotor::combine(prefix[i - 1], entries[i].get().box);
+				}
 
-				ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MAX)].push_back(entry);
-				ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MIN)].push_back(entry);
-			}
+				size_t best_index = min_entries;
 
-			std::ranges::sort(ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MAX)],
-							  [](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
-								  return std::pair{A.get().box.max.x, A.get().box.min.x}
-								  < std::pair{B.get().box.max.x, B.get().box.min.x};
-							  });
+				double best_score = prefix[best_index - 1].margin() + suffix[best_index].margin();
 
-			std::ranges::sort(ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MIN)],
-							  [](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
-								  return std::pair{A.get().box.min.x, A.get().box.max.x}
-								  < std::pair{B.get().box.min.x, B.get().box.max.x};
-							  });
+				double total_score = best_score;
 
-			std::ranges::sort(ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MAX)],
-							  [](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
-								  return std::pair{A.get().box.max.y, A.get().box.min.y}
-								  < std::pair{B.get().box.max.y, B.get().box.min.y};
-							  });
+				double best_area_sum = prefix[best_index - 1].area() + suffix[best_index].area();
 
-			std::ranges::sort(ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MIN)],
-							  [](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
-								  return std::pair{A.get().box.min.y, A.get().box.max.y}
-								  < std::pair{B.get().box.min.y, B.get().box.max.y};
-							  });
+				for (size_t i = min_entries + 1; i <= size - min_entries; i++) {
 
-			double                                          best_score = std::numeric_limits<double>::infinity();
-			std::vector<std::reference_wrapper<Entry<Id>>>* ptr        = nullptr;
+					const double current_score = prefix[i - 1].margin() + suffix[i].margin();
 
-			for (auto &axis : ordenations) {
-				for (auto &bound : axis) {
-					auto   output      = compute_axis_margin_score(bound, min_entries);
-					double total_score = output;
+					const double current_area = prefix[i - 1].area() + suffix[i].area();
 
-					if (total_score < best_score) {
-						best_score = total_score;
-						ptr        = &bound;
+					total_score += current_score;
+
+					if (current_score < best_score || (current_score == best_score && current_area < best_area_sum)) {
+
+						best_score    = current_score;
+						best_index    = i;
+						best_area_sum = current_area;
 					}
 				}
+
+				return total_score;
 			}
 
-			return {.best_index = find_best_split_intersection(*ptr, min_entries).best_index, .entries = *ptr};
-		}
+			FindSplitOutput find_best_split_intersection(std::vector<std::reference_wrapper<Entry<Id>>> &entries,
+														 size_t                                          min_entries) {
 
-		template <typename Id> SplitOutput<Id> split(std::vector<Entry<Id>> &entries, size_t min_entries) {
+				size_t size = entries.size();
 
-			auto best_ordenation = get_best_ordenation(entries, min_entries).entries;
+				std::vector<Box2D> prefix;
+				std::vector<Box2D> suffix;
 
-			size_t split_index = find_best_split_intersection(best_ordenation, min_entries).best_index;
+				prefix.reserve(size);
+				suffix.reserve(size);
 
-			std::vector<std::reference_wrapper<Entry<Id>>> right;
-			std::vector<std::reference_wrapper<Entry<Id>>> left;
+				prefix.resize(size);
+				suffix.resize(size);
 
-			for (size_t i = 0; i < best_ordenation.size(); i++) {
-				if (i < split_index) {
-					left.push_back(best_ordenation[i]);
-				} else {
-					right.push_back(best_ordenation[i]);
+				prefix[0]        = entries[0].get().box;
+				suffix[size - 1] = entries[size - 1].get().box;
+
+				for (size_t i = size - 1; i > 0; i--) {
+					suffix[i - 1] = Box2DMotor::combine(suffix[i], entries[i - 1].get().box);
 				}
+
+				for (size_t i = 1; i < size; i++) {
+					prefix[i] = Box2DMotor::combine(prefix[i - 1], entries[i].get().box);
+				}
+
+				size_t best_index = min_entries;
+
+				double best_score = Box2DMotor::overlap_area(prefix[best_index - 1], suffix[best_index]);
+
+				double total_score = best_score;
+
+				double best_area_sum = prefix[best_index - 1].area() + suffix[best_index].area();
+
+				double current_score;
+				double current_area;
+
+				for (size_t i = min_entries + 1; i <= size - min_entries; i++) {
+
+					current_score = Box2DMotor::overlap_area(prefix[i - 1], suffix[i]);
+
+					current_area = prefix[i - 1].area() + suffix[i].area();
+
+					total_score += current_score;
+
+					if (current_score < best_score || (current_score == best_score && current_area < best_area_sum)) {
+
+						best_score    = current_score;
+						best_index    = i;
+						best_area_sum = current_area;
+					}
+				}
+
+				return {.best_index = best_index, .total_score = total_score};
 			}
 
-			return {.left = left, .right = right};
-		}
+			FindSplitOutput find_best_split_intersection(std::vector<Entry<Id>> &entries, size_t min_entries) {
 
-	} // namespace RStarTreeMotor
+				std::vector<std::reference_wrapper<Entry<Id>>> pointers;
+				pointers.reserve(entries.size());
+
+				for (auto &entry : entries) {
+					pointers.push_back(entry);
+				}
+
+				return find_best_split_intersection(pointers, min_entries);
+			}
+
+			GetBestOrdenationOutput<Id> get_best_ordenation(std::vector<Entry<Id>> &entries, size_t min_entries) {
+				std::array<std::array<std::vector<std::reference_wrapper<Entry<Id>>>, 2>, 2> ordenations;
+
+				for (auto &entry : entries) {
+					ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MAX)].push_back(entry);
+					ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MIN)].push_back(entry);
+
+					ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MAX)].push_back(entry);
+					ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MIN)].push_back(entry);
+				}
+
+				std::ranges::sort(
+					ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MAX)],
+					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+						return std::pair{A.get().box.max.x, A.get().box.min.x}
+						< std::pair{B.get().box.max.x, B.get().box.min.x};
+					});
+
+				std::ranges::sort(
+					ordenations[index(KShared::Math::Vec::Axis::X)][index(Bound::MIN)],
+					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+						return std::pair{A.get().box.min.x, A.get().box.max.x}
+						< std::pair{B.get().box.min.x, B.get().box.max.x};
+					});
+
+				std::ranges::sort(
+					ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MAX)],
+					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+						return std::pair{A.get().box.max.y, A.get().box.min.y}
+						< std::pair{B.get().box.max.y, B.get().box.min.y};
+					});
+
+				std::ranges::sort(
+					ordenations[index(KShared::Math::Vec::Axis::Y)][index(Bound::MIN)],
+					[](const std::reference_wrapper<Entry<Id>> A, const std::reference_wrapper<Entry<Id>> B) {
+						return std::pair{A.get().box.min.y, A.get().box.max.y}
+						< std::pair{B.get().box.min.y, B.get().box.max.y};
+					});
+
+				double                                          best_score = std::numeric_limits<double>::infinity();
+				std::vector<std::reference_wrapper<Entry<Id>>>* ptr        = nullptr;
+
+				for (auto &axis : ordenations) {
+					for (auto &bound : axis) {
+						auto   output      = compute_axis_margin_score(bound, min_entries);
+						double total_score = output;
+
+						if (total_score < best_score) {
+							best_score = total_score;
+							ptr        = &bound;
+						}
+					}
+				}
+
+				return {.best_index = find_best_split_intersection(*ptr, min_entries).best_index, .entries = *ptr};
+			}
+
+			SplitOutput<Id> split(std::vector<Entry<Id>> &entries, size_t min_entries) {
+
+				auto best_ordenation = get_best_ordenation(entries, min_entries).entries;
+
+				size_t split_index = find_best_split_intersection(best_ordenation, min_entries).best_index;
+
+				std::vector<std::reference_wrapper<Entry<Id>>> right;
+				std::vector<std::reference_wrapper<Entry<Id>>> left;
+
+				for (size_t i = 0; i < best_ordenation.size(); i++) {
+					if (i < split_index) {
+						left.push_back(best_ordenation[i]);
+					} else {
+						right.push_back(best_ordenation[i]);
+					}
+				}
+
+				return {.left = left, .right = right};
+			}
+	};
 
 } // namespace Karkinolution::Terrain::Trees::RTree
 
@@ -323,6 +323,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		private:
 
 			std::unique_ptr<Node<Id>> root_;
+			Motor<Id>                 motor;
 
 			void get_all_ids(std::vector<Id> &ids, const Node<Id> &node) const;
 
@@ -496,7 +497,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 		const NodeType node_type = node.type;
 
-		auto split_output = RStarTreeMotor::split(node.entries, MIN_ENTRIES);
+		auto split_output = motor.split(node.entries, MIN_ENTRIES);
 
 		std::vector<Entry<Id>> left_entries;
 		std::vector<Entry<Id>> right_entries;
@@ -518,14 +519,14 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		if (node.entries.empty()) {
 			node.box = std::nullopt;
 		} else {
-			node.box = RStarTreeMotor::calculate_mbr(node.entries, 0, node.entries.size());
+			node.box = motor.calculate_mbr(node.entries, 0, node.entries.size());
 		}
 
 		auto right_node = std::make_unique<Node<Id>>();
 
 		right_node->type    = node_type;
 		right_node->entries = std::move(right_entries);
-		right_node->box     = RStarTreeMotor::calculate_mbr(right_node->entries, 0, right_node->entries.size());
+		right_node->box     = motor.calculate_mbr(right_node->entries, 0, right_node->entries.size());
 
 		bool found = false;
 
@@ -558,7 +559,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 		const NodeType node_type = old_root.type;
 
-		auto split_output = RStarTreeMotor::split(old_root.entries, MIN_ENTRIES);
+		auto split_output = motor.split(old_root.entries, MIN_ENTRIES);
 
 		std::optional<SplitRootOutput> output = std::nullopt;
 
@@ -594,13 +595,13 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 		left_node->type    = node_type;
 		left_node->entries = std::move(left_entries);
-		left_node->box     = RStarTreeMotor::calculate_mbr(left_node->entries, 0, left_node->entries.size());
+		left_node->box     = motor.calculate_mbr(left_node->entries, 0, left_node->entries.size());
 
 		auto right_node = std::make_unique<Node<Id>>();
 
 		right_node->type    = node_type;
 		right_node->entries = std::move(right_entries);
-		right_node->box     = RStarTreeMotor::calculate_mbr(right_node->entries, 0, right_node->entries.size());
+		right_node->box     = motor.calculate_mbr(right_node->entries, 0, right_node->entries.size());
 
 		// Keep the existing root object alive.
 		old_root.type = NodeType::INTERNAL;
@@ -610,7 +611,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 		old_root.entries.push_back(Entry<Id>{.box = right_node->box.value(), .content = std::move(right_node)});
 
-		old_root.box = RStarTreeMotor::calculate_mbr(old_root.entries, 0, old_root.entries.size());
+		old_root.box = motor.calculate_mbr(old_root.entries, 0, old_root.entries.size());
 
 		if (!target.has_value()) {
 			return std::nullopt;
@@ -647,7 +648,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 					split_root(leaf, std::nullopt);
 				}
 			} else {
-				auto node_center = RStarTreeMotor::calculate_mbr(leaf.entries, 0, size).center();
+				auto node_center = motor.calculate_mbr(leaf.entries, 0, size).center();
 
 				std::vector<size_t> ordered_indices(size);
 
@@ -671,7 +672,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 					leaf.entries.erase(leaf.entries.begin() + idx);
 				}
 
-				leaf.box = RStarTreeMotor::calculate_mbr(leaf.entries, 0, leaf.entries.size());
+				leaf.box = motor.calculate_mbr(leaf.entries, 0, leaf.entries.size());
 			}
 		}
 
@@ -754,7 +755,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 			return;
 		}
 
-		node.box = RStarTreeMotor::calculate_mbr(node.entries, 0, node.entries.size());
+		node.box = motor.calculate_mbr(node.entries, 0, node.entries.size());
 	}
 
 	template <typename Id> void RStarTree<Id>::refresh_path_mbrs(std::vector<std::reference_wrapper<Node<Id>>> &path) {
