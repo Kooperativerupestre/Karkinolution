@@ -25,6 +25,7 @@ namespace {
 	struct ScriptedMouse {
 			Geometry::Position cursor{0, 0};
 			bool               left_went_down = false;
+			bool               left_down      = false;
 			float              wheel          = 0.0F;
 
 			Mouse::Source source() {
@@ -37,8 +38,8 @@ namespace {
 											 return left_went_down && button == Mouse::Buttons::LEFT;
 										 },
 									 .is_down =
-										 [](const Mouse::Buttons) {
-											 return false;
+										 [this](const Mouse::Buttons button) {
+											 return left_down && button == Mouse::Buttons::LEFT;
 										 },
 									 .wheel_move =
 										 [this] {
@@ -60,14 +61,17 @@ namespace {
 			White,
 			Blue,
 			Red,
+			Green,
 			mouse.source()};
 	}
 
 	void click(LowLevel::ListBox &list_box, ScriptedMouse &mouse, const Geometry::Position &position) {
 		mouse.cursor         = position;
 		mouse.left_went_down = true;
+		mouse.left_down      = true;
 		list_box.handle_input({100, 100});
 		mouse.left_went_down = false;
+		mouse.left_down      = false;
 	}
 
 	void wheel(LowLevel::ListBox &list_box, ScriptedMouse &mouse, const float amount) {
@@ -170,6 +174,78 @@ TEST(ListBox, ClickingAfterScrollingSelectsTheVisibleRow) {
 	click(list_box, mouse, {100, 80});
 
 	EXPECT_EQ(list_box.get_selected(), "three");
+}
+
+TEST(ListBox, ScrollbarExistsOnlyWhenContentOverflows) {
+	ScriptedMouse mouse;
+	const auto    short_list = make_list_box(mouse, {"one", "two"});
+	const auto    long_list  = make_list_box(mouse, {"one", "two", "three", "four"});
+
+	EXPECT_FALSE(short_list.get_scrollbar_track_bounds().has_value());
+	EXPECT_FALSE(short_list.get_scrollbar_thumb_bounds().has_value());
+	EXPECT_TRUE(long_list.get_scrollbar_track_bounds().has_value());
+	EXPECT_TRUE(long_list.get_scrollbar_thumb_bounds().has_value());
+}
+
+TEST(ListBox, ScrollbarThumbReflectsTheVisibleFractionAndScroll) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse, {"one", "two", "three", "four", "five"});
+
+	const auto initial_thumb = list_box.get_scrollbar_thumb_bounds().value();
+	wheel(list_box, mouse, -2.0F);
+	const auto scrolled_thumb = list_box.get_scrollbar_thumb_bounds().value();
+
+	EXPECT_FLOAT_EQ(initial_thumb.height.value(), 36.0F);
+	EXPECT_GT(scrolled_thumb.top().value, initial_thumb.top().value);
+	EXPECT_FLOAT_EQ(scrolled_thumb.height.value(), initial_thumb.height.value());
+}
+
+TEST(ListBox, ClickingTheScrollbarTrackPagesByOneViewport) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse, {"one", "two", "three", "four", "five"});
+
+	click(list_box, mouse, {144, 120});
+
+	EXPECT_FLOAT_EQ(list_box.get_vertical_scroll(), 40.0F);
+}
+
+TEST(ListBox, DraggingTheThumbContinuesOutsideTheBox) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse, {"one", "two", "three", "four", "five"});
+
+	mouse.cursor         = {144, 80};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	list_box.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {300, 400};
+	list_box.handle_input({100, 100});
+
+	EXPECT_FLOAT_EQ(list_box.get_vertical_scroll(), 40.0F);
+
+	mouse.left_down = false;
+	list_box.handle_input({100, 100});
+	EXPECT_FLOAT_EQ(list_box.get_vertical_scroll(), 40.0F);
+}
+
+TEST(ListBox, AReleasedButtonEndsScrollbarDragging) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse, {"one", "two", "three", "four", "five"});
+
+	mouse.cursor         = {144, 80};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	list_box.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.left_down      = false;
+	mouse.cursor         = {144, 120};
+	list_box.handle_input({100, 100});
+	const auto released_scroll = list_box.get_vertical_scroll();
+
+	mouse.cursor = {144, 80};
+	list_box.handle_input({100, 100});
+
+	EXPECT_FLOAT_EQ(list_box.get_vertical_scroll(), released_scroll);
 }
 
 TEST(ListBox, AcceptsAChangedPanelSlotAndKeepsTheIndexConsistent) {

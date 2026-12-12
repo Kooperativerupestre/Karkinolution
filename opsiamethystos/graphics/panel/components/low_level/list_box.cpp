@@ -11,7 +11,9 @@
 
 namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 	namespace {
-		constexpr float text_padding = 8.0F;
+		constexpr float text_padding            = 8.0F;
+		constexpr float scrollbar_width         = 12.0F;
+		constexpr float scrollbar_minimum_thumb = 20.0F;
 	} // namespace
 
 	ListBox::ListBox(const Math::Geometry::Rectangle  &bounds,
@@ -23,6 +25,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 					 const KShared::Colors::Color     &text_color,
 					 const KShared::Colors::Color     &selected_color,
 					 const KShared::Colors::Color     &highlight_color,
+					 const KShared::Colors::Color     &scrollbar_color,
 					 Drivers::Mouse::Source            mouse)
 		: background_(bounds, background_color)
 		, labels_(std::move(labels))
@@ -32,7 +35,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 		, mouse_(std::move(mouse))
 		, text_color_(text_color)
 		, selected_color_(selected_color)
-		, highlight_color_(highlight_color) {
+		, highlight_color_(highlight_color)
+		, scrollbar_color_(scrollbar_color) {
 		if (labels_.empty()) {
 			throw std::invalid_argument("ListBox needs at least one label");
 		}
@@ -47,6 +51,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 		}
 		if (!mouse_.wheel_move) {
 			throw std::invalid_argument("ListBox needs Mouse::Source::wheel_move");
+		}
+		if (!mouse_.is_down) {
+			throw std::invalid_argument("ListBox needs Mouse::Source::is_down");
 		}
 
 		std::unordered_set<std::string> unique_labels;
@@ -75,6 +82,38 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 		return {bounds.position + origin, bounds.width, bounds.height};
 	}
 
+	Math::Geometry::Rectangle ListBox::content_viewport() const {
+		const auto bounds = background_.get_bounds();
+		return Math::Geometry::Rectangle::from_edges(Math::Geometry::Left{bounds.left().value},
+													 Math::Geometry::Top{bounds.top().value},
+													 Math::Geometry::Right{bounds.right().value - scrollbar_width},
+													 Math::Geometry::Floor{bounds.floor().value});
+	}
+
+	Math::Geometry::Rectangle ListBox::scrollbar_track() const {
+		const auto bounds = background_.get_bounds();
+		return Math::Geometry::Rectangle::from_edges(Math::Geometry::Left{bounds.right().value - scrollbar_width},
+													 Math::Geometry::Top{bounds.top().value},
+													 Math::Geometry::Right{bounds.right().value},
+													 Math::Geometry::Floor{bounds.floor().value});
+	}
+
+	Math::Geometry::Rectangle ListBox::scrollbar_thumb() const {
+		const auto  track           = scrollbar_track();
+		const float track_height    = static_cast<float>(track.height.value());
+		const float content_height  = static_cast<float>(labels_.size()) * row_height_.value();
+		const float viewport_height = static_cast<float>(background_.get_bounds().height.value());
+		const float fraction        = viewport_height / content_height;
+		const float thumb_height = std::min(track_height, std::max(scrollbar_minimum_thumb, track_height * fraction));
+		const float travel       = track_height - thumb_height;
+		const float maximum      = maximum_scroll();
+		const float top          = track.top().value + (maximum == 0.0F ? 0.0F : travel * vertical_scroll_ / maximum);
+		return Math::Geometry::Rectangle::from_edges(Math::Geometry::Left{track.left().value},
+													 Math::Geometry::Top{top},
+													 Math::Geometry::Right{track.right().value},
+													 Math::Geometry::Floor{top + thumb_height});
+	}
+
 	float ListBox::maximum_scroll() const noexcept {
 		const auto content_height = static_cast<float>(labels_.size()) * row_height_.value();
 		return std::max(0.0F, content_height - static_cast<float>(background_.get_bounds().height.value()));
@@ -86,6 +125,51 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 		}
 
 		vertical_scroll_ -= mouse_.wheel_move() * row_height_.value();
+		vertical_scroll_ = std::clamp(vertical_scroll_, 0.0F, maximum_scroll());
+	}
+
+	void ListBox::update_scrollbar_drag(const Math::Geometry::Position &origin) {
+		if (!dragging_scrollbar_) {
+			return;
+		}
+		if (!mouse_.is_down(Drivers::Mouse::Buttons::LEFT)) {
+			dragging_scrollbar_ = false;
+			return;
+		}
+
+		const auto  track       = scrollbar_track();
+		const auto  thumb       = scrollbar_thumb();
+		const float track_top   = track.top().value + origin.y;
+		const float travel      = static_cast<float>(track.height.value() - thumb.height.value());
+		const float desired_top = mouse_.cursor_position().y - scrollbar_drag_offset_;
+		const float thumb_top   = std::clamp(desired_top, track_top, track_top + travel);
+		if (travel > 0.0F) {
+			vertical_scroll_ = (thumb_top - track_top) / travel * maximum_scroll();
+		}
+	}
+
+	void ListBox::handle_scrollbar_press(const Math::Geometry::Position &origin) {
+		if (!mouse_.was_pressed(Drivers::Mouse::Buttons::LEFT) || maximum_scroll() == 0.0F) {
+			return;
+		}
+
+		const auto cursor       = mouse_.cursor_position();
+		const auto track        = scrollbar_track();
+		const auto thumb        = scrollbar_thumb();
+		const auto screen_track = Math::Geometry::Rectangle{track.position + origin, track.width, track.height};
+		const auto screen_thumb = Math::Geometry::Rectangle{thumb.position + origin, thumb.width, thumb.height};
+		if (!Drivers::Mouse::is_cursor_inside(cursor, screen_track)) {
+			return;
+		}
+
+		if (Drivers::Mouse::is_cursor_inside(cursor, screen_thumb)) {
+			dragging_scrollbar_    = true;
+			scrollbar_drag_offset_ = cursor.y - screen_thumb.top().value;
+			return;
+		}
+
+		const float viewport = static_cast<float>(background_.get_bounds().height.value());
+		vertical_scroll_ += cursor.y < screen_thumb.top().value ? -viewport : viewport;
 		vertical_scroll_ = std::clamp(vertical_scroll_, 0.0F, maximum_scroll());
 	}
 
@@ -104,27 +188,41 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 	}
 
 	void ListBox::handle_input(const Math::Geometry::Position &origin) {
+		update_scrollbar_drag(origin);
+		if (dragging_scrollbar_) {
+			return;
+		}
 		scroll_from_wheel(origin);
+		handle_scrollbar_press(origin);
 		if (!mouse_.was_pressed(Drivers::Mouse::Buttons::LEFT)) {
 			return;
 		}
 		if (Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(), screen_bounds(origin))) {
+			if (maximum_scroll() > 0.0F
+				&& Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(),
+													Math::Geometry::Rectangle{scrollbar_track().position + origin,
+																			  scrollbar_track().width,
+																			  scrollbar_track().height})) {
+				return;
+			}
 			select_row_at_cursor(origin);
 		}
 	}
 
 	void ListBox::draw(const Math::Geometry::Position &origin) const {
-		const auto bounds = background_.get_bounds();
+		const auto bounds   = background_.get_bounds();
+		const auto viewport = content_viewport();
 		background_.draw(origin);
 
-		const Render::Scissor clip{screen_bounds(origin)};
+		const Render::Scissor clip{
+			Math::Geometry::Rectangle{viewport.position + origin, viewport.width, viewport.height}};
 		for (std::size_t index = 0; index < labels_.size(); ++index) {
 			const float row_top =
 				bounds.top().value + static_cast<float>(index) * row_height_.value() - vertical_scroll_;
 			const auto row =
-				Math::Geometry::Rectangle::from_edges(Math::Geometry::Left{bounds.left().value},
+				Math::Geometry::Rectangle::from_edges(Math::Geometry::Left{viewport.left().value},
 													  Math::Geometry::Top{row_top},
-													  Math::Geometry::Right{bounds.right().value},
+													  Math::Geometry::Right{viewport.right().value},
 													  Math::Geometry::Floor{row_top + row_height_.value()});
 
 			if (index == selected_index_) {
@@ -139,6 +237,29 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 				font_size_,
 				text_color_);
 		}
+
+		if (maximum_scroll() > 0.0F) {
+			const auto track = scrollbar_track();
+			const auto thumb = scrollbar_thumb();
+			Render::draw_rectangle(Math::Geometry::Rectangle{track.position + origin, track.width, track.height},
+								   scrollbar_color_.with_alpha(KShared::Colors::Components::Alpha{0.25F}));
+			Render::draw_rectangle(Math::Geometry::Rectangle{thumb.position + origin, thumb.width, thumb.height},
+								   scrollbar_color_);
+		}
+	}
+
+	std::optional<Math::Geometry::Rectangle> ListBox::get_scrollbar_track_bounds() const {
+		if (maximum_scroll() == 0.0F) {
+			return std::nullopt;
+		}
+		return scrollbar_track();
+	}
+
+	std::optional<Math::Geometry::Rectangle> ListBox::get_scrollbar_thumb_bounds() const {
+		if (maximum_scroll() == 0.0F) {
+			return std::nullopt;
+		}
+		return scrollbar_thumb();
 	}
 
 	void ListBox::run(const Math::Geometry::Position &origin) {

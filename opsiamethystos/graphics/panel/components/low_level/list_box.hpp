@@ -8,6 +8,7 @@
 #include "shared/core/color.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -24,11 +25,14 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 			std::size_t                 selected_index_;
 			GreaterThanZeroValue<float> row_height_;
 			GreaterThanZeroValue<int>   font_size_;
-			float                       vertical_scroll_ = 0.0F;
+			float                       vertical_scroll_       = 0.0F;
+			bool                        dragging_scrollbar_    = false;
+			float                       scrollbar_drag_offset_ = 0.0F;
 			Drivers::Mouse::Source      mouse_;
 			KShared::Colors::Color      text_color_;
 			KShared::Colors::Color      selected_color_;
 			KShared::Colors::Color      highlight_color_;
+			KShared::Colors::Color      scrollbar_color_;
 
 			[[nodiscard]] Math::Geometry::Rectangle screen_bounds(const Math::Geometry::Position &origin) const;
 
@@ -37,6 +41,16 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 			[[nodiscard]] float maximum_scroll() const noexcept;
 
 			void scroll_from_wheel(const Math::Geometry::Position &origin);
+
+			[[nodiscard]] Math::Geometry::Rectangle content_viewport() const;
+
+			[[nodiscard]] Math::Geometry::Rectangle scrollbar_track() const;
+
+			[[nodiscard]] Math::Geometry::Rectangle scrollbar_thumb() const;
+
+			void update_scrollbar_drag(const Math::Geometry::Position &origin);
+
+			void handle_scrollbar_press(const Math::Geometry::Position &origin);
 
 		public:
 
@@ -49,6 +63,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 					const KShared::Colors::Color    &text_color,
 					const KShared::Colors::Color    &selected_color,
 					const KShared::Colors::Color    &highlight_color,
+					const KShared::Colors::Color    &scrollbar_color,
 					Drivers::Mouse::Source           mouse);
 
 			[[nodiscard]] Math::Geometry::Rectangle get_bounds() const {
@@ -66,6 +81,10 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 			[[nodiscard]] float get_vertical_scroll() const noexcept {
 				return vertical_scroll_;
 			}
+
+			[[nodiscard]] std::optional<Math::Geometry::Rectangle> get_scrollbar_track_bounds() const;
+
+			[[nodiscard]] std::optional<Math::Geometry::Rectangle> get_scrollbar_thumb_bounds() const;
 
 			[[nodiscard]] const std::vector<std::string> &get_labels() const noexcept {
 				return labels_;

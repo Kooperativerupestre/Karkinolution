@@ -52,6 +52,12 @@ offset separate from selection: wheel input moves one row per wheel unit and
 clamps at both content ends, while the selected label remains selected even
 when it scrolls out of view. Clicking a visible row accounts for the current
 offset, so the row under the pointer remains the one selected.
+Overflow also reserves a named scrollbar region inside the fixed box. Its thumb
+represents the visible fraction of the content and its position represents the
+scroll offset. Clicking the track pages by one viewport. Dragging the thumb
+continues while `Mouse::Source::is_down` reports the left button held, even
+outside the box, and ends when that state becomes false so a missed release
+cannot leave the component dragging.
 
 ## Board ownership
 
