@@ -93,8 +93,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 		}
 
 		template <typename Id>
-		FindSplitOutput find_best_split_margin(std::vector<std::reference_wrapper<Entry<Id>>> &entries,
-											   size_t                                          min_entries) {
+		double compute_axis_margin_score(std::vector<std::reference_wrapper<Entry<Id>>> &entries, size_t min_entries) {
 			size_t size = entries.size();
 
 			std::vector<Box2D> prefix;
@@ -141,7 +140,7 @@ namespace Karkinolution::Terrain::Trees::RTree {
 				}
 			}
 
-			return {.best_index = best_index, .total_score = total_score};
+			return total_score;
 		}
 
 		template <typename Id>
@@ -254,8 +253,8 @@ namespace Karkinolution::Terrain::Trees::RTree {
 
 			for (auto &axis : ordenations) {
 				for (auto &bound : axis) {
-					auto   output      = find_best_split_margin(bound, min_entries);
-					double total_score = output.total_score;
+					auto   output      = compute_axis_margin_score(bound, min_entries);
+					double total_score = output;
 
 					if (total_score < best_score) {
 						best_score = total_score;
