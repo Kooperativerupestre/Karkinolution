@@ -4,6 +4,7 @@
 #include "karkinolution/networking/frame/frame_accumulator.hpp"
 #include "karkinolution/networking/frame/system/contract.hpp"
 #include "karkinolution/networking/frame/system/core_aliases.hpp"
+#include "karkinolution/networking/frame/system/message_interpreters/system.hpp"
 #include "karkinolution/networking/frame/system/models.hpp"
 #include "karkinolution/networking/frame/system/parser/parser.hpp"
 #include "karkinolution/networking/frame/world/contract.hpp"
@@ -154,7 +155,9 @@ namespace Karkinolution {
 						ResponseQueue<Frames::System::Models::Response::Response> responses;
 						Frames::FrameAccumulator<Scope::Scope::SERVER>            request_buffer;
 						bool                                                      has_receive_handshake = false;
-						WorldLeaseInterface                                       world_lease;
+						// Retaining the client ID makes request/response tracing possible during debugging.
+						std::optional<KShared::Core::Id::BaseIdType> client_id;
+						WorldLeaseInterface                          world_lease;
 
 						void on_overflow_error(std::span<const std::byte> bytes) const {
 							logger.log<LogLevel::Error>(
@@ -190,14 +193,36 @@ namespace Karkinolution {
 								const auto request = Frames::System::Parser::parse_system_call_frame(frame);
 
 								if (request.get_sub_type() == Frames::System::SystemCallSubTypes::HANDSHAKE) {
+									if (request.get_payload().size()
+										!= Frames::System::MessageInterpreters::Request::SRI::Layout::Handshake::
+											TOTAL_SIZE) {
+										throw KShared::Errors::SimulationError(
+											"A system handshake must contain exactly one client ID");
+									}
+
+									const auto received_client_id =
+										Frames::System::MessageInterpreters::Request::DSI::get_handshake(
+											request.get_payload());
 									if (has_receive_handshake) {
+										if (received_client_id != client_id.value()) {
+											throw KShared::Errors::SimulationError(
+												std::format("Connection {} received a handshake from client id {} but "
+															"is connected to client id {}",
+															simulation_adapter.get_connection_id(),
+															received_client_id,
+															client_id.value()));
+										}
 										logger.log<LogLevel::Info>(
-											std::format("Received handshake from client on connection {}",
-														simulation_adapter.get_connection_id()));
+											std::format("Connection {} received a repeated handshake from client id {}",
+														simulation_adapter.get_connection_id(),
+														received_client_id));
 									} else {
 										logger.log<LogLevel::Info>(
-											std::format("Received first handshake from client on connection {}",
-														simulation_adapter.get_connection_id()));
+											std::format("Connection {} received the first handshake from client id {} "
+														"and is now connected to it",
+														simulation_adapter.get_connection_id(),
+														received_client_id));
+										client_id             = received_client_id;
 										has_receive_handshake = true;
 									}
 								} else if (!has_receive_handshake) {
@@ -230,6 +255,10 @@ namespace Karkinolution {
 
 						auto get_connection_id() const {
 							return simulation_adapter.get_connection_id();
+						}
+
+						const std::optional<KShared::Core::Id::BaseIdType> &get_client_id() const {
+							return client_id;
 						}
 
 						void receive(std::span<const std::byte> bytes) {
@@ -366,6 +395,10 @@ namespace Karkinolution {
 
 						bool has_response() const {
 							return system_session.has_response() || world_session.has_response();
+						}
+
+						const std::optional<KShared::Core::Id::BaseIdType> &get_client_id() const {
+							return system_session.get_client_id();
 						}
 
 						Response pop_response() {

@@ -35,15 +35,17 @@ TEST(SystemFrames, ConfigRequestRoundTripsAnEmptyWorldId) {
 	EXPECT_FALSE(MessageInterpreters::Request::DSI::get_config(parsed.get_payload()).has_value());
 }
 
-TEST(SystemFrames, HandshakeSystemCallRoundTripsWithoutPayload) {
-	const auto raw = Motor::make_raw_system_call(SystemCallSubTypes::HANDSHAKE, request_id, std::vector<std::byte>{});
+TEST(SystemFrames, HandshakeSystemCallRoundTripsClientIdPayload) {
+	const auto raw = Motor::make_raw_system_call(SystemCallSubTypes::HANDSHAKE,
+												 request_id,
+												 MessageInterpreters::Request::SRI::make_handshake(17));
 
 	ASSERT_EQ(Parser::has_frame(raw), Parser::Internal::FrameExistence::YES);
 	const auto parsed = Parser::parse_system_call_frame(raw);
 
 	EXPECT_EQ(parsed.get_id(), request_id);
 	EXPECT_EQ(parsed.get_sub_type(), SystemCallSubTypes::HANDSHAKE);
-	EXPECT_TRUE(parsed.get_payload().empty());
+	EXPECT_EQ(MessageInterpreters::Request::DSI::get_handshake(parsed.get_payload()), 17);
 }
 
 TEST(SystemFrames, RawSystemOutputRoundTripsItsTypeSubtypeCallIdAndPayload) {

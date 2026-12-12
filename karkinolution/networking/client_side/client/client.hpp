@@ -225,6 +225,10 @@ namespace Karkinolution::Networking::ClientSide {
 					return name;
 				}
 
+				KShared::Core::Id::BaseIdType get_id() const {
+					return client->get_id();
+				}
+
 				WorldResponseResult  request_world_scope(const WorldRequestData &data);
 				SystemResponseResult request_system_scope(const SystemRequestData &data);
 

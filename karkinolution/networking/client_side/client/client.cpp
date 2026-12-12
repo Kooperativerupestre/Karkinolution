@@ -6,6 +6,7 @@
 #include "karkinolution/networking/client_side/client/protocol_session.hpp"
 #include "karkinolution/networking/client_side/error.hpp"
 #include "karkinolution/networking/frame/system/contract.hpp"
+#include "karkinolution/networking/frame/system/message_interpreters/system.hpp"
 
 #include <asio/bind_executor.hpp>
 #include <asio/connect.hpp>
@@ -230,13 +231,17 @@ namespace Karkinolution::Networking::ClientSide {
 		}
 
 		RequestId Client::handshake() {
-			return send_without_waiting_system_scope(
-				SystemRequestData{.sub_type = Frames::System::SystemCallSubTypes::HANDSHAKE, .payload = {}});
+			const auto handshake_payload = Frames::System::MessageInterpreters::Request::SRI::make_handshake(id);
+			return send_without_waiting_system_scope(SystemRequestData{
+				.sub_type = Frames::System::SystemCallSubTypes::HANDSHAKE,
+				.payload  = std::vector<std::byte>(handshake_payload.begin(), handshake_payload.end())});
 		}
 
 		SystemResponseResult Client::handshake_and_await() {
-			auto response = request_system_scope(
-				SystemRequestData{.sub_type = Frames::System::SystemCallSubTypes::HANDSHAKE, .payload = {}});
+			const auto handshake_payload = Frames::System::MessageInterpreters::Request::SRI::make_handshake(id);
+			auto       response          = request_system_scope(SystemRequestData{
+							   .sub_type = Frames::System::SystemCallSubTypes::HANDSHAKE,
+							   .payload  = std::vector<std::byte>(handshake_payload.begin(), handshake_payload.end())});
 
 			if (response && response.value().has_value()
 				&& response.value()->get_sub_type() != Frames::System::SystemOutputSubTypes::None) {

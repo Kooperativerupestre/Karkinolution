@@ -154,9 +154,10 @@ response before returning. This handshake is the first client frame on the conne
 requests until it has been acknowledged. The call has an empty payload, and the server acknowledges it with a `NONE`
 system output carrying the same call ID.
 
-The server rejects any non-handshake system call received before the first handshake and rejects handshakes with a
-payload. Each connection logs its first valid handshake distinctly; later handshakes on that connection are logged as
-ordinary handshakes. `Client::handshake()` sends another handshake without waiting and returns its call ID.
+The server rejects any non-handshake system call received before the first handshake. The handshake payload contains the
+client's `BaseIdType` ID; the connection stores that ID after the first valid handshake so debugging can associate
+requests and responses with the client that owns the connection. Later handshakes must contain the same client ID or the
+connection rejects them. `Client::handshake()` sends another handshake without waiting and returns its call ID.
 `Client::handshake_and_await()` sends one and waits for the acknowledgement.
 
 ### 1. Public client operation

@@ -6,6 +6,15 @@
 
 namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 	namespace Request {
+		std::array<std::byte, SRI::Layout::Handshake::TOTAL_SIZE>
+		SRI::make_handshake(KShared::Core::Id::BaseIdType client_id) {
+			std::array<std::byte, SRI::Layout::Handshake::TOTAL_SIZE> bytes{};
+			KShared::Binary::Utils::append_bytes(bytes,
+												 KShared::Binary::Serializer::serialize(client_id),
+												 SRI::Layout::Handshake::ClientId::OFFSET);
+			return bytes;
+		}
+
 		std::array<std::byte, SRI::Layout::Config::TOTAL_SIZE>
 		SRI::make_config(std::optional<Karkinolution::World::WorldId> world_id) {
 			std::array<std::byte, SRI::Layout::Config::TOTAL_SIZE> bytes{};
@@ -39,6 +48,12 @@ namespace Karkinolution::Networking::Frames::System::MessageInterpreters {
 		Karkinolution::World::WorldPreset DSI::get_create_world(const std::vector<std::byte> &bytes,
 																std::size_t                   offset) {
 			return Interpreter::WorldPreset::DSI::deserialize(bytes, offset);
+		}
+
+		KShared::Core::Id::BaseIdType DSI::get_handshake(const std::vector<std::byte> &bytes, std::size_t offset) {
+			return KShared::Binary::Deserializer::deserialize<KShared::Core::Id::BaseIdType>(
+				bytes,
+				offset + SRI::Layout::Handshake::ClientId::OFFSET);
 		}
 	} // namespace Request
 

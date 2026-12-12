@@ -194,9 +194,10 @@ world ownership and returns the world lease to storage atomically; the response 
 ## System handshake call
 
 `SystemCall::HANDSHAKE` is the first frame sent by a client after establishing a connection. It uses the generic
-system-call header, has no payload or extra fields, and receives a `SystemOutput::None` response with the same call ID.
-The server rejects other system calls until it has received this handshake and rejects a handshake with a non-empty
-payload. Additional handshakes on an established connection are acknowledged normally.
+system-call header and carries one `BaseIdType` client ID in its payload. It receives a `SystemOutput::None` response
+with the same call ID. The server rejects other system calls until it has received this handshake, stores the client ID
+from the first handshake for connection tracing, and rejects later handshakes whose client ID differs from the stored
+identity. Additional handshakes with the same client ID are acknowledged normally.
 
 ## Create-creature request payload
 

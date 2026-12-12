@@ -2,6 +2,7 @@
 
 #include "karkinolution/networking/client_side/client/alias.hpp"
 #include "karkinolution/networking/client_side/client/client.hpp"
+#include "karkinolution/networking/frame/system/message_interpreters/system.hpp"
 #include "karkinolution/networking/frame/system/motor.hpp"
 #include "karkinolution/networking/frame/system/parser/parser.hpp"
 #include "karkinolution/networking/scope/motor.hpp"
@@ -46,10 +47,10 @@ namespace Karkinolution::Testing::Networking {
 
 			template <typename ClientType> void connect_client(ClientType &client) {
 				std::exception_ptr server_error;
-				std::thread        server_thread{[this, &server_error] {
+				std::thread        server_thread{[this, &client, &server_error] {
                     try {
                         accept_peer();
-                        std::array<std::byte, 15> request{};
+                        std::array<std::byte, 23> request{};
                         asio::read(*peer_, asio::buffer(request));
 
                         const auto frame = std::span<const std::byte>{request.data() + 1, request.size() - 1};
@@ -58,7 +59,9 @@ namespace Karkinolution::Testing::Networking {
                         first_request_was_handshake_ = request.front() == std::byte{0}
                             && call.get_sub_type()
                                 == Karkinolution::Networking::Frames::System::SystemCallSubTypes::HANDSHAKE
-                            && call.get_payload().empty();
+                            && Karkinolution::Networking::Frames::System::MessageInterpreters::Request::DSI::
+                                    get_handshake(call.get_payload())
+                                == client.get_id();
 
                         const auto response = Karkinolution::Networking::Scope::Motor::make_system_frame(
                             Karkinolution::Networking::Frames::System::Motor::make_raw_system_output(
@@ -124,14 +127,17 @@ namespace Karkinolution::Testing::Networking {
 			/// Several complete system handshake frames, back to back, ready to be sent in one write.
 			/// Call ids are first_id, first_id + 1, ...
 			static std::vector<std::byte>
-			make_handshake_burst(std::size_t count, Karkinolution::Networking::Frames::Base::RequestId first_id = 1) {
+			make_handshake_burst(std::size_t                                        count,
+								 Karkinolution::Networking::Frames::Base::RequestId first_id  = 1,
+								 KShared::Core::Id::BaseIdType                      client_id = 1) {
 				std::vector<std::byte> bytes;
 				for (std::size_t index = 0; index < count; ++index) {
 					const auto frame = Karkinolution::Networking::Scope::Motor::make_system_frame(
 						Karkinolution::Networking::Frames::System::Motor::make_raw_system_call(
 							Karkinolution::Networking::Frames::System::SystemCallSubTypes::HANDSHAKE,
 							first_id + static_cast<Karkinolution::Networking::Frames::Base::RequestId>(index),
-							std::vector<std::byte>{}));
+							Karkinolution::Networking::Frames::System::MessageInterpreters::Request::SRI::
+								make_handshake(client_id)));
 					bytes.insert(bytes.end(), frame.begin(), frame.end());
 				}
 				return bytes;
