@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <memory>
+#include <optional>
 #include <opsiamethystos/drivers/keyboard.hpp>
 #include <opsiamethystos/drivers/mouse.hpp>
 #include <opsiamethystos/graphics/panel/components/component.hpp>
@@ -75,14 +76,15 @@ namespace {
 	LowLevel::ListBox make_list_box(ScriptedMouse           &mouse,
 									ScriptedKeyboard        &keyboard,
 									std::vector<std::string> labels            = {"Female", "Male", "None"},
-									std::size_t              initial_selection = 0) {
+									std::size_t              initial_selection = 0,
+									std::optional<KShared::Colors::Color> background_color = Black) {
 		return LowLevel::ListBox{
 			Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{60}},
 			std::move(labels),
 			initial_selection,
 			KShared::Math::LV::CT::GreaterThanZeroValue<float>{20.0F},
 			KShared::Math::LV::CT::GreaterThanZeroValue<int>{16},
-			Black,
+			background_color,
 			White,
 			Blue,
 			Red,
@@ -128,6 +130,25 @@ TEST(ListBox, ConstructsWithOneSelectedLabel) {
 
 	EXPECT_EQ(list_box.get_selected(), "Male");
 	EXPECT_EQ(list_box.get_selected_index(), 1U);
+}
+
+TEST(ListBox, KeepsAnExplicitBackgroundColor) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	const auto       list_box = make_list_box(mouse, keyboard);
+
+	ASSERT_TRUE(list_box.get_background_color().has_value());
+	EXPECT_EQ(list_box.get_background_color().value(), Black);
+}
+
+TEST(ListBox, NulloptLeavesTheBackgroundTransparent) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	const auto       list_box = make_list_box(mouse, keyboard, {"Female"}, 0, std::nullopt);
+
+	EXPECT_FALSE(list_box.get_background_color().has_value());
+	EXPECT_EQ(list_box.get_bounds(),
+			  (Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{60}}));
 }
 
 TEST(ListBox, RejectsInvalidConstruction) {

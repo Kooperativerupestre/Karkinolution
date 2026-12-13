@@ -21,11 +21,14 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 	// scrolling and dropdown behavior belong to higher-level components that compose it.
 	// Labels are kept as text because the component must remain independent of application
 	// domains. Empty labels are valid but should normally be replaced by explicit text.
+	// The optional background color is presentation-only: nullopt leaves the list background
+	// transparent while preserving the component's bounds, clipping and interaction.
 	class ListBox : public Components::BaseComponent<Components::ComponentType::LIST_BOX> {
 		private:
 
-			Rectangle                   background_;
-			std::vector<std::string>    labels_;
+			Rectangle                              background_;
+			std::optional<KShared::Colors::Color> background_color_;
+			std::vector<std::string>               labels_;
 			std::size_t                 selected_index_;
 			std::size_t                 highlighted_index_;
 			GreaterThanZeroValue<float> row_height_;
@@ -90,7 +93,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 					std::size_t                                                              initial_selection,
 					GreaterThanZeroValue<float>                                              row_height,
 					GreaterThanZeroValue<int>                                                font_size,
-					const KShared::Colors::Color                                            &background_color,
+					std::optional<KShared::Colors::Color>                                   background_color,
 					const KShared::Colors::Color                                            &text_color,
 					const KShared::Colors::Color                                            &selected_color,
 					const KShared::Colors::Color                                            &highlight_color,
@@ -102,6 +105,11 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 
 			[[nodiscard]] Math::Geometry::Rectangle get_bounds() const {
 				return background_.get_bounds();
+			}
+
+			// Returns the fill color, or nullopt when the list leaves its background transparent.
+			[[nodiscard]] const std::optional<KShared::Colors::Color> &get_background_color() const noexcept {
+				return background_color_;
 			}
 
 			[[nodiscard]] const std::string &get_selected() const noexcept {

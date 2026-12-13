@@ -51,6 +51,10 @@ The clipping boundary is the full box when there is no scrollbar and the
 content viewport when there is overflow, so an invisible scrollbar never steals
 space. Labels remain well-formed UTF-8, including multibyte characters, and
 their byte representation is never used to resize the component.
+The background fill is optional: `nullopt` leaves the panel behind the list
+visible, while a supplied color fills the fixed list bounds. This affects only
+rendering; the list keeps the same clipping, hit-testing and scrollbar regions
+in both modes.
 
 A `DropBox` composes a `ListBox` below a selected field. Its bounds represent
 the complete expanded footprint, so opening changes only presentation and

@@ -22,7 +22,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 					 const std::size_t                                                        initial_selection,
 					 const GreaterThanZeroValue<float>                                        row_height,
 					 const GreaterThanZeroValue<int>                                          font_size,
-					 const KShared::Colors::Color                                            &background_color,
+					 std::optional<KShared::Colors::Color>                                   background_color,
 					 const KShared::Colors::Color                                            &text_color,
 					 const KShared::Colors::Color                                            &selected_color,
 					 const KShared::Colors::Color                                            &highlight_color,
@@ -30,7 +30,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 					 Drivers::Mouse::Source                                                   mouse,
 					 Drivers::Keyboard::Source                                                keyboard,
 					 std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure)
-		: background_(bounds, background_color)
+		: background_(bounds, background_color.value_or(KShared::Colors::Presets::Black))
+		, background_color_(std::move(background_color))
 		, labels_(std::move(labels))
 		, selected_index_(initial_selection)
 		, highlighted_index_(initial_selection)
@@ -390,7 +391,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 	void ListBox::draw(const Math::Geometry::Position &origin) const {
 		const auto bounds   = background_.get_bounds();
 		const auto viewport = content_viewport();
-		background_.draw(origin);
+		if (background_color_) {
+			background_.draw(origin);
+		}
 
 		const Render::Scissor clip{
 			Math::Geometry::Rectangle{viewport.position + origin, viewport.width, viewport.height}};
