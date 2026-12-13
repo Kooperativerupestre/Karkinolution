@@ -47,11 +47,19 @@ Labels must be unique because the selected text is the mapping key; an empty
 label is valid but should normally be replaced with explicit text so a null
 option remains clear to users. Selection state is separate from the fixed box
 geometry, and labels that do not fit are clipped rather than resizing the box.
+The clipping boundary is the full box when there is no scrollbar and the
+content viewport when there is overflow, so an invisible scrollbar never steals
+space. Labels remain well-formed UTF-8, including multibyte characters, and
+their byte representation is never used to resize the component.
 When the content is taller than the box, the list keeps its vertical scroll
 offset separate from selection: wheel input moves one row per wheel unit and
 clamps at both content ends, while the selected label remains selected even
 when it scrolls out of view. Clicking a visible row accounts for the current
 offset, so the row under the pointer remains the one selected.
+Clicking inside gives the list keyboard focus and clicking outside removes it.
+While focused, `Up` and `Down` move a separate highlighted row without changing
+the selected label; `Enter` confirms the highlighted row. This matches editor
+style keyboard navigation while keeping selection independent from scrolling.
 Overflow also reserves a named scrollbar region inside the fixed box. Its thumb
 represents the visible fraction of the content and its position represents the
 scroll offset. Clicking the track pages by one viewport. Dragging the thumb

@@ -27,6 +27,10 @@ namespace Opsiamethystos {
 							return pressed_or_repeated(KEY_LEFT);
 						case Key::RIGHT:
 							return pressed_or_repeated(KEY_RIGHT);
+						case Key::UP:
+							return pressed_or_repeated(KEY_UP);
+						case Key::DOWN:
+							return pressed_or_repeated(KEY_DOWN);
 						case Key::HOME:
 							return pressed_or_repeated(KEY_HOME);
 						case Key::END:

@@ -26,12 +26,15 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 					 const KShared::Colors::Color     &selected_color,
 					 const KShared::Colors::Color     &highlight_color,
 					 const KShared::Colors::Color     &scrollbar_color,
-					 Drivers::Mouse::Source            mouse)
+					 Drivers::Mouse::Source            mouse,
+					 Drivers::Keyboard::Source         keyboard)
 		: background_(bounds, background_color)
 		, labels_(std::move(labels))
 		, selected_index_(initial_selection)
+		, highlighted_index_(initial_selection)
 		, row_height_(row_height)
 		, font_size_(font_size)
+		, keyboard_(std::move(keyboard))
 		, mouse_(std::move(mouse))
 		, text_color_(text_color)
 		, selected_color_(selected_color)
@@ -54,6 +57,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 		}
 		if (!mouse_.is_down) {
 			throw std::invalid_argument("ListBox needs Mouse::Source::is_down");
+		}
+		if (!keyboard_.key_pressed) {
+			throw std::invalid_argument("ListBox needs Keyboard::Source::key_pressed");
 		}
 
 		std::unordered_set<std::string> unique_labels;
@@ -84,6 +90,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 
 	Math::Geometry::Rectangle ListBox::content_viewport() const {
 		const auto bounds = background_.get_bounds();
+		if (maximum_scroll() == 0.0F) {
+			return bounds;
+		}
 		return Math::Geometry::Rectangle::from_edges(Math::Geometry::Left{bounds.left().value},
 													 Math::Geometry::Top{bounds.top().value},
 													 Math::Geometry::Right{bounds.right().value - scrollbar_width},
@@ -183,30 +192,52 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 
 		const auto row = static_cast<std::size_t>((local_y + vertical_scroll_) / row_height_.value());
 		if (row < labels_.size()) {
-			selected_index_ = row;
+			selected_index_    = row;
+			highlighted_index_ = row;
+		}
+	}
+
+	void ListBox::handle_keyboard() {
+		if (!focused_) {
+			return;
+		}
+
+		if (keyboard_.key_pressed(Drivers::Keyboard::Key::UP)) {
+			if (highlighted_index_ > 0) {
+				--highlighted_index_;
+			}
+		}
+		if (keyboard_.key_pressed(Drivers::Keyboard::Key::DOWN)) {
+			if (highlighted_index_ + 1 < labels_.size()) {
+				++highlighted_index_;
+			}
+		}
+		if (keyboard_.key_pressed(Drivers::Keyboard::Key::ENTER)) {
+			selected_index_ = highlighted_index_;
 		}
 	}
 
 	void ListBox::handle_input(const Math::Geometry::Position &origin) {
+		if (mouse_.was_pressed(Drivers::Mouse::Buttons::LEFT)) {
+			focused_ = Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(), screen_bounds(origin));
+		}
 		update_scrollbar_drag(origin);
 		if (dragging_scrollbar_) {
 			return;
 		}
 		scroll_from_wheel(origin);
 		handle_scrollbar_press(origin);
-		if (!mouse_.was_pressed(Drivers::Mouse::Buttons::LEFT)) {
-			return;
-		}
-		if (Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(), screen_bounds(origin))) {
-			if (maximum_scroll() > 0.0F
-				&& Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(),
-													Math::Geometry::Rectangle{scrollbar_track().position + origin,
-																			  scrollbar_track().width,
-																			  scrollbar_track().height})) {
-				return;
+		if (mouse_.was_pressed(Drivers::Mouse::Buttons::LEFT)
+			&& Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(), screen_bounds(origin))) {
+			if (!(maximum_scroll() > 0.0F
+				  && Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(),
+													  Math::Geometry::Rectangle{scrollbar_track().position + origin,
+																				scrollbar_track().width,
+																				scrollbar_track().height}))) {
+				select_row_at_cursor(origin);
 			}
-			select_row_at_cursor(origin);
 		}
+		handle_keyboard();
 	}
 
 	void ListBox::draw(const Math::Geometry::Position &origin) const {
@@ -228,6 +259,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 			if (index == selected_index_) {
 				Render::draw_rectangle(Math::Geometry::Rectangle{row.position + origin, row.width, row.height},
 									   selected_color_);
+			} else if (index == highlighted_index_ && focused_) {
+				Render::draw_rectangle(Math::Geometry::Rectangle{row.position + origin, row.width, row.height},
+									   highlight_color_);
 			}
 
 			Render::draw_simple_text(

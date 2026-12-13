@@ -1,5 +1,6 @@
 #pragma once
 
+#include "opsiamethystos/drivers/keyboard.hpp"
 #include "opsiamethystos/drivers/mouse.hpp"
 #include "opsiamethystos/graphics/panel/components/base_component.hpp"
 #include "opsiamethystos/graphics/panel/components/identity.hpp"
@@ -23,12 +24,15 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 			Rectangle                   background_;
 			std::vector<std::string>    labels_;
 			std::size_t                 selected_index_;
+			std::size_t                 highlighted_index_;
 			GreaterThanZeroValue<float> row_height_;
 			GreaterThanZeroValue<int>   font_size_;
 			float                       vertical_scroll_       = 0.0F;
 			bool                        dragging_scrollbar_    = false;
 			float                       scrollbar_drag_offset_ = 0.0F;
+			Drivers::Keyboard::Source   keyboard_;
 			Drivers::Mouse::Source      mouse_;
+			bool                        focused_ = false;
 			KShared::Colors::Color      text_color_;
 			KShared::Colors::Color      selected_color_;
 			KShared::Colors::Color      highlight_color_;
@@ -37,6 +41,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 			[[nodiscard]] Math::Geometry::Rectangle screen_bounds(const Math::Geometry::Position &origin) const;
 
 			void select_row_at_cursor(const Math::Geometry::Position &origin);
+
+			void handle_keyboard();
 
 			[[nodiscard]] float maximum_scroll() const noexcept;
 
@@ -64,7 +70,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 					const KShared::Colors::Color    &selected_color,
 					const KShared::Colors::Color    &highlight_color,
 					const KShared::Colors::Color    &scrollbar_color,
-					Drivers::Mouse::Source           mouse);
+					Drivers::Mouse::Source           mouse,
+					Drivers::Keyboard::Source        keyboard);
 
 			[[nodiscard]] Math::Geometry::Rectangle get_bounds() const {
 				return background_.get_bounds();
@@ -76,6 +83,14 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 
 			[[nodiscard]] std::size_t get_selected_index() const noexcept {
 				return selected_index_;
+			}
+
+			[[nodiscard]] std::size_t get_highlighted_index() const noexcept {
+				return highlighted_index_;
+			}
+
+			[[nodiscard]] bool is_focused() const noexcept {
+				return focused_;
 			}
 
 			[[nodiscard]] float get_vertical_scroll() const noexcept {

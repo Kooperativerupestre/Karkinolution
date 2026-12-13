@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <memory>
+#include <opsiamethystos/drivers/keyboard.hpp>
 #include <opsiamethystos/drivers/mouse.hpp>
 #include <opsiamethystos/graphics/panel/components/component.hpp>
 #include <opsiamethystos/graphics/panel/components/low_level/list_box.hpp>
@@ -12,6 +13,7 @@
 
 namespace {
 	namespace Geometry   = Opsiamethystos::Math::Geometry;
+	namespace Keyboard   = Opsiamethystos::Drivers::Keyboard;
 	namespace Mouse      = Opsiamethystos::Drivers::Mouse;
 	namespace Components = Opsiamethystos::Graphics::Panel::Components;
 	namespace LowLevel   = Components::LowLevel;
@@ -48,7 +50,29 @@ namespace {
 			}
 	};
 
+	struct ScriptedKeyboard {
+			bool up    = false;
+			bool down  = false;
+			bool enter = false;
+
+			Keyboard::Source source() {
+				return Keyboard::Source{.key_pressed = [this](const Keyboard::Key key) {
+					switch (key) {
+						case Keyboard::Key::UP:
+							return up;
+						case Keyboard::Key::DOWN:
+							return down;
+						case Keyboard::Key::ENTER:
+							return enter;
+						default:
+							return false;
+					}
+				}};
+			}
+	};
+
 	LowLevel::ListBox make_list_box(ScriptedMouse           &mouse,
+									ScriptedKeyboard        &keyboard,
 									std::vector<std::string> labels            = {"Female", "Male", "None"},
 									std::size_t              initial_selection = 0) {
 		return LowLevel::ListBox{
@@ -62,7 +86,18 @@ namespace {
 			Blue,
 			Red,
 			Green,
-			mouse.source()};
+			mouse.source(),
+			keyboard.source()};
+	}
+
+	LowLevel::ListBox make_list_box(ScriptedMouse           &mouse,
+									std::vector<std::string> labels            = {"Female", "Male", "None"},
+									std::size_t              initial_selection = 0) {
+		static ScriptedKeyboard keyboard;
+		keyboard.up    = false;
+		keyboard.down  = false;
+		keyboard.enter = false;
+		return make_list_box(mouse, keyboard, std::move(labels), initial_selection);
 	}
 
 	void click(LowLevel::ListBox &list_box, ScriptedMouse &mouse, const Geometry::Position &position) {
@@ -83,8 +118,9 @@ namespace {
 } // namespace
 
 TEST(ListBox, ConstructsWithOneSelectedLabel) {
-	ScriptedMouse mouse;
-	const auto    list_box = make_list_box(mouse, {"Female", "Male", "None"}, 1);
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	const auto       list_box = make_list_box(mouse, keyboard, {"Female", "Male", "None"}, 1);
 
 	EXPECT_EQ(list_box.get_selected(), "Male");
 	EXPECT_EQ(list_box.get_selected_index(), 1U);
@@ -106,6 +142,23 @@ TEST(ListBox, AllowsAnEmptyLabel) {
 	EXPECT_TRUE(list_box.get_selected().empty());
 }
 
+TEST(ListBox, LongLabelsDoNotChangeTheFixedBoxBounds) {
+	ScriptedMouse mouse;
+	const auto    expected = Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{60}};
+	const auto    list_box = make_list_box(mouse, {"A label much longer than the fixed list box width"});
+
+	EXPECT_EQ(list_box.get_bounds(), expected);
+}
+
+TEST(ListBox, PreservesMultiByteUtf8LabelsExactly) {
+	ScriptedMouse mouse;
+	const auto    list_box = make_list_box(mouse, {"Fêmea", "Macho", "なし"}, 1);
+
+	EXPECT_EQ(list_box.get_selected(), "Macho");
+	EXPECT_EQ(list_box.get_labels()[0], "Fêmea");
+	EXPECT_EQ(list_box.get_labels()[2], "なし");
+}
+
 TEST(ListBox, AClickSelectsEachVisibleRow) {
 	ScriptedMouse mouse;
 	auto          list_box = make_list_box(mouse);
@@ -116,6 +169,51 @@ TEST(ListBox, AClickSelectsEachVisibleRow) {
 	EXPECT_EQ(list_box.get_selected(), "Male");
 	click(list_box, mouse, {100, 120});
 	EXPECT_EQ(list_box.get_selected(), "None");
+}
+
+TEST(ListBox, UpAndDownMoveTheHighlightWithoutChangingSelection) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             list_box = make_list_box(mouse, keyboard);
+
+	click(list_box, mouse, {100, 100});
+	keyboard.down = true;
+	list_box.handle_input({100, 100});
+	keyboard.down = false;
+
+	EXPECT_EQ(list_box.get_highlighted_index(), 2U);
+	EXPECT_EQ(list_box.get_selected_index(), 1U);
+
+	keyboard.up = true;
+	list_box.handle_input({100, 100});
+	keyboard.up = false;
+	EXPECT_EQ(list_box.get_highlighted_index(), 1U);
+	EXPECT_EQ(list_box.get_selected_index(), 1U);
+}
+
+TEST(ListBox, EnterConfirmsTheHighlightedRowAndFocusIsLostOutsideTheBox) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             list_box = make_list_box(mouse, keyboard);
+
+	click(list_box, mouse, {100, 80});
+	keyboard.down = true;
+	list_box.handle_input({100, 100});
+	keyboard.down  = false;
+	keyboard.enter = true;
+	list_box.handle_input({100, 100});
+	keyboard.enter = false;
+
+	EXPECT_EQ(list_box.get_selected(), "Male");
+	EXPECT_TRUE(list_box.is_focused());
+
+	click(list_box, mouse, {300, 300});
+	keyboard.down = true;
+	list_box.handle_input({100, 100});
+	keyboard.down = false;
+
+	EXPECT_FALSE(list_box.is_focused());
+	EXPECT_EQ(list_box.get_highlighted_index(), 1U);
 }
 
 TEST(ListBox, ClickOutsideDoesNotChangeSelection) {

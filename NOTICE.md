@@ -55,13 +55,15 @@ dependencies/raylib/LICENSE
 Raylib repository:
 https://github.com/raysan5/raylib
 
-Noto Sans SC
+Noto Sans SC and Noto Sans CJK SC Bold
 
-Noto Sans SC is distributed under the SIL Open Font License, Version 1.1.
+Noto Sans SC and Noto Sans CJK SC Bold are distributed under the SIL Open Font
+License, Version 1.1.
 Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 
-The bundled font and the full license text are available under:
+The bundled fonts and the full license text are available under:
 assets/fonts/NotoSansSC[wght].ttf
+assets/fonts/NotoSansCJKsc-Bold.otf
 assets/fonts/OFL.txt
 
 The font is bundled with Karkinolution under the terms of the SIL Open Font

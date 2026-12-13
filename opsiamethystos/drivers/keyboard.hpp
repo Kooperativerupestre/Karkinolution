@@ -33,6 +33,8 @@ namespace Opsiamethystos {
 				ESCAPE,
 				LEFT,
 				RIGHT,
+				UP,
+				DOWN,
 				HOME,
 				END,
 				// The letter keys that text editing shortcuts use together with Control: select
