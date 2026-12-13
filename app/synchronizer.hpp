@@ -35,7 +35,8 @@ namespace KApp {
 	class Viewer {
 		private:
 
-			using Gender = Karkinolution::Networking::ClientSide::World::Gender;
+			using Gender  = Karkinolution::Networking::ClientSide::World::Gender;
+			using Species = Karkinolution::Networking::ClientSide::World::CreatureSpecies;
 
 			WorldEnvironment &environment;
 
@@ -71,53 +72,71 @@ namespace KApp {
 				// Create creature button
 				components.emplace(
 					2,
-					Component{Button{
-						Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 160, 100},
-						[this]() {
-							std::string                entered_name = get_component<TextInput>(4).extract_input();
-							std::optional<std::string> name;
-							if (!entered_name.empty()) {
-								name.emplace(std::move(entered_name));
-							}
-							const std::string selected_gender =
-								get_component<Opsiamethystos::Graphics::Panel::Components::LowLevel::DropBox>(5)
-									.extract_input();
-							std::optional<Gender> gender;
-							if (selected_gender == "Male") {
-								gender = Gender::MALE;
-							} else if (selected_gender == "Female") {
-								gender = Gender::FEMALE;
-							} else if (selected_gender != "Random") {
-								throw std::logic_error("Unexpected gender option in the creature DropBox");
-							}
+					Component{
+						Button{Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 160, 100},
+							   [this]() {
+								   std::string entered_name = get_component<TextInput>(4).extract_input();
+								   std::optional<std::string> name;
+								   if (!entered_name.empty()) {
+									   name.emplace(std::move(entered_name));
+								   }
+								   const std::string selected_gender =
+									   get_component<Opsiamethystos::Graphics::Panel::Components::LowLevel::DropBox>(5)
+										   .extract_input();
+								   std::optional<Gender> gender;
+								   if (selected_gender == "Male") {
+									   gender = Gender::MALE;
+								   } else if (selected_gender == "Female") {
+									   gender = Gender::FEMALE;
+								   } else if (selected_gender != "Random") {
+									   throw std::logic_error("Unexpected gender option in the creature DropBox");
+								   }
+								   const std::string selected_species =
+									   get_component<Opsiamethystos::Graphics::Panel::Components::LowLevel::DropBox>(6)
+										   .extract_input();
+								   std::optional<Species> species;
+								   if (selected_species == "Crab") {
+									   species = Species::CRAB;
+								   } else if (selected_species == "Fish") {
+									   species = Species::FISH;
+								   } else if (selected_species == "Crocodile") {
+									   species = Species::CROCODILE;
+								   } else if (selected_species == "Hippopotamus") {
+									   species = Species::HIPPOPOTAMUS;
+								   } else if (selected_species != "Random") {
+									   throw std::logic_error("Unexpected species option in the creature DropBox");
+								   }
 
-							environment.throw_if_no_connected(
-								"To make a creature, the environment should be connected");
+								   environment.throw_if_no_connected(
+									   "To make a creature, the environment should be connected");
 
-							auto current_world = environment.take_current_world();
-							if (!current_world) {
-								throw std::runtime_error("No current world is selected");
-							}
-							const auto created =
-								Commanders::Creature::make_creature(environment, current_world->get(), gender, name);
-							if (created) {
-								app_logger.log<LogLevel::Info>(
-									std::format("Created creature: name={}, gender={}, species={}, position=({}, {})",
-												created->name,
-												magic_enum::enum_name(created->gender),
-												magic_enum::enum_name(created->specie),
-												created->position.x,
-												created->position.y));
-							} else {
-								app_logger.log<LogLevel::Info>("Could not create creature");
-							}
-						},
-						ButtonStyles{KShared::Colors::Presets::White,
-									 KShared::Colors::Presets::Gray,
-									 KShared::Colors::Presets::Purple},
-						"Make creature",
-						KShared::Colors::Presets::Gold,
-						20}});
+								   auto current_world = environment.take_current_world();
+								   if (!current_world) {
+									   throw std::runtime_error("No current world is selected");
+								   }
+								   const auto created = Commanders::Creature::make_creature(environment,
+																							current_world->get(),
+																							gender,
+																							species,
+																							name);
+								   if (created) {
+									   app_logger.log<LogLevel::Info>(std::format(
+										   "Created creature: name={}, gender={}, species={}, position=({}, {})",
+										   created->name,
+										   magic_enum::enum_name(created->gender),
+										   magic_enum::enum_name(created->specie),
+										   created->position.x,
+										   created->position.y));
+								   } else {
+									   app_logger.log<LogLevel::Info>("Could not create creature");
+								   }
+							   },
+							   ButtonStyles{KShared::Colors::Presets::White,
+											KShared::Colors::Presets::Gray,
+											KShared::Colors::Presets::Purple},
+							   "Make creature",
+							   KShared::Colors::Presets::Gold,
+							   20}});
 
 				components.emplace(3,
 								   Component{Opsiamethystos::Graphics::Panel::Components::Board{
@@ -135,8 +154,24 @@ namespace KApp {
 				// Random maps to std::nullopt so the server chooses the creature's gender.
 				components.emplace(5,
 								   Component{Opsiamethystos::Graphics::Panel::Components::LowLevel::DropBox{
-									   Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 120},
+									   Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 140},
 									   {"Male", "Female", "Random"},
+									   0,
+									   40,
+									   20,
+									   KShared::Colors::Presets::White,
+									   KShared::Colors::Presets::Black,
+									   KShared::Colors::Presets::Blue,
+									   KShared::Colors::Presets::Red,
+									   KShared::Colors::Presets::Green,
+									   Opsiamethystos::Drivers::Mouse::raylib_source(),
+									   Opsiamethystos::Drivers::Keyboard::raylib_source()}});
+
+				// Random maps to std::nullopt so the server chooses the creature's species.
+				components.emplace(6,
+								   Component{Opsiamethystos::Graphics::Panel::Components::LowLevel::DropBox{
+									   Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 120},
+									   {"Crab", "Fish", "Crocodile", "Hippopotamus", "Random"},
 									   0,
 									   40,
 									   20,
@@ -204,6 +239,7 @@ namespace KApp {
 				panel.add(components.share(3).value());
 				panel.add(components.share(4).value());
 				panel.add(components.share(5).value());
+				panel.add(components.share(6).value());
 
 				update_components();
 
@@ -216,9 +252,11 @@ namespace KApp {
 
 				// Name and gender share a column so the expanded DropBox reserves its own
 				// vertical space instead of covering the map or a neighbouring control.
-				const auto identity_controls = Layout::column(
-					{Layout::content(components.share(4).value()), Layout::content(components.share(5).value())},
-					{.spacing = 10, .cross_align = Layout::CrossAlign::START});
+				const auto identity_controls =
+					Layout::column({Layout::content(components.share(4).value()),
+									Layout::content(components.share(5).value()),
+									Layout::content(components.share(6).value())},
+								   {.spacing = 10, .cross_align = Layout::CrossAlign::START});
 
 				const auto connection_controls =
 					Layout::row({Layout::content(components.share(0).value(), {.width = status_width, .height = 100}),

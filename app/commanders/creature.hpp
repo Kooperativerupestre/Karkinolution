@@ -18,13 +18,15 @@ namespace KApp {
 	namespace Commanders {
 		namespace Creature {
 
-			using Gender = Karkinolution::Networking::ClientSide::World::Gender;
+			using Gender  = Karkinolution::Networking::ClientSide::World::Gender;
+			using Species = Karkinolution::Networking::ClientSide::World::CreatureSpecies;
 
 			// A missing gender is intentional: the server chooses a random gender.
 			template <CanHandleConnectionsAndRequestWorld T>
 			std::optional<WorldTypes::Creature> make_creature(T                                &client,
 															  World                            &world,
 															  std::optional<Gender>             gender,
+															  std::optional<Species>            species,
 															  const std::optional<std::string> &name = std::nullopt) {
 
 				if (!client.is_connected()) {
@@ -35,7 +37,7 @@ namespace KApp {
 					Karkinolution::Networking::ClientSide::World::Commanders::Creature::make_creature(client,
 																									  world,
 																									  gender,
-																									  std::nullopt,
+																									  species,
 																									  std::nullopt,
 																									  name);
 				return creature;
