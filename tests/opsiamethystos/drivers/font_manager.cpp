@@ -12,52 +12,56 @@ namespace {
 
 	struct FakeBackend {
 			std::vector<std::filesystem::path>     loaded_paths;
+			std::vector<std::vector<int32_t>>      loaded_codepoints;
 			std::vector<Font::FontBackend::Handle> unloaded_handles;
 			bool                                   measured  = false;
 			bool                                   drawn     = false;
 			bool                                   fail_load = false;
 
 			Font::FontBackend backend() {
-				return Font::FontBackend{.load =
-											 [this](const std::filesystem::path &path) {
-												 if (fail_load) {
-													 return Font::FontBackend::Handle{0};
-												 }
-												 loaded_paths.push_back(path);
-												 return static_cast<Font::FontBackend::Handle>(loaded_paths.size());
-											 },
-										 .unload =
-											 [this](const Font::FontBackend::Handle handle) {
-												 unloaded_handles.push_back(handle);
-											 },
-										 .measure =
-											 [this](const Font::FontBackend::Handle,
-													const std::string_view text,
-													const int32_t,
-													const float) {
-												 measured = true;
-												 return Font::TextMeasurement{static_cast<float>(text.size()), 20.0F};
-											 },
-										 .draw =
-											 [this](const Font::FontBackend::Handle,
-													const std::string_view,
-													const Geometry::Position &,
-													const int32_t,
-													const float,
-													const KShared::Colors::Color &) {
-												 drawn = true;
-											 }};
+				return Font::FontBackend{
+					.load =
+						[this](const std::filesystem::path &path, const std::span<const int32_t> codepoints) {
+							if (fail_load) {
+								return Font::FontBackend::Handle{0};
+							}
+							loaded_paths.push_back(path);
+							loaded_codepoints.emplace_back(codepoints.begin(), codepoints.end());
+							return static_cast<Font::FontBackend::Handle>(loaded_paths.size());
+						},
+					.unload =
+						[this](const Font::FontBackend::Handle handle) {
+							unloaded_handles.push_back(handle);
+						},
+					.measure =
+						[this](const Font::FontBackend::Handle,
+							   const std::string_view text,
+							   const int32_t,
+							   const float) {
+							measured = true;
+							return Font::TextMeasurement{static_cast<float>(text.size()), 20.0F};
+						},
+					.draw =
+						[this](const Font::FontBackend::Handle,
+							   const std::string_view,
+							   const Geometry::Position &,
+							   const int32_t,
+							   const float,
+							   const KShared::Colors::Color &) {
+							drawn = true;
+						}};
 			}
 	};
 } // namespace
 
 TEST(FontsManager, LoadsMeasuresDrawsAndExplicitlyUnloadsAFont) {
-	FakeBackend  fake;
-	Font::FontId id = 0;
+	FakeBackend                fake;
+	Font::FontId               id = 0;
+	const std::vector<int32_t> codepoints{65, 0x00C9, 0x4E2D};
 
 	{
 		Font::FontsManager manager{fake.backend()};
-		id = manager.load("assets/fonts/example.ttf");
+		id = manager.load("assets/fonts/example.ttf", codepoints);
 
 		EXPECT_EQ(id, 1U);
 		EXPECT_TRUE(manager.contains(id));
@@ -73,6 +77,8 @@ TEST(FontsManager, LoadsMeasuresDrawsAndExplicitlyUnloadsAFont) {
 	}
 
 	ASSERT_EQ(fake.loaded_paths.size(), 1U);
+	ASSERT_EQ(fake.loaded_codepoints.size(), 1U);
+	EXPECT_EQ(fake.loaded_codepoints.front(), codepoints);
 	ASSERT_EQ(fake.unloaded_handles.size(), 1U);
 	EXPECT_EQ(fake.unloaded_handles.front(), 1U);
 }

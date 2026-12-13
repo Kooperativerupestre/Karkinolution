@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <span>
 #include <string_view>
 #include <unordered_map>
 
@@ -16,9 +17,9 @@ namespace Opsiamethystos::Drivers::Font {
 	struct FontBackend {
 			using Handle = uintptr_t;
 
-			std::function<Handle(const std::filesystem::path &)>                     load;
-			std::function<void(Handle)>                                              unload;
-			std::function<TextMeasurement(Handle, std::string_view, int32_t, float)> measure;
+			std::function<Handle(const std::filesystem::path &, std::span<const int32_t>)> load;
+			std::function<void(Handle)>                                                    unload;
+			std::function<TextMeasurement(Handle, std::string_view, int32_t, float)>       measure;
 			std::function<void(Handle,
 							   std::string_view,
 							   const Math::Geometry::Position &,
@@ -53,7 +54,7 @@ namespace Opsiamethystos::Drivers::Font {
 
 			~FontsManager() noexcept;
 
-			[[nodiscard]] FontId load(const std::filesystem::path &path);
+			[[nodiscard]] FontId load(const std::filesystem::path &path, std::span<const int32_t> codepoints = {});
 			void                 unload(FontId id);
 
 			[[nodiscard]] bool contains(FontId id) const noexcept;

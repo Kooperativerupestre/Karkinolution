@@ -11,8 +11,10 @@
 
 namespace Opsiamethystos::Drivers::Font {
 	namespace {
-		FontBackend::Handle load_raylib_font(const std::filesystem::path &path) {
-			auto* font = new ::Font(LoadFont(path.string().c_str()));
+		FontBackend::Handle load_raylib_font(const std::filesystem::path   &path,
+											 const std::span<const int32_t> codepoints) {
+			const auto codepoint_count = static_cast<int>(codepoints.size());
+			auto*      font = new ::Font(LoadFontEx(path.string().c_str(), 32, codepoints.data(), codepoint_count));
 			if (font->texture.id == 0) {
 				delete font;
 				return 0;
@@ -73,15 +75,23 @@ namespace Opsiamethystos::Drivers::Font {
 		}
 	}
 
-	FontId FontsManager::load(const std::filesystem::path &path) {
+	FontId FontsManager::load(const std::filesystem::path &path, const std::span<const int32_t> codepoints) {
 		if (path.empty()) {
 			throw std::invalid_argument("FontsManager cannot load an empty path");
+		}
+		if (codepoints.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+			throw std::invalid_argument("FontsManager received too many codepoints");
+		}
+		for (const auto codepoint : codepoints) {
+			if (codepoint < 0 || codepoint > 0x10FFFF || (codepoint >= 0xD800 && codepoint <= 0xDFFF)) {
+				throw std::invalid_argument("FontsManager received an invalid Unicode codepoint");
+			}
 		}
 		if (next_id_ == std::numeric_limits<FontId>::max()) {
 			throw std::overflow_error("FontsManager ran out of font ids");
 		}
 
-		const auto handle = backend_.load(path);
+		const auto handle = backend_.load(path, codepoints);
 		if (handle == 0) {
 			throw std::runtime_error("FontsManager failed to load font: " + path.string());
 		}
