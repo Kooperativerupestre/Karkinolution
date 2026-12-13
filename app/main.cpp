@@ -28,8 +28,8 @@ int main() {
 	KApp::app_logger.log<LogLevel::Info>("App is initializing");
 
 
-	uint64_t window_width  = 800;
-	uint64_t window_height = 450;
+	uint64_t window_width  = 1200;
+	uint64_t window_height = 700;
 
 
 	KApp::app_logger.log<LogLevel::Info>(std::format("The width of the screen is {}", window_width));
@@ -37,9 +37,9 @@ int main() {
 
 	Opsiamethystos::Window::Window window{window_width, window_height, "Karkinolution", KShared::Colors::Presets::Cyan};
 
-	auto panel_width    = Opsiamethystos::Math::Geometry::Width{800};
-	auto panel_height   = Opsiamethystos::Math::Geometry::Height{450};
-	auto panel_position = Opsiamethystos::Math::Geometry::Position{400, 225};
+	auto panel_width    = Opsiamethystos::Math::Geometry::Width{1200};
+	auto panel_height   = Opsiamethystos::Math::Geometry::Height{700};
+	auto panel_position = Opsiamethystos::Math::Geometry::Position{600, 350};
 
 	KApp::app_logger.log<LogLevel::Info>(std::format("The width of the Panel is {}", panel_width.value()));
 	KApp::app_logger.log<LogLevel::Info>(std::format("The height of the Panel is {}", panel_height.value()));
