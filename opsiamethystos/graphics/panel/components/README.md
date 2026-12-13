@@ -51,6 +51,15 @@ The clipping boundary is the full box when there is no scrollbar and the
 content viewport when there is overflow, so an invisible scrollbar never steals
 space. Labels remain well-formed UTF-8, including multibyte characters, and
 their byte representation is never used to resize the component.
+
+A `DropBox` composes a `ListBox` below a selected field. Its bounds represent
+the complete expanded footprint, so opening changes only presentation and
+input routing while the panel continues to reserve the list space. It starts
+closed, opens when its field is clicked, and closes when a click occurs outside
+the scrollable list while preserving the current selection. `extract_input()`
+moves out the selected label and closes the component, but deliberately
+preserves that selection for the next opening.
+
 When a label is wider than the content viewport, the list reserves a horizontal
 scrollbar at the bottom. Dragging its thumb changes only the horizontal text
 offset, so the fixed box and row selection remain unchanged. When both
