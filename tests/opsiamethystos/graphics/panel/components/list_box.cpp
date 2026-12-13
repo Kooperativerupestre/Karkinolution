@@ -1,12 +1,12 @@
 #include <gtest/gtest.h>
 #include <memory>
-#include <optional>
 #include <opsiamethystos/drivers/keyboard.hpp>
 #include <opsiamethystos/drivers/mouse.hpp>
 #include <opsiamethystos/graphics/panel/components/component.hpp>
 #include <opsiamethystos/graphics/panel/components/low_level/list_box.hpp>
 #include <opsiamethystos/graphics/panel/panel.hpp>
 #include <opsiamethystos/math/geometry/geometry.hpp>
+#include <optional>
 #include <shared/core/color.hpp>
 #include <stdexcept>
 #include <string>
@@ -73,11 +73,11 @@ namespace {
 			}
 	};
 
-	LowLevel::ListBox make_list_box(ScriptedMouse           &mouse,
-									ScriptedKeyboard        &keyboard,
-									std::vector<std::string> labels            = {"Female", "Male", "None"},
-									std::size_t              initial_selection = 0,
-									std::optional<KShared::Colors::Color> background_color = Black) {
+	LowLevel::ListBox make_list_box(ScriptedMouse                        &mouse,
+									ScriptedKeyboard                     &keyboard,
+									std::vector<std::string>              labels = {"Female", "Male", "None"},
+									std::size_t                           initial_selection = 0,
+									std::optional<KShared::Colors::Color> background_color  = Black) {
 		return LowLevel::ListBox{
 			Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{60}},
 			std::move(labels),

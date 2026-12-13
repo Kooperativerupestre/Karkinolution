@@ -26,22 +26,22 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 	class ListBox : public Components::BaseComponent<Components::ComponentType::LIST_BOX> {
 		private:
 
-			Rectangle                              background_;
+			Rectangle                             background_;
 			std::optional<KShared::Colors::Color> background_color_;
-			std::vector<std::string>               labels_;
-			std::size_t                 selected_index_;
-			std::size_t                 highlighted_index_;
-			GreaterThanZeroValue<float> row_height_;
-			GreaterThanZeroValue<int>   font_size_;
-			float                       vertical_scroll_                  = 0.0F;
-			float                       horizontal_scroll_                = 0.0F;
-			bool                        dragging_scrollbar_               = false;
-			bool                        dragging_horizontal_scrollbar_    = false;
-			float                       scrollbar_drag_offset_            = 0.0F;
-			float                       horizontal_scrollbar_drag_offset_ = 0.0F;
-			Drivers::Keyboard::Source   keyboard_;
-			Drivers::Mouse::Source      mouse_;
-			bool                        focused_ = false;
+			std::vector<std::string>              labels_;
+			std::size_t                           selected_index_;
+			std::size_t                           highlighted_index_;
+			GreaterThanZeroValue<float>           row_height_;
+			GreaterThanZeroValue<int>             font_size_;
+			float                                 vertical_scroll_                  = 0.0F;
+			float                                 horizontal_scroll_                = 0.0F;
+			bool                                  dragging_scrollbar_               = false;
+			bool                                  dragging_horizontal_scrollbar_    = false;
+			float                                 scrollbar_drag_offset_            = 0.0F;
+			float                                 horizontal_scrollbar_drag_offset_ = 0.0F;
+			Drivers::Keyboard::Source             keyboard_;
+			Drivers::Mouse::Source                mouse_;
+			bool                                  focused_ = false;
 			std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure_;
 			KShared::Colors::Color                                                   text_color_;
 			KShared::Colors::Color                                                   selected_color_;
@@ -93,7 +93,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 					std::size_t                                                              initial_selection,
 					GreaterThanZeroValue<float>                                              row_height,
 					GreaterThanZeroValue<int>                                                font_size,
-					std::optional<KShared::Colors::Color>                                   background_color,
+					std::optional<KShared::Colors::Color>                                    background_color,
 					const KShared::Colors::Color                                            &text_color,
 					const KShared::Colors::Color                                            &selected_color,
 					const KShared::Colors::Color                                            &highlight_color,

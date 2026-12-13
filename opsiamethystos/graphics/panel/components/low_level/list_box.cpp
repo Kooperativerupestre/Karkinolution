@@ -22,7 +22,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 					 const std::size_t                                                        initial_selection,
 					 const GreaterThanZeroValue<float>                                        row_height,
 					 const GreaterThanZeroValue<int>                                          font_size,
-					 std::optional<KShared::Colors::Color>                                   background_color,
+					 std::optional<KShared::Colors::Color>                                    background_color,
 					 const KShared::Colors::Color                                            &text_color,
 					 const KShared::Colors::Color                                            &selected_color,
 					 const KShared::Colors::Color                                            &highlight_color,
