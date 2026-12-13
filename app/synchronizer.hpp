@@ -72,7 +72,7 @@ namespace KApp {
 				components.emplace(
 					2,
 					Component{Button{
-						Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 100, 100},
+						Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 160, 100},
 						[this]() {
 							std::string                entered_name = get_component<TextInput>(4).extract_input();
 							std::optional<std::string> name;
@@ -135,7 +135,7 @@ namespace KApp {
 				// Random maps to std::nullopt so the server chooses the creature's gender.
 				components.emplace(5,
 								   Component{Opsiamethystos::Graphics::Panel::Components::LowLevel::DropBox{
-						Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 120},
+									   Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 120},
 									   {"Male", "Female", "Random"},
 									   0,
 									   40,
@@ -216,22 +216,32 @@ namespace KApp {
 
 				// Name and gender share a column so the expanded DropBox reserves its own
 				// vertical space instead of covering the map or a neighbouring control.
-				const auto identity_controls =
-					Layout::column({Layout::content(components.share(4).value()),
-										Layout::content(components.share(5).value())},
-									   {.spacing = 10, .cross_align = Layout::CrossAlign::START});
+				const auto identity_controls = Layout::column(
+					{Layout::content(components.share(4).value()), Layout::content(components.share(5).value())},
+					{.spacing = 10, .cross_align = Layout::CrossAlign::START});
 
-				const auto controls =
-					Layout::row({Layout::content(identity_controls),
-								 Layout::content(components.share(0).value(), {.width = status_width, .height = 100}),
-								 Layout::content(components.share(1).value()),
-								 Layout::content(components.share(2).value())},
+				const auto connection_controls =
+					Layout::row({Layout::content(components.share(0).value(), {.width = status_width, .height = 100}),
+								 Layout::content(components.share(1).value())},
 								{.spacing = 10, .cross_align = Layout::CrossAlign::START});
 
-				panel.set_layout(
-					Layout::column({Layout::content(controls),
-									Layout::content(components.share(3).value(), {.width = 300, .height = 300})},
-								   {.spacing = 10, .cross_align = Layout::CrossAlign::CENTER}));
+				// Reserving the left control width keeps connection state and its button on the right.
+				const auto controls = Layout::row(
+					{Layout::content(identity_controls, {.width = 850}), Layout::content(connection_controls)},
+					{.spacing = 10, .cross_align = Layout::CrossAlign::START});
+
+				// The symmetric padding gives the map a full-width row whose child is centered
+				// without changing the board's own 300 by 300 size.
+				const auto centered_map =
+					Layout::row({Layout::content(components.share(3).value(), {.width = 300, .height = 300})},
+								{.padding = {.left = 450, .right = 450}, .cross_align = Layout::CrossAlign::START});
+
+				const auto create_button = Layout::row({Layout::content(components.share(2).value())},
+													   {.cross_align = Layout::CrossAlign::START});
+
+				panel.set_layout(Layout::column(
+					{Layout::content(controls), Layout::content(centered_map), Layout::content(create_button)},
+					{.spacing = 10, .cross_align = Layout::CrossAlign::START}));
 			}
 
 			void run() {
