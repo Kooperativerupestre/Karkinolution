@@ -1,6 +1,7 @@
 #include "opsiamethystos/graphics/panel/components/board.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <opsiamethystos/graphics/render/render.hpp>
 #include <utility>
 
@@ -37,6 +38,35 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		return add(TrianglePrimitive{triangle, color}, bounds);
 	}
 
+	bool Board::draw_arrow(Math::Geometry::Position      begin,
+						   Math::Geometry::Position      end,
+						   const float                   head_length,
+						   const float                   head_half_width,
+						   Math::Geometry::Thickness     thickness,
+						   const KShared::Colors::Color &color) {
+		const auto direction = end - begin;
+		const auto length    = direction.length();
+		if (length <= 0.0F) {
+			return false;
+		}
+
+		const auto unit      = direction / length;
+		const auto normal    = Math::Geometry::Position{-unit.y, unit.x};
+		const auto head_base = end - unit * head_length;
+		const auto triangle =
+			Math::Geometry::Triangle{end, head_base + normal * head_half_width, head_base - normal * head_half_width};
+
+		const float half_thickness = static_cast<float>(thickness.value()) / 2.0F;
+		const float left           = std::min({begin.x, triangle.a.x, triangle.b.x, triangle.c.x}) - half_thickness;
+		const float right          = std::max({begin.x, triangle.a.x, triangle.b.x, triangle.c.x}) + half_thickness;
+		const float top            = std::min({begin.y, triangle.a.y, triangle.b.y, triangle.c.y}) - half_thickness;
+		const float floor          = std::max({begin.y, triangle.a.y, triangle.b.y, triangle.c.y}) + half_thickness;
+		const Math::Geometry::Rectangle bounds{Math::Geometry::Position{(left + right) / 2.0F, (top + floor) / 2.0F},
+											   Math::Geometry::Width{static_cast<double>(right - left)},
+											   Math::Geometry::Height{static_cast<double>(floor - top)}};
+		return add(ArrowPrimitive{begin, end, head_length, head_half_width, thickness, color}, bounds);
+	}
+
 	bool Board::draw_line(Math::Geometry::Position      begin,
 						  Math::Geometry::Position      end,
 						  Math::Geometry::Thickness     thickness,
@@ -70,6 +100,13 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 								{drawable.triangle.b.x + origin.x, drawable.triangle.b.y + origin.y},
 								{drawable.triangle.c.x + origin.x, drawable.triangle.c.y + origin.y}},
 							drawable.color);
+					} else if constexpr (std::is_same_v<std::remove_cvref_t<decltype(drawable)>, ArrowPrimitive>) {
+						Render::draw_arrow(drawable.begin + origin,
+										   drawable.end + origin,
+										   drawable.head_length,
+										   drawable.head_half_width,
+										   drawable.thickness,
+										   drawable.color);
 					}
 				},
 				primitive);

@@ -31,6 +31,26 @@ namespace Opsiamethystos {
 				   Opsiamethystos::Graphics::Panel::Colors::translate(color));
 	}
 
+	void Render::draw_arrow(const Math::Geometry::Position  &begin,
+							const Math::Geometry::Position  &end,
+							const float                      head_length,
+							const float                      head_half_width,
+							const Math::Geometry::Thickness &thickness,
+							const KShared::Colors::Color    &color) {
+		const Math::Geometry::Position direction = end - begin;
+		const float                    length    = direction.length();
+		if (length <= 0.0F) {
+			return;
+		}
+
+		const Math::Geometry::Position unit = direction / length;
+		const Math::Geometry::Position normal{-unit.y, unit.x};
+		const Math::Geometry::Position head_base = end - unit * head_length;
+
+		draw_line(begin, head_base, thickness, color);
+		draw_triangle({end, head_base + normal * head_half_width, head_base - normal * head_half_width}, color);
+	}
+
 	void Render::draw_rectangle(const Math::Geometry::Rectangle &rectangle, const KShared::Colors::Color &color) {
 		DrawRectangle(rectangle.left().value,
 					  rectangle.top().value,

@@ -124,31 +124,31 @@ namespace KApp::Graphics {
 		const float half_width  = static_cast<float>(world.get_size().width.value) / TWO;
 		const float half_height = static_cast<float>(world.get_size().height.value) / TWO;
 
-		board.draw_line({horizontal_line_left, horizontal_y},
-						{horizontal_line_right, horizontal_y},
-						Opsiamethystos::Math::Geometry::Thickness{arrow_thickness},
-						arrow_color);
-		board.draw_triangle({{horizontal_left, horizontal_y},
-							 {horizontal_left + arrow_head, horizontal_y - arrow_half_width},
-							 {horizontal_left + arrow_head, horizontal_y + arrow_half_width}},
-							arrow_color);
-		board.draw_triangle({{horizontal_right, horizontal_y},
-							 {horizontal_right - arrow_head, horizontal_y - arrow_half_width},
-							 {horizontal_right - arrow_head, horizontal_y + arrow_half_width}},
-							arrow_color);
-
-		board.draw_line({vertical_x, vertical_line_top},
-						{vertical_x, vertical_line_bottom},
-						Opsiamethystos::Math::Geometry::Thickness{arrow_thickness},
-						arrow_color);
-		board.draw_triangle({{vertical_x, vertical_top},
-							 {vertical_x - arrow_half_width, vertical_top + arrow_head},
-							 {vertical_x + arrow_half_width, vertical_top + arrow_head}},
-							arrow_color);
-		board.draw_triangle({{vertical_x, vertical_bottom},
-							 {vertical_x - arrow_half_width, vertical_bottom - arrow_head},
-							 {vertical_x + arrow_half_width, vertical_bottom - arrow_head}},
-							arrow_color);
+		const Opsiamethystos::Math::Geometry::Thickness thickness{arrow_thickness};
+		board.draw_arrow({horizontal_line_left, horizontal_y},
+						 {horizontal_line_right, horizontal_y},
+						 arrow_head,
+						 arrow_half_width,
+						 thickness,
+						 arrow_color);
+		board.draw_arrow({horizontal_line_right, horizontal_y},
+						 {horizontal_line_left, horizontal_y},
+						 arrow_head,
+						 arrow_half_width,
+						 thickness,
+						 arrow_color);
+		board.draw_arrow({vertical_x, vertical_line_top},
+						 {vertical_x, vertical_line_bottom},
+						 arrow_head,
+						 arrow_half_width,
+						 thickness,
+						 arrow_color);
+		board.draw_arrow({vertical_x, vertical_line_bottom},
+						 {vertical_x, vertical_line_top},
+						 arrow_head,
+						 arrow_half_width,
+						 thickness,
+						 arrow_color);
 
 		const auto label_bounds = [label_width, label_height](float x, float y) {
 			return Opsiamethystos::Math::Geometry::Rectangle{{x, y},

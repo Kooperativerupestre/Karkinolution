@@ -48,6 +48,12 @@ namespace Opsiamethystos {
 					   const Math::Geometry::Position  &end,
 					   const Math::Geometry::Thickness &thickness,
 					   const KShared::Colors::Color    &color);
+		void draw_arrow(const Math::Geometry::Position  &begin,
+						const Math::Geometry::Position  &end,
+						float                            head_length,
+						float                            head_half_width,
+						const Math::Geometry::Thickness &thickness,
+						const KShared::Colors::Color    &color);
 		void draw_triangle(const Math::Geometry::Triangle &triangle, const KShared::Colors::Color &color);
 		void draw_triangle_lines(const Math::Geometry::Triangle  &triangle,
 								 const Math::Geometry::Thickness &thickness,

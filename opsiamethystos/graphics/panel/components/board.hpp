@@ -26,8 +26,21 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 					KShared::Colors::Color   color;
 			};
 
-			using Primitive =
-				std::variant<LowLevel::Circle, LowLevel::Line, LowLevel::Rectangle, LowLevel::Text, TrianglePrimitive>;
+			struct ArrowPrimitive {
+					Math::Geometry::Position  begin;
+					Math::Geometry::Position  end;
+					float                     head_length;
+					float                     head_half_width;
+					Math::Geometry::Thickness thickness;
+					KShared::Colors::Color    color;
+			};
+
+			using Primitive = std::variant<ArrowPrimitive,
+										   LowLevel::Circle,
+										   LowLevel::Line,
+										   LowLevel::Rectangle,
+										   LowLevel::Text,
+										   TrianglePrimitive>;
 
 			Math::Geometry::Rectangle bounds_;
 			std::vector<Primitive>    primitives_;
@@ -55,6 +68,12 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 			// Positions are supplied by the caller; Board does not rearrange them.
 			bool draw_circle(const Math::Geometry::Circle &circle, const KShared::Colors::Color &color);
 			bool draw_triangle(const Math::Geometry::Triangle &triangle, const KShared::Colors::Color &color);
+			bool draw_arrow(Math::Geometry::Position      begin,
+							Math::Geometry::Position      end,
+							float                         head_length,
+							float                         head_half_width,
+							Math::Geometry::Thickness     thickness,
+							const KShared::Colors::Color &color);
 			bool draw_line(Math::Geometry::Position      begin,
 						   Math::Geometry::Position      end,
 						   Math::Geometry::Thickness     thickness,
