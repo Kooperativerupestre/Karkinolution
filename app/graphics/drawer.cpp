@@ -3,17 +3,43 @@
 
 #include <algorithm>
 #include <app/graphics/drawer.hpp>
+#include <cmath>
+#include <iomanip>
 #include <limits>
+#include <sstream>
+#include <string>
 
 namespace KApp::Graphics {
 	namespace {
-		inline constexpr float CREATURE_VISUAL_SCALE_FACTOR = 75.0F;
+		inline constexpr float CREATURE_VISUAL_SCALE_FACTOR    = 75.0F;
+		inline constexpr float MAP_MARGIN_RATIO                = 0.1F;
+		inline constexpr float HORIZONTAL_ARROW_POSITION_RATIO = 0.4F;
+		inline constexpr float VERTICAL_ARROW_POSITION_RATIO   = 0.6667F;
+		inline constexpr float ARROW_HEAD_LENGTH_RATIO         = 0.25F;
+		inline constexpr float ARROW_HEAD_HALF_WIDTH_RATIO     = 0.125F;
+		inline constexpr float ARROW_THICKNESS_RATIO           = 0.01F;
+		inline constexpr float LINE_THICKNESS_MULTIPLIER       = 14.0F;
+		inline constexpr float LINE_EDGE_INSET_RATIO           = 1.0F;
+		inline constexpr float LABEL_FONT_SIZE_RATIO           = 1.0F / 30.0F;
+		inline constexpr float LABEL_WIDTH_RATIO               = 1.8F;
+		inline constexpr float LABEL_HEIGHT_RATIO              = 1.4F;
+		inline constexpr float LABEL_GAP_RATIO                 = 0.0625F;
+		inline constexpr float TWO                             = 2.0F;
+		inline constexpr float HALF                            = 0.5F;
+
+		std::string format_coordinate(const double value) {
+			std::ostringstream output;
+			output << std::fixed << std::setprecision(value == std::round(value) ? 0 : 2) << value;
+			return output.str();
+		}
+
+		float map_margin(const Opsiamethystos::Math::Geometry::Rectangle &bounds) {
+			return std::min(bounds.width.value(), bounds.height.value()) * MAP_MARGIN_RATIO;
+		}
 	} // namespace
 
-	Drawer::Drawer(uint64_t width, uint64_t height, Opsiamethystos::Graphics::Panel::Components::Board &board)
-		: width(width)
-		, height(height)
-		, board(board) {}
+	Drawer::Drawer(uint64_t, uint64_t, Opsiamethystos::Graphics::Panel::Components::Board &board)
+		: board(board) {}
 
 	KShared::Colors::Color Drawer::soil_color(Karkinolution::Terrain::Soil::SoilTypes type) {
 		using Karkinolution::Terrain::Soil::SoilTypes;
@@ -50,14 +76,108 @@ namespace KApp::Graphics {
 		return KShared::Colors::Presets::Gray;
 	}
 
+	Opsiamethystos::Math::Geometry::Rectangle Drawer::map_bounds() const {
+		const auto board_bounds = board.get_bounds();
+		const auto margin       = map_margin(board_bounds);
+		return Opsiamethystos::Math::Geometry::Rectangle::from_edges({board_bounds.left().value + margin},
+																	 {board_bounds.top().value + margin},
+																	 board_bounds.right(),
+																	 board_bounds.floor());
+	}
+
 	void Drawer::draw_background() const {
-		const auto map = board.get_bounds();
+		const auto map = map_bounds();
 
 		board.draw_rectangle(map, KShared::Colors::Presets::Silver);
 	}
 
+	void Drawer::draw_coordinate_arrows(const World &world) const {
+		const auto  board_bounds     = board.get_bounds();
+		const auto  map              = map_bounds();
+		const float map_left         = map.left().value;
+		const float map_top          = map.top().value;
+		const float map_right        = map.right().value;
+		const float map_floor        = map.floor().value;
+		const float board_extent     = std::min(board_bounds.width.value(), board_bounds.height.value());
+		const float margin           = map_margin(board_bounds);
+		const float arrow_head       = margin * ARROW_HEAD_LENGTH_RATIO;
+		const float arrow_half_width = margin * ARROW_HEAD_HALF_WIDTH_RATIO;
+		const float arrow_thickness  = margin * ARROW_THICKNESS_RATIO * LINE_THICKNESS_MULTIPLIER;
+		const float line_edge_inset  = arrow_thickness * LINE_EDGE_INSET_RATIO;
+		const auto  label_font_size =
+			static_cast<int>(std::max(1.0F, static_cast<float>(std::round(board_extent * LABEL_FONT_SIZE_RATIO))));
+		const float label_width           = static_cast<float>(label_font_size) * LABEL_WIDTH_RATIO;
+		const float label_height          = static_cast<float>(label_font_size) * LABEL_HEIGHT_RATIO;
+		const float label_gap             = margin * LABEL_GAP_RATIO;
+		const float horizontal_y          = board_bounds.top().value + margin * HORIZONTAL_ARROW_POSITION_RATIO;
+		const float vertical_x            = board_bounds.left().value + margin * VERTICAL_ARROW_POSITION_RATIO;
+		const float horizontal_left       = map_left;
+		const float horizontal_right      = map_right;
+		const float vertical_top          = map_top;
+		const float vertical_bottom       = map_floor;
+		const float horizontal_line_left  = horizontal_left + line_edge_inset;
+		const float horizontal_line_right = horizontal_right - line_edge_inset;
+		const float vertical_line_top     = vertical_top + line_edge_inset;
+		const float vertical_line_bottom  = vertical_bottom - line_edge_inset;
+		const auto  arrow_color           = KShared::Colors::Presets::Black;
+
+		const float half_width  = static_cast<float>(world.get_size().width.value) / TWO;
+		const float half_height = static_cast<float>(world.get_size().height.value) / TWO;
+
+		board.draw_line({horizontal_line_left, horizontal_y},
+						{horizontal_line_right, horizontal_y},
+						Opsiamethystos::Math::Geometry::Thickness{arrow_thickness},
+						arrow_color);
+		board.draw_triangle({{horizontal_left, horizontal_y},
+							 {horizontal_left + arrow_head, horizontal_y - arrow_half_width},
+							 {horizontal_left + arrow_head, horizontal_y + arrow_half_width}},
+							arrow_color);
+		board.draw_triangle({{horizontal_right, horizontal_y},
+							 {horizontal_right - arrow_head, horizontal_y - arrow_half_width},
+							 {horizontal_right - arrow_head, horizontal_y + arrow_half_width}},
+							arrow_color);
+
+		board.draw_line({vertical_x, vertical_line_top},
+						{vertical_x, vertical_line_bottom},
+						Opsiamethystos::Math::Geometry::Thickness{arrow_thickness},
+						arrow_color);
+		board.draw_triangle({{vertical_x, vertical_top},
+							 {vertical_x - arrow_half_width, vertical_top + arrow_head},
+							 {vertical_x + arrow_half_width, vertical_top + arrow_head}},
+							arrow_color);
+		board.draw_triangle({{vertical_x, vertical_bottom},
+							 {vertical_x - arrow_half_width, vertical_bottom - arrow_head},
+							 {vertical_x + arrow_half_width, vertical_bottom - arrow_head}},
+							arrow_color);
+
+		const auto label_bounds = [label_width, label_height](float x, float y) {
+			return Opsiamethystos::Math::Geometry::Rectangle{{x, y},
+															 Opsiamethystos::Math::Geometry::Width{label_width},
+															 Opsiamethystos::Math::Geometry::Height{label_height}};
+		};
+
+		board.draw_text(label_bounds(horizontal_left + label_width * HALF, map_top - label_height * HALF - label_gap),
+						format_coordinate(-half_width),
+						arrow_color,
+						GreaterThanZeroValue<int>{label_font_size});
+		board.draw_text(label_bounds(horizontal_right - label_width * HALF, map_top - label_height * HALF - label_gap),
+						format_coordinate(half_width),
+						arrow_color,
+						GreaterThanZeroValue<int>{label_font_size});
+		board.draw_text(
+			label_bounds(vertical_x - label_gap - label_width * HALF, vertical_top + label_height * HALF + label_gap),
+			format_coordinate(-half_height),
+			arrow_color,
+			GreaterThanZeroValue<int>{label_font_size});
+		board.draw_text(label_bounds(vertical_x - label_gap - label_width * HALF,
+									 vertical_bottom - label_height * HALF - label_gap),
+						format_coordinate(half_height),
+						arrow_color,
+						GreaterThanZeroValue<int>{label_font_size});
+	}
+
 	void Drawer::draw_soils(const World &world) const {
-		const auto map = board.get_bounds();
+		const auto map = map_bounds();
 
 		if (world.get_soils().empty()) {
 			return;
@@ -77,13 +197,13 @@ namespace KApp::Graphics {
 
 		const float content_width    = maximum_x - minimum_x;
 		const float content_height   = maximum_y - minimum_y;
-		const float scale_x          = static_cast<float>(width) / content_width;
-		const float scale_y          = static_cast<float>(height) / content_height;
+		const float scale_x          = static_cast<float>(map.width.value()) / content_width;
+		const float scale_y          = static_cast<float>(map.height.value()) / content_height;
 		const float scale            = std::min(scale_x, scale_y);
 		const float map_left         = map.left().value;
 		const float map_top          = map.top().value;
-		const float content_offset_x = (static_cast<float>(width) - content_width * scale) / 2.0F;
-		const float content_offset_y = (static_cast<float>(height) - content_height * scale) / 2.0F;
+		const float content_offset_x = (static_cast<float>(map.width.value()) - content_width * scale) / 2.0F;
+		const float content_offset_y = (static_cast<float>(map.height.value()) - content_height * scale) / 2.0F;
 
 		for (const auto &soil : world.get_soils()) {
 			// Scale the occupied soil bounds instead of assuming a world origin or a
@@ -101,7 +221,7 @@ namespace KApp::Graphics {
 	}
 
 	void Drawer::draw_creatures(const World &world) const {
-		const auto  map              = board.get_bounds();
+		const auto  map              = map_bounds();
 		const float map_width        = static_cast<float>(map.width.value());
 		const float map_height       = static_cast<float>(map.height.value());
 		const float world_width      = static_cast<float>(world.get_size().width.value);
@@ -136,6 +256,7 @@ namespace KApp::Graphics {
 		draw_background();
 		draw_soils(world);
 		draw_creatures(world);
+		draw_coordinate_arrows(world);
 	}
 
 } // namespace KApp::Graphics

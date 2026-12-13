@@ -13,20 +13,21 @@ namespace KApp {
 		class Drawer {
 			private:
 
-				uint64_t                                            width, height;
 				Opsiamethystos::Graphics::Panel::Components::Board &board;
 
 				static KShared::Colors::Color soil_color(Karkinolution::Terrain::Soil::SoilTypes type);
 				static KShared::Colors::Color
 				creature_color(Karkinolution::Organisms::Entities::Creature::CreatureSpecies specie);
 
-				void draw_background() const;
-				void draw_soils(const World &world) const;
-				void draw_creatures(const World &world) const;
+				void                                      draw_background() const;
+				void                                      draw_coordinate_arrows(const World &world) const;
+				void                                      draw_soils(const World &world) const;
+				void                                      draw_creatures(const World &world) const;
+				Opsiamethystos::Math::Geometry::Rectangle map_bounds() const;
 
 			public:
 
-				Drawer(uint64_t width, uint64_t height, Opsiamethystos::Graphics::Panel::Components::Board &board);
+				Drawer(uint64_t, uint64_t, Opsiamethystos::Graphics::Panel::Components::Board &board);
 
 				void draw(const World &world) const;
 		};

@@ -58,7 +58,7 @@ namespace KApp {
 				// Connect/Disconnect button -> RectangleButton
 				components.emplace(
 					1,
-					Component{Button{Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 100, 100},
+					Component{Button{Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 160, 100},
 									 [this]() {
 										 environment.connect();
 									 },
