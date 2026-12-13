@@ -11,8 +11,6 @@
 #include <unordered_map>
 
 namespace Opsiamethystos::Drivers::Font {
-	using FontId = uint32_t;
-
 	// The backend keeps Raylib out of the public font-management interface. Tests can
 	// replace it with deterministic callbacks and observe ownership without a window.
 	struct FontBackend {

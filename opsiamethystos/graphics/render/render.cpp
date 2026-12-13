@@ -1,3 +1,4 @@
+#include "opsiamethystos/drivers/font.hpp"
 #include "opsiamethystos/graphics/panel/colors.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 #include "shared/core/color.hpp"
@@ -122,7 +123,7 @@ namespace Opsiamethystos {
 								  const Math::Geometry::Position  &position,
 								  const GreaterThanZeroValue<int> &font_size,
 								  const KShared::Colors::Color    &color) {
-		DrawText(string.c_str(), position.x, position.y, font_size.value(), Graphics::Panel::Colors::translate(color));
+		Drivers::Font::draw_text(string, position, font_size.value(), color);
 	}
 
 	void Render::draw_simple_text(const Graphics::Models::SimpleText &simple_text) {

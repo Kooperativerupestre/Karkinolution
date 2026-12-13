@@ -105,3 +105,18 @@ TEST(FontsManager, RejectsInvalidOperations) {
 TEST(FontsManager, RejectsAnIncompleteBackend) {
 	EXPECT_THROW(Font::FontsManager manager{Font::FontBackend{}}, std::invalid_argument);
 }
+
+TEST(FontsManager, DefaultFontScopeRoutesSharedTextApisThroughTheManager) {
+	FakeBackend        fake;
+	Font::FontsManager manager{fake.backend()};
+	const auto         id = manager.load("managed.ttf");
+
+	{
+		Font::DefaultFont active_font{manager, id};
+		EXPECT_FLOAT_EQ(Font::measure_text("text", 20).width, 4.0F);
+		Font::draw_text("text", {0, 0}, 20, KShared::Colors::Presets::White);
+	}
+
+	EXPECT_TRUE(fake.measured);
+	EXPECT_TRUE(fake.drawn);
+}

@@ -24,6 +24,11 @@ from `assets/fonts/` and pass the resulting identifier to components that need
 that font. Tests can inject a backend with deterministic callbacks, so lifecycle
 and invalid-use behavior do not require a window or a graphics context.
 
+Use `Drivers::Font::DefaultFont` around the application drawing loop to select
+one managed font for the shared `measure_text` and `draw_simple_text` paths. The
+scope is non-owning; the `FontsManager` must outlive it. Without an active scope,
+these APIs retain their Raylib default-font behavior.
+
 The repository bundles Noto Sans SC for broad Latin and Chinese coverage. Its
 license and attribution are recorded in `NOTICE.md` and the complete license is
 kept beside the font in `assets/fonts/OFL.txt`.
