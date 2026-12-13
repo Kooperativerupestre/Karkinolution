@@ -13,6 +13,7 @@
 
 namespace {
 	namespace Geometry   = Opsiamethystos::Math::Geometry;
+	namespace Font       = Opsiamethystos::Drivers::Font;
 	namespace Keyboard   = Opsiamethystos::Drivers::Keyboard;
 	namespace Mouse      = Opsiamethystos::Drivers::Mouse;
 	namespace Components = Opsiamethystos::Graphics::Panel::Components;
@@ -87,7 +88,10 @@ namespace {
 			Red,
 			Green,
 			mouse.source(),
-			keyboard.source()};
+			keyboard.source(),
+			[](const std::string_view text, const int32_t) {
+				return Font::TextMeasurement{static_cast<float>(text.size() * 10U), 20.0F};
+			}};
 	}
 
 	LowLevel::ListBox make_list_box(ScriptedMouse           &mouse,
@@ -148,6 +152,37 @@ TEST(ListBox, LongLabelsDoNotChangeTheFixedBoxBounds) {
 	const auto    list_box = make_list_box(mouse, {"A label much longer than the fixed list box width"});
 
 	EXPECT_EQ(list_box.get_bounds(), expected);
+}
+
+TEST(ListBox, LongLabelsCreateAHorizontalScrollbar) {
+	ScriptedMouse mouse;
+	const auto    list_box = make_list_box(mouse, {"A label much longer than the fixed list box width"});
+
+	EXPECT_TRUE(list_box.get_horizontal_scrollbar_track_bounds().has_value());
+	EXPECT_TRUE(list_box.get_horizontal_scrollbar_thumb_bounds().has_value());
+	EXPECT_FLOAT_EQ(list_box.get_horizontal_scroll(), 0.0F);
+}
+
+TEST(ListBox, DraggingTheHorizontalScrollbarRevealsTheRightSideOfALongLabel) {
+	ScriptedMouse mouse;
+	auto          list_box = make_list_box(mouse, {"A label much longer than the fixed list box width"});
+
+	const auto               track = list_box.get_horizontal_scrollbar_track_bounds().value();
+	const auto               thumb = list_box.get_horizontal_scrollbar_thumb_bounds().value();
+	const Geometry::Position origin{100, 100};
+	mouse.cursor         = {static_cast<float>(origin.x + thumb.position.x + thumb.width.value() / 2.0F),
+							static_cast<float>(origin.y + thumb.position.y + thumb.height.value() / 2.0F)};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	list_box.handle_input(origin);
+	mouse.left_went_down = false;
+	mouse.cursor         = {static_cast<float>(origin.x + track.right().value), mouse.cursor.y};
+	list_box.handle_input(origin);
+
+	EXPECT_GT(list_box.get_horizontal_scroll(), 0.0F);
+
+	mouse.left_down = false;
+	list_box.handle_input(origin);
 }
 
 TEST(ListBox, PreservesMultiByteUtf8LabelsExactly) {

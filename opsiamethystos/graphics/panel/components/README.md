@@ -51,6 +51,11 @@ The clipping boundary is the full box when there is no scrollbar and the
 content viewport when there is overflow, so an invisible scrollbar never steals
 space. Labels remain well-formed UTF-8, including multibyte characters, and
 their byte representation is never used to resize the component.
+When a label is wider than the content viewport, the list reserves a horizontal
+scrollbar at the bottom. Dragging its thumb changes only the horizontal text
+offset, so the fixed box and row selection remain unchanged. When both
+scrollbars are present, each track stops before the other one to keep the
+controls usable and the text viewport free of scrollbar overlap.
 When the content is taller than the box, the list keeps its vertical scroll
 offset separate from selection: wheel input moves one row per wheel unit and
 clamps at both content ends, while the selected label remains selected even

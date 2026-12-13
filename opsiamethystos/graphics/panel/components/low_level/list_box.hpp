@@ -1,5 +1,6 @@
 #pragma once
 
+#include "opsiamethystos/drivers/font.hpp"
 #include "opsiamethystos/drivers/keyboard.hpp"
 #include "opsiamethystos/drivers/mouse.hpp"
 #include "opsiamethystos/graphics/panel/components/base_component.hpp"
@@ -9,8 +10,10 @@
 #include "shared/core/color.hpp"
 
 #include <cstddef>
+#include <functional>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
@@ -27,16 +30,20 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 			std::size_t                 highlighted_index_;
 			GreaterThanZeroValue<float> row_height_;
 			GreaterThanZeroValue<int>   font_size_;
-			float                       vertical_scroll_       = 0.0F;
-			bool                        dragging_scrollbar_    = false;
-			float                       scrollbar_drag_offset_ = 0.0F;
+			float                       vertical_scroll_                  = 0.0F;
+			float                       horizontal_scroll_                = 0.0F;
+			bool                        dragging_scrollbar_               = false;
+			bool                        dragging_horizontal_scrollbar_    = false;
+			float                       scrollbar_drag_offset_            = 0.0F;
+			float                       horizontal_scrollbar_drag_offset_ = 0.0F;
 			Drivers::Keyboard::Source   keyboard_;
 			Drivers::Mouse::Source      mouse_;
 			bool                        focused_ = false;
-			KShared::Colors::Color      text_color_;
-			KShared::Colors::Color      selected_color_;
-			KShared::Colors::Color      highlight_color_;
-			KShared::Colors::Color      scrollbar_color_;
+			std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure_;
+			KShared::Colors::Color                                                   text_color_;
+			KShared::Colors::Color                                                   selected_color_;
+			KShared::Colors::Color                                                   highlight_color_;
+			KShared::Colors::Color                                                   scrollbar_color_;
 
 			[[nodiscard]] Math::Geometry::Rectangle screen_bounds(const Math::Geometry::Position &origin) const;
 
@@ -44,7 +51,23 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 
 			void handle_keyboard();
 
-			[[nodiscard]] float maximum_scroll() const noexcept;
+			[[nodiscard]] bool has_horizontal_scroll() const;
+
+			[[nodiscard]] bool has_vertical_scroll() const;
+
+			[[nodiscard]] std::pair<bool, bool> scrollbar_state() const;
+
+			[[nodiscard]] Math::Geometry::Rectangle horizontal_scrollbar_track() const;
+
+			[[nodiscard]] Math::Geometry::Rectangle horizontal_scrollbar_thumb() const;
+
+			void update_horizontal_scrollbar_drag(const Math::Geometry::Position &origin);
+
+			void handle_horizontal_scrollbar_press(const Math::Geometry::Position &origin);
+
+			[[nodiscard]] float maximum_scroll() const;
+
+			[[nodiscard]] float maximum_horizontal_scroll() const;
 
 			void scroll_from_wheel(const Math::Geometry::Position &origin);
 
@@ -60,18 +83,20 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 
 		public:
 
-			ListBox(const Math::Geometry::Rectangle &bounds,
-					std::vector<std::string>         labels,
-					std::size_t                      initial_selection,
-					GreaterThanZeroValue<float>      row_height,
-					GreaterThanZeroValue<int>        font_size,
-					const KShared::Colors::Color    &background_color,
-					const KShared::Colors::Color    &text_color,
-					const KShared::Colors::Color    &selected_color,
-					const KShared::Colors::Color    &highlight_color,
-					const KShared::Colors::Color    &scrollbar_color,
-					Drivers::Mouse::Source           mouse,
-					Drivers::Keyboard::Source        keyboard);
+			ListBox(const Math::Geometry::Rectangle                                         &bounds,
+					std::vector<std::string>                                                 labels,
+					std::size_t                                                              initial_selection,
+					GreaterThanZeroValue<float>                                              row_height,
+					GreaterThanZeroValue<int>                                                font_size,
+					const KShared::Colors::Color                                            &background_color,
+					const KShared::Colors::Color                                            &text_color,
+					const KShared::Colors::Color                                            &selected_color,
+					const KShared::Colors::Color                                            &highlight_color,
+					const KShared::Colors::Color                                            &scrollbar_color,
+					Drivers::Mouse::Source                                                   mouse,
+					Drivers::Keyboard::Source                                                keyboard,
+					std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure =
+						Drivers::Font::measure_text);
 
 			[[nodiscard]] Math::Geometry::Rectangle get_bounds() const {
 				return background_.get_bounds();
@@ -97,9 +122,17 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 				return vertical_scroll_;
 			}
 
+			[[nodiscard]] float get_horizontal_scroll() const noexcept {
+				return horizontal_scroll_;
+			}
+
 			[[nodiscard]] std::optional<Math::Geometry::Rectangle> get_scrollbar_track_bounds() const;
 
 			[[nodiscard]] std::optional<Math::Geometry::Rectangle> get_scrollbar_thumb_bounds() const;
+
+			[[nodiscard]] std::optional<Math::Geometry::Rectangle> get_horizontal_scrollbar_track_bounds() const;
+
+			[[nodiscard]] std::optional<Math::Geometry::Rectangle> get_horizontal_scrollbar_thumb_bounds() const;
 
 			[[nodiscard]] const std::vector<std::string> &get_labels() const noexcept {
 				return labels_;
