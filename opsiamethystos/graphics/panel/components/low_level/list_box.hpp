@@ -51,6 +51,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 
 			void handle_keyboard();
 
+			void keep_highlighted_row_visible();
+
 			[[nodiscard]] bool has_horizontal_scroll() const;
 
 			[[nodiscard]] bool has_vertical_scroll() const;

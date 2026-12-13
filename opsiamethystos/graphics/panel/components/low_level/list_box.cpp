@@ -319,19 +319,37 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 			return;
 		}
 
+		bool highlight_moved = false;
 		if (keyboard_.key_pressed(Drivers::Keyboard::Key::UP)) {
 			if (highlighted_index_ > 0) {
 				--highlighted_index_;
+				highlight_moved = true;
 			}
 		}
 		if (keyboard_.key_pressed(Drivers::Keyboard::Key::DOWN)) {
 			if (highlighted_index_ + 1 < labels_.size()) {
 				++highlighted_index_;
+				highlight_moved = true;
 			}
+		}
+		if (highlight_moved) {
+			keep_highlighted_row_visible();
 		}
 		if (keyboard_.key_pressed(Drivers::Keyboard::Key::ENTER)) {
 			selected_index_ = highlighted_index_;
 		}
+	}
+
+	void ListBox::keep_highlighted_row_visible() {
+		const float row_top         = static_cast<float>(highlighted_index_) * row_height_.value();
+		const float row_bottom      = row_top + row_height_.value();
+		const float viewport_height = static_cast<float>(content_viewport().height.value());
+		if (row_top < vertical_scroll_) {
+			vertical_scroll_ = row_top;
+		} else if (row_bottom > vertical_scroll_ + viewport_height) {
+			vertical_scroll_ = row_bottom - viewport_height;
+		}
+		vertical_scroll_ = std::clamp(vertical_scroll_, 0.0F, maximum_scroll());
 	}
 
 	void ListBox::handle_input(const Math::Geometry::Position &origin) {

@@ -65,6 +65,10 @@ Clicking inside gives the list keyboard focus and clicking outside removes it.
 While focused, `Up` and `Down` move a separate highlighted row without changing
 the selected label; `Enter` confirms the highlighted row. This matches editor
 style keyboard navigation while keeping selection independent from scrolling.
+Keyboard movement keeps the highlighted row visible: moving below the viewport
+scrolls down just enough to show its bottom edge, and moving above it scrolls up
+to its top edge. Mouse-wheel scrolling remains independent, so scrolling by
+itself never changes or follows the highlighted row.
 Overflow also reserves a named scrollbar region inside the fixed box. Its thumb
 represents the visible fraction of the content and its position represents the
 scroll offset. Clicking the track pages by one viewport. Dragging the thumb

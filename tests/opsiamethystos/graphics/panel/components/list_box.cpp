@@ -251,6 +251,32 @@ TEST(ListBox, EnterConfirmsTheHighlightedRowAndFocusIsLostOutsideTheBox) {
 	EXPECT_EQ(list_box.get_highlighted_index(), 1U);
 }
 
+TEST(ListBox, KeyboardNavigationScrollsToKeepTheHighlightedRowVisible) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             list_box = make_list_box(mouse, keyboard, {"one", "two", "three", "four", "five", "six"});
+
+	click(list_box, mouse, {100, 80});
+	for (int step = 0; step < 3; ++step) {
+		keyboard.down = true;
+		list_box.handle_input({100, 100});
+		keyboard.down = false;
+	}
+
+	EXPECT_EQ(list_box.get_highlighted_index(), 3U);
+	EXPECT_FLOAT_EQ(list_box.get_vertical_scroll(), 20.0F);
+	EXPECT_EQ(list_box.get_selected_index(), 0U);
+
+	for (int step = 0; step < 3; ++step) {
+		keyboard.up = true;
+		list_box.handle_input({100, 100});
+		keyboard.up = false;
+	}
+
+	EXPECT_EQ(list_box.get_highlighted_index(), 0U);
+	EXPECT_FLOAT_EQ(list_box.get_vertical_scroll(), 0.0F);
+}
+
 TEST(ListBox, ClickOutsideDoesNotChangeSelection) {
 	ScriptedMouse mouse;
 	auto          list_box = make_list_box(mouse, {"one", "two", "three"}, 1);
