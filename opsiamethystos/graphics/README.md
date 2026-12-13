@@ -10,6 +10,24 @@ Text measurement is provided by the font driver. It uses the same default-font
 size clamp and character spacing rules as `DrawText`, so measured bounds match
 the rendered text.
 
+## Font ownership
+
+`Drivers::Font::FontsManager` owns loaded fonts through opaque `FontId` values.
+Its public header does not expose Raylib's `Font` type: loading, measuring and
+drawing cross the backend boundary through the manager, and the manager
+unloads every remaining handle in its destructor. This ownership boundary keeps
+font lifetime explicit and prevents components from retaining a raw rendering
+resource after its owner is gone.
+
+The manager accepts any filesystem path. The application may load project fonts
+from `assets/fonts/` and pass the resulting identifier to components that need
+that font. Tests can inject a backend with deterministic callbacks, so lifecycle
+and invalid-use behavior do not require a window or a graphics context.
+
+The repository bundles Noto Sans SC for broad Latin and Chinese coverage. Its
+license and attribution are recorded in `NOTICE.md` and the complete license is
+kept beside the font in `assets/fonts/OFL.txt`.
+
 Clipped drawing uses the scoped `Render::Scissor` boundary. Its implementation
 owns Raylib's scissor calls, so callers can clip content without exposing
 Raylib types through public headers.
