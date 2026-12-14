@@ -1,5 +1,6 @@
 #pragma once
 
+#include "shared/kloggin/levels.hpp"
 #include "shared/kloggin/logger.hpp"
 
 #include <shared/kloggin/log_dispatcher.hpp>
@@ -11,5 +12,7 @@ namespace KShared {
 		dispatcher.emplace(KShared::KLoggin::Sink::ConsoleSink{KShared::KLoggin::Sink::ConsoleSinkOutput::STDOUT});
 		return dispatcher;
 	}()};
+
+	using LogLevel = KLoggin::Level;
 
 } // namespace KShared

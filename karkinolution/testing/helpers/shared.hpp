@@ -15,11 +15,11 @@ namespace Karkinolution::Testing::Shared {
 		std::uniform_int_distribution<size_t> char_dist(0, sizeof(CHARSET) - 2);
 
 		std::string result;
-		size_t      length = length_dist(KShared::Functional::KRandom::gen);
+		size_t      length = length_dist(KShared::Functional::KRandom::kglobal_engine.engine());
 		result.reserve(length);
 
 		for (size_t i = 0; i < length; i++) {
-			result.push_back(CHARSET[char_dist(KShared::Functional::KRandom::gen)]);
+			result.push_back(CHARSET[char_dist(KShared::Functional::KRandom::kglobal_engine.engine())]);
 		}
 
 		return result;

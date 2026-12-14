@@ -1,8 +1,11 @@
 #pragma once
+#include "shared/logger.hpp"
 #include "shared/math/physic/vec/model.hpp"
 #include "shared/math/stats/compile_values.hpp"
 
 #include <array>
+#include <format>
+#include <optional>
 #include <random>
 #include <ranges>
 #include <stdexcept>
@@ -17,15 +20,62 @@ namespace KShared {
 	namespace Functional {
 
 		namespace KRandom {
-			inline std::random_device rd;
-			inline std::mt19937_64    gen(rd());
+
+			// essa classe serve para padronizar o loggin das seeds do generador de números aleatórios do projeto, e
+			// também oferecer opções de customizações para poder prover previsibilidade. Avançando o pedido da issue
+			// #8. A classe não oferece nenhuma proteção contra data-races porque atualmente o único lugar do programa
+			// que usa isso, é o KShared na hora de gerar ids (que é usado apenas pelo Opsiamethystos e pelo Core), que
+			// são thread-confined. Portanto, por enquanto essa classe não precisa de sincronização, mas se tiver mais
+			// de uma thread no core ou no Opsiamethystos gerando ao mesmo tempo ids, com mais de uma thread, a classe
+			// deve ser protegida.
+
+			class RandomEngineGenerator {
+				public:
+
+					using Seed = std::mt19937_64::result_type;
+
+				private:
+
+					Seed            seed_;
+					std::mt19937_64 engine_;
+
+					static Seed generate_seed() {
+						std::random_device rd;
+
+						std::seed_seq seed_sequence{rd(), rd(), rd(), rd(), rd(), rd(), rd(), rd(), rd(), rd()};
+
+						std::array<Seed, 1> result;
+
+						seed_sequence.generate(result.begin(), result.end());
+						return result[0];
+					}
+
+				public:
+
+					explicit RandomEngineGenerator(std::optional<Seed> seed = std::nullopt)
+						: seed_(seed.value_or(generate_seed()))
+						, engine_(seed_) {
+						kshared_logger.log<LogLevel::Info>(
+							std::format("Random engine initialized with seed = {}", seed_));
+					}
+
+					Seed seed() const noexcept {
+						return seed_;
+					}
+
+					std::mt19937_64 &engine() noexcept {
+						return engine_;
+					}
+			};
+
+			inline auto kglobal_engine = RandomEngineGenerator{};
 
 			template <std::ranges::random_access_range Range> decltype(auto) choice(Range &&range) {
 				if (std::ranges::empty(range)) {
 					throw std::invalid_argument("Cannot choose from an empty range");
 				}
 				std::uniform_int_distribution<size_t> dist(0, std::ranges::size(range) - 1);
-				return range[dist(gen)];
+				return range[dist(kglobal_engine.engine())];
 			}
 
 			template <std::ranges::forward_range Range>
@@ -37,7 +87,7 @@ namespace KShared {
 				std::uniform_int_distribution<size_t> dist(0, std::ranges::size(range) - 1);
 
 				auto it = std::ranges::begin(range);
-				std::ranges::advance(it, dist(gen));
+				std::ranges::advance(it, dist(kglobal_engine.engine()));
 
 				return *it;
 			}
@@ -53,7 +103,7 @@ namespace KShared {
 				std::uniform_int_distribution<std::ranges::range_difference_t<Range>> dist(0, size - 1);
 
 				auto it = std::ranges::begin(range);
-				std::ranges::advance(it, dist(gen));
+				std::ranges::advance(it, dist(kglobal_engine.engine()));
 
 				return *it;
 			}
@@ -63,7 +113,7 @@ namespace KShared {
 					throw std::invalid_argument("Cannot choose from an empty list");
 				}
 				std::uniform_int_distribution<size_t> dist(0, list.size() - 1);
-				return *(list.begin() + dist(gen));
+				return *(list.begin() + dist(kglobal_engine.engine()));
 			}
 
 			template <typename ItemsContainer, typename WeightsContainer>
@@ -103,7 +153,7 @@ namespace KShared {
 				std::discrete_distribution<size_t> dist(std::begin(weights), std::end(weights));
 
 				for (size_t i = 0; i < k; ++i) {
-					size_t sampled_index = dist(gen);
+					size_t sampled_index = dist(kglobal_engine.engine());
 
 					auto it = std::begin(items);
 					std::advance(it, sampled_index);
@@ -175,11 +225,11 @@ namespace KShared {
 
 			namespace RandomGenerators {
 				template <std::floating_point T> T generate(T min, T max) {
-					return std::uniform_real_distribution<T>{min, max}(gen);
+					return std::uniform_real_distribution<T>{min, max}(kglobal_engine.engine());
 				}
 
 				template <std::integral T> T generate(T min, T max) {
-					return std::uniform_int_distribution<T>{min, max}(gen);
+					return std::uniform_int_distribution<T>{min, max}(kglobal_engine.engine());
 				}
 
 				inline Vec2 generate(const Vec2 &min, const Vec2 &max) {
@@ -188,8 +238,8 @@ namespace KShared {
 
 				template <std::floating_point T> T generate() {
 					const auto limit     = std::numeric_limits<T>();
-					const auto magnitude = std::uniform_real_distribution<T>(0, limit.max())(gen);
-					return std::bernoulli_distribution(0.5)(gen) ? -magnitude : magnitude;
+					const auto magnitude = std::uniform_real_distribution<T>(0, limit.max())(kglobal_engine.engine());
+					return std::bernoulli_distribution(0.5)(kglobal_engine.engine()) ? -magnitude : magnitude;
 				}
 
 				template <std::integral T> T generate() {
@@ -203,7 +253,7 @@ namespace KShared {
 										   T>;
 					return static_cast<T>(std::uniform_int_distribution<DistributionType>(
 						static_cast<DistributionType>(limit.lowest()),
-						static_cast<DistributionType>(limit.max()))(gen));
+						static_cast<DistributionType>(limit.max()))(kglobal_engine.engine()));
 				}
 
 				template <Vec2Like T> Vec2 generate() {

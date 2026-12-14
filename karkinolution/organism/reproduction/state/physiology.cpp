@@ -18,7 +18,7 @@ namespace Karkinolution::Organisms::Entities::Reproduction::State {
 		std::poisson_distribution<int> distribution(
 			creature.genome.creature_genome.reproductive.average_children_count);
 
-		return distribution(KRandom::gen);
+		return distribution(KRandom::kglobal_engine.engine());
 		// Poisson distribution is used here because repeated samples converge to the specified
 		// mean.
 	}

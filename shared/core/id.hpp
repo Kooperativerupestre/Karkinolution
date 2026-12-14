@@ -20,7 +20,7 @@ namespace KShared {
 
 			inline BaseIdType gen_id() {
 				std::uniform_int_distribution<BaseIdType> dist(1, std::numeric_limits<BaseIdType>::max());
-				return dist(KShared::Functional::KRandom::gen);
+				return dist(KShared::Functional::KRandom::kglobal_engine.engine());
 			}
 		} // namespace Id
 	} // namespace Core

@@ -114,7 +114,7 @@ std::string LetterPool::pick() const {
 	if (m_letters_u32.empty()) {
 		return "";
 	}
-	char32_t chosen = m_letters_u32[m_dist(KShared::Functional::KRandom::gen)];
+	char32_t chosen = m_letters_u32[m_dist(KShared::Functional::KRandom::kglobal_engine.engine())];
 	return utf32_to_utf8(std::u32string(1, chosen));
 }
 
