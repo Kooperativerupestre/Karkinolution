@@ -54,7 +54,7 @@ namespace KApp {
 									"Disconnected",
 									KShared::Colors::Presets::White,
 									KShared::Colors::Presets::Green,
-									20}});
+									24}});
 
 				// Connect/Disconnect button -> RectangleButton
 				components.emplace(
@@ -68,7 +68,7 @@ namespace KApp {
 												  KShared::Colors::Presets::Gray},
 									 "Connect",
 									 KShared::Colors::Presets::Green,
-									 20}});
+									 24}});
 
 				// Create creature button
 				components.emplace(
@@ -137,7 +137,7 @@ namespace KApp {
 											KShared::Colors::Presets::Purple},
 							   "Make creature",
 							   KShared::Colors::Presets::Gold,
-							   20}});
+							   24}});
 
 				components.emplace(3,
 								   Component{Opsiamethystos::Graphics::Panel::Components::Board{
@@ -162,12 +162,12 @@ namespace KApp {
 												  KShared::Colors::Presets::Purple},
 									 "Tick world",
 									 KShared::Colors::Presets::Gold,
-									 20}});
+									 24}});
 
 				TextInput name_input{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 40},
 									 KShared::Colors::Presets::White,
 									 KShared::Colors::Presets::Black,
-									 20,
+									 24,
 									 Opsiamethystos::Drivers::Keyboard::raylib_source(),
 									 Opsiamethystos::Drivers::Mouse::raylib_source()};
 				name_input.set_placeholder("Name");
@@ -180,7 +180,7 @@ namespace KApp {
 									   {"Male", "Female", "Random"},
 									   0,
 									   40,
-									   20,
+									   24,
 									   KShared::Colors::Presets::White,
 									   KShared::Colors::Presets::Black,
 									   KShared::Colors::Presets::Blue,
@@ -196,7 +196,7 @@ namespace KApp {
 									   {"Crab", "Fish", "Crocodile", "Hippopotamus", "Random"},
 									   0,
 									   40,
-									   20,
+									   24,
 									   KShared::Colors::Presets::White,
 									   KShared::Colors::Presets::Black,
 									   KShared::Colors::Presets::Blue,
@@ -271,7 +271,7 @@ namespace KApp {
 
 				// The status text switches between "Connected" and "Disconnected". Reserving the width of
 				// the widest one keeps the slot stable, so the buttons next to it do not move.
-				const auto status_width = Font::measure_text("Disconnected", 20).width;
+				const auto status_width = Font::measure_text("Disconnected", 24).width;
 
 				// Name and gender share a column so the expanded DropBox reserves its own
 				// vertical space instead of covering the map or a neighbouring control.

@@ -26,6 +26,18 @@ value as the optional creature name. An empty field is passed as
 `std::nullopt`. Keeping this behavior in the app avoids coupling the reusable
 input to the creature domain.
 
+### Font coverage
+
+KApp loads the bundled `NotoSansCJKsc-Bold.otf` through Opsiamethystos'
+`FontsManager` at 24 pixels and makes it the default font for its UI loop. The
+controls use that same size so the glyphs are not scaled down from a larger
+atlas, keeping their edges clearer. The atlas requests printable ASCII and the
+accented Latin glyphs available in this bundled font, including combining
+diacritics. KApp deliberately omits the font's CJK glyphs to keep the atlas
+limited to the application's Latin UI text and accented names. Add codepoints
+here when KApp introduces text outside this set so measurement and drawing
+continue to use the same managed font.
+
 ## Threading & Synchronization
 
 - **Main Thread Invariant**: The UI rendering loop executes on the main thread (targeting 60 FPS) and must **never block** on network I/O or pending request waits.

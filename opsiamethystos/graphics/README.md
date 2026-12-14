@@ -33,8 +33,10 @@ The repository bundles Noto Sans SC for broad Latin and Chinese coverage. Its
 license and attribution are recorded in `NOTICE.md` and the complete license is
 kept beside the font in `assets/fonts/OFL.txt`.
 
-`FontsManager::load` accepts an optional codepoint list. Raylib's default font
-loader requests only ASCII glyphs, so applications must provide every non-ASCII
+`FontsManager::load` accepts an optional codepoint list and rasterization size
+(32 pixels by default). Choose a size close to the displayed text to avoid
+unnecessary scaling, which can soften glyph edges. Raylib's default font loader
+requests only ASCII glyphs, so applications must provide every non-ASCII
 character their managed font will render. Keeping this list at the application
 boundary avoids generating a large CJK atlas when only a small set of labels is
 needed.

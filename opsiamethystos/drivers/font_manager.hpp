@@ -17,7 +17,7 @@ namespace Opsiamethystos::Drivers::Font {
 	struct FontBackend {
 			using Handle = uintptr_t;
 
-			std::function<Handle(const std::filesystem::path &, std::span<const int32_t>)> load;
+			std::function<Handle(const std::filesystem::path &, std::span<const int32_t>, int32_t)> load;
 			std::function<void(Handle)>                                                    unload;
 			std::function<TextMeasurement(Handle, std::string_view, int32_t, float)>       measure;
 			std::function<void(Handle,
@@ -54,7 +54,9 @@ namespace Opsiamethystos::Drivers::Font {
 
 			~FontsManager() noexcept;
 
-			[[nodiscard]] FontId load(const std::filesystem::path &path, std::span<const int32_t> codepoints = {});
+			[[nodiscard]] FontId load(const std::filesystem::path &path,
+								  std::span<const int32_t> codepoints = {},
+								  int32_t font_size = 32);
 			void                 unload(FontId id);
 
 			[[nodiscard]] bool contains(FontId id) const noexcept;

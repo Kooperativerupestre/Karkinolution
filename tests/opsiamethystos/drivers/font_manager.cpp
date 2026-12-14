@@ -19,37 +19,38 @@ namespace {
 			bool                                   fail_load = false;
 
 			Font::FontBackend backend() {
-				return Font::FontBackend{
-					.load =
-						[this](const std::filesystem::path &path, const std::span<const int32_t> codepoints) {
-							if (fail_load) {
-								return Font::FontBackend::Handle{0};
-							}
-							loaded_paths.push_back(path);
-							loaded_codepoints.emplace_back(codepoints.begin(), codepoints.end());
-							return static_cast<Font::FontBackend::Handle>(loaded_paths.size());
-						},
-					.unload =
-						[this](const Font::FontBackend::Handle handle) {
-							unloaded_handles.push_back(handle);
-						},
-					.measure =
-						[this](const Font::FontBackend::Handle,
-							   const std::string_view text,
-							   const int32_t,
-							   const float) {
-							measured = true;
-							return Font::TextMeasurement{static_cast<float>(text.size()), 20.0F};
-						},
-					.draw =
-						[this](const Font::FontBackend::Handle,
-							   const std::string_view,
-							   const Geometry::Position &,
-							   const int32_t,
-							   const float,
-							   const KShared::Colors::Color &) {
-							drawn = true;
-						}};
+				return Font::FontBackend{.load =
+											 [this](const std::filesystem::path   &path,
+													const std::span<const int32_t> codepoints,
+													const int32_t) {
+												 if (fail_load) {
+													 return Font::FontBackend::Handle{0};
+												 }
+												 loaded_paths.push_back(path);
+												 loaded_codepoints.emplace_back(codepoints.begin(), codepoints.end());
+												 return static_cast<Font::FontBackend::Handle>(loaded_paths.size());
+											 },
+										 .unload =
+											 [this](const Font::FontBackend::Handle handle) {
+												 unloaded_handles.push_back(handle);
+											 },
+										 .measure =
+											 [this](const Font::FontBackend::Handle,
+													const std::string_view text,
+													const int32_t,
+													const float) {
+												 measured = true;
+												 return Font::TextMeasurement{static_cast<float>(text.size()), 20.0F};
+											 },
+										 .draw =
+											 [this](const Font::FontBackend::Handle,
+													const std::string_view,
+													const Geometry::Position &,
+													const int32_t,
+													const float,
+													const KShared::Colors::Color &) {
+												 drawn = true;
+											 }};
 			}
 	};
 } // namespace
