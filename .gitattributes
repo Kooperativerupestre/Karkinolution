@@ -36,6 +36,7 @@ CMakeLists.txt text eol=lf
 
 # Future sprite revisions use Git LFS without rewriting existing history.
 docs/sprites/*.png filter=lfs diff=lfs merge=lfs -text
+docs/*.png filter=lfs diff=lfs merge=lfs -text
 
 # Fonts are large binary assets and are stored through Git LFS.
 *.ttf filter=lfs diff=lfs merge=lfs -text
