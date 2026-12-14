@@ -6,26 +6,29 @@
 #include <cmath>
 #include <iomanip>
 #include <limits>
+#include <opsiamethystos/drivers/font.hpp>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace KApp::Graphics {
 	namespace {
-		inline constexpr float CREATURE_VISUAL_SCALE_FACTOR    = 75.0F;
-		inline constexpr float MAP_MARGIN_RATIO                = 0.1F;
-		inline constexpr float HORIZONTAL_ARROW_POSITION_RATIO = 0.4F;
-		inline constexpr float VERTICAL_ARROW_POSITION_RATIO   = 0.6667F;
-		inline constexpr float ARROW_HEAD_LENGTH_RATIO         = 0.25F;
-		inline constexpr float ARROW_HEAD_HALF_WIDTH_RATIO     = 0.125F;
-		inline constexpr float ARROW_THICKNESS_RATIO           = 0.01F;
-		inline constexpr float LINE_THICKNESS_MULTIPLIER       = 14.0F;
-		inline constexpr float LINE_EDGE_INSET_RATIO           = 1.0F;
-		inline constexpr float LABEL_FONT_SIZE_RATIO           = 1.0F / 30.0F;
-		inline constexpr float LABEL_WIDTH_RATIO               = 1.8F;
-		inline constexpr float LABEL_HEIGHT_RATIO              = 1.4F;
-		inline constexpr float LABEL_GAP_RATIO                 = 0.0625F;
-		inline constexpr float TWO                             = 2.0F;
-		inline constexpr float HALF                            = 0.5F;
+		inline constexpr float CREATURE_VISUAL_SCALE_FACTOR = 75.0F;
+		inline constexpr float MAP_MARGIN_RATIO             = 0.1F;
+		inline constexpr float ARROW_HEAD_LENGTH_RATIO      = 0.25F;
+		inline constexpr float ARROW_HEAD_HALF_WIDTH_RATIO  = 0.125F;
+		inline constexpr float ARROW_THICKNESS_RATIO        = 0.01F;
+		inline constexpr float LINE_THICKNESS_MULTIPLIER    = 14.0F;
+		inline constexpr float LINE_EDGE_INSET_RATIO        = 1.0F;
+		inline constexpr float LABEL_FONT_SIZE_RATIO        = 1.0F / 15.0F;
+		// Keep map coordinates readable when the board is small.
+		inline constexpr int   MIN_LABEL_FONT_SIZE = 21;
+		inline constexpr float LABEL_WIDTH_RATIO   = 1.8F;
+		inline constexpr float LABEL_HEIGHT_RATIO  = 1.4F;
+		inline constexpr float LABEL_GAP_RATIO     = 0.0625F;
+		inline constexpr float LABEL_EDGE_INSET    = 1.0F;
+		inline constexpr float TWO                 = 2.0F;
+		inline constexpr float HALF                = 0.5F;
 
 		std::string format_coordinate(const double value) {
 			std::ostringstream output;
@@ -35,6 +38,40 @@ namespace KApp::Graphics {
 
 		float map_margin(const Opsiamethystos::Math::Geometry::Rectangle &bounds) {
 			return std::min(bounds.width.value(), bounds.height.value()) * MAP_MARGIN_RATIO;
+		}
+
+		int coordinate_label_font_size(const float board_extent) {
+			return std::max(MIN_LABEL_FONT_SIZE, static_cast<int>(std::round(board_extent * LABEL_FONT_SIZE_RATIO)));
+		}
+
+		float coordinate_arrow_extent(const float margin) {
+			const float head_half_width = margin * ARROW_HEAD_HALF_WIDTH_RATIO;
+			const float half_thickness  = margin * ARROW_THICKNESS_RATIO * LINE_THICKNESS_MULTIPLIER / TWO;
+			return head_half_width + half_thickness;
+		}
+
+		float coordinate_map_top_margin(const float board_extent) {
+			const float margin        = board_extent * MAP_MARGIN_RATIO;
+			const float font_size     = static_cast<float>(coordinate_label_font_size(board_extent));
+			const float label_height  = font_size * LABEL_HEIGHT_RATIO;
+			const float label_gap     = margin * LABEL_GAP_RATIO;
+			const float arrow_extent  = coordinate_arrow_extent(margin);
+			const float required_room = label_height + 2.0F * label_gap + 2.0F * arrow_extent + LABEL_EDGE_INSET;
+			return std::max(margin, required_room);
+		}
+
+		float horizontal_arrow_y(const float map_top,
+								 const float label_height,
+								 const float label_gap,
+								 const float arrow_extent) {
+			return map_top - label_height - 2.0F * label_gap - arrow_extent;
+		}
+
+		float vertical_arrow_x(const float label_right_edge,
+							   const float label_width,
+							   const float label_gap,
+							   const float arrow_extent) {
+			return label_right_edge - label_width - label_gap - arrow_extent - LABEL_EDGE_INSET;
 		}
 	} // namespace
 
@@ -79,8 +116,11 @@ namespace KApp::Graphics {
 	Opsiamethystos::Math::Geometry::Rectangle Drawer::map_bounds() const {
 		const auto board_bounds = board.get_bounds();
 		const auto margin       = map_margin(board_bounds);
-		return Opsiamethystos::Math::Geometry::Rectangle::from_edges({board_bounds.left().value + margin},
-																	 {board_bounds.top().value + margin},
+		const auto board_extent = std::min(board_bounds.width.value(), board_bounds.height.value());
+		const auto top_margin   = coordinate_map_top_margin(board_extent);
+		const auto left_margin  = 2.0F * margin + LABEL_EDGE_INSET;
+		return Opsiamethystos::Math::Geometry::Rectangle::from_edges({board_bounds.left().value + left_margin},
+																	 {board_bounds.top().value + top_margin},
 																	 board_bounds.right(),
 																	 board_bounds.floor());
 	}
@@ -92,25 +132,26 @@ namespace KApp::Graphics {
 	}
 
 	void Drawer::draw_coordinate_arrows(const World &world) const {
-		const auto  board_bounds     = board.get_bounds();
-		const auto  map              = map_bounds();
-		const float map_left         = map.left().value;
-		const float map_top          = map.top().value;
-		const float map_right        = map.right().value;
-		const float map_floor        = map.floor().value;
-		const float board_extent     = std::min(board_bounds.width.value(), board_bounds.height.value());
-		const float margin           = map_margin(board_bounds);
-		const float arrow_head       = margin * ARROW_HEAD_LENGTH_RATIO;
-		const float arrow_half_width = margin * ARROW_HEAD_HALF_WIDTH_RATIO;
-		const float arrow_thickness  = margin * ARROW_THICKNESS_RATIO * LINE_THICKNESS_MULTIPLIER;
-		const float line_edge_inset  = arrow_thickness * LINE_EDGE_INSET_RATIO;
-		const auto  label_font_size =
-			static_cast<int>(std::max(1.0F, static_cast<float>(std::round(board_extent * LABEL_FONT_SIZE_RATIO))));
+		const auto  board_bounds          = board.get_bounds();
+		const auto  map                   = map_bounds();
+		const float map_left              = map.left().value;
+		const float map_top               = map.top().value;
+		const float map_right             = map.right().value;
+		const float map_floor             = map.floor().value;
+		const float board_extent          = std::min(board_bounds.width.value(), board_bounds.height.value());
+		const float margin                = map_margin(board_bounds);
+		const float arrow_head            = margin * ARROW_HEAD_LENGTH_RATIO;
+		const float arrow_half_width      = margin * ARROW_HEAD_HALF_WIDTH_RATIO;
+		const float arrow_thickness       = margin * ARROW_THICKNESS_RATIO * LINE_THICKNESS_MULTIPLIER;
+		const float line_edge_inset       = arrow_thickness * LINE_EDGE_INSET_RATIO;
+		const auto  label_font_size       = coordinate_label_font_size(board_extent);
 		const float label_width           = static_cast<float>(label_font_size) * LABEL_WIDTH_RATIO;
 		const float label_height          = static_cast<float>(label_font_size) * LABEL_HEIGHT_RATIO;
 		const float label_gap             = margin * LABEL_GAP_RATIO;
-		const float horizontal_y          = board_bounds.top().value + margin * HORIZONTAL_ARROW_POSITION_RATIO;
-		const float vertical_x            = board_bounds.left().value + margin * VERTICAL_ARROW_POSITION_RATIO;
+		const float arrow_extent          = coordinate_arrow_extent(margin);
+		const float horizontal_y          = horizontal_arrow_y(map_top, label_height, label_gap, arrow_extent);
+		const float label_right_edge      = board_bounds.left().value + 2.0F * margin;
+		const float vertical_x            = vertical_arrow_x(label_right_edge, label_width, label_gap, arrow_extent);
 		const float horizontal_left       = map_left;
 		const float horizontal_right      = map_right;
 		const float vertical_top          = map_top;
@@ -150,30 +191,28 @@ namespace KApp::Graphics {
 						 thickness,
 						 arrow_color);
 
-		const auto label_bounds = [label_width, label_height](float x, float y) {
-			return Opsiamethystos::Math::Geometry::Rectangle{{x, y},
-															 Opsiamethystos::Math::Geometry::Width{label_width},
-															 Opsiamethystos::Math::Geometry::Height{label_height}};
+		const auto draw_label = [this, label_font_size, label_width, label_height, arrow_color](float       x,
+																								float       y,
+																								std::string text) {
+			const auto  measured = Opsiamethystos::Drivers::Font::measure_text(text, label_font_size);
+			const float left     = std::round(x - measured.width * HALF);
+			const float top      = std::round(y - measured.height * HALF);
+			const auto  bounds =
+				Opsiamethystos::Math::Geometry::Rectangle{{left + measured.width * HALF, top + measured.height * HALF},
+														  Opsiamethystos::Math::Geometry::Width{label_width},
+														  Opsiamethystos::Math::Geometry::Height{label_height}};
+			board.draw_text(bounds, std::move(text), arrow_color, GreaterThanZeroValue<int>{label_font_size});
 		};
 
-		board.draw_text(label_bounds(horizontal_left + label_width * HALF, map_top - label_height * HALF - label_gap),
-						format_coordinate(-half_width),
-						arrow_color,
-						GreaterThanZeroValue<int>{label_font_size});
-		board.draw_text(label_bounds(horizontal_right - label_width * HALF, map_top - label_height * HALF - label_gap),
-						format_coordinate(half_width),
-						arrow_color,
-						GreaterThanZeroValue<int>{label_font_size});
-		board.draw_text(
-			label_bounds(vertical_x - label_gap - label_width * HALF, vertical_top + label_height * HALF + label_gap),
-			format_coordinate(-half_height),
-			arrow_color,
-			GreaterThanZeroValue<int>{label_font_size});
-		board.draw_text(label_bounds(vertical_x - label_gap - label_width * HALF,
-									 vertical_bottom - label_height * HALF - label_gap),
-						format_coordinate(half_height),
-						arrow_color,
-						GreaterThanZeroValue<int>{label_font_size});
+		draw_label(horizontal_left + label_width * HALF,
+				   map_top - label_height * HALF - label_gap,
+				   format_coordinate(-half_width));
+		draw_label(horizontal_right - label_width * HALF,
+				   map_top - label_height * HALF - label_gap,
+				   format_coordinate(half_width));
+		const float vertical_label_x = vertical_x + arrow_extent + label_gap + label_width * HALF;
+		draw_label(vertical_label_x, vertical_top + label_height * HALF + label_gap, format_coordinate(-half_height));
+		draw_label(vertical_label_x, vertical_bottom - label_height * HALF - label_gap, format_coordinate(half_height));
 	}
 
 	void Drawer::draw_soils(const World &world) const {
