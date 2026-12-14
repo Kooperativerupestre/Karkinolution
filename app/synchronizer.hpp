@@ -15,6 +15,7 @@
 #include "shared/functional/optional_reference.hpp"
 
 #include <app/commanders/creature.hpp>
+#include <app/commanders/world.hpp>
 #include <app/world_environment.hpp>
 #include <cstddef>
 #include <format>
@@ -142,6 +143,27 @@ namespace KApp {
 								   Component{Opsiamethystos::Graphics::Panel::Components::Board{
 									   Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 300, 300}}});
 
+				// Tick world button
+				components.emplace(
+					7,
+					Component{Button{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 160, 100},
+									 [this]() {
+										 environment.throw_if_no_connected(
+											 "To tick the world, the environment should be connected");
+
+										 auto current_world = environment.take_current_world();
+										 if (!current_world) {
+											 throw std::runtime_error("No current world is selected");
+										 }
+										 Commanders::World::tick_world(environment, current_world->get());
+									 },
+									 ButtonStyles{KShared::Colors::Presets::White,
+												  KShared::Colors::Presets::Gray,
+												  KShared::Colors::Presets::Purple},
+									 "Tick world",
+									 KShared::Colors::Presets::Gold,
+									 20}});
+
 				TextInput name_input{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 40},
 									 KShared::Colors::Presets::White,
 									 KShared::Colors::Presets::Black,
@@ -240,6 +262,7 @@ namespace KApp {
 				panel.add(components.share(4).value());
 				panel.add(components.share(5).value());
 				panel.add(components.share(6).value());
+				panel.add(components.share(7).value());
 
 				update_components();
 
@@ -274,11 +297,12 @@ namespace KApp {
 					Layout::row({Layout::content(components.share(3).value(), {.width = 300, .height = 300})},
 								{.padding = {.left = 450, .right = 450}, .cross_align = Layout::CrossAlign::START});
 
-				const auto create_button = Layout::row({Layout::content(components.share(2).value())},
-													   {.cross_align = Layout::CrossAlign::START});
+				const auto action_buttons = Layout::row(
+					{Layout::content(components.share(2).value()), Layout::content(components.share(7).value())},
+					{.spacing = 10, .cross_align = Layout::CrossAlign::START});
 
 				panel.set_layout(Layout::column(
-					{Layout::content(controls), Layout::content(centered_map), Layout::content(create_button)},
+					{Layout::content(controls), Layout::content(centered_map), Layout::content(action_buttons)},
 					{.spacing = 10, .cross_align = Layout::CrossAlign::START}));
 			}
 

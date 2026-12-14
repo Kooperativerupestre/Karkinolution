@@ -53,6 +53,9 @@ int main() {
 
 	app_logger.log<LogLevel::Debug>("The windows is initializing");
 
+	// The initial release intentionally uses synchronous request execution. Network I/O therefore blocks the UI thread,
+	// contrary to the desired responsive-UI architecture. This is accepted technical debt; migrate request execution
+	// and world synchronization to a non-blocking flow when the architecture is refactored.
 	while (window.should_run()) {
 		window.run();
 		synchronizer.run();
