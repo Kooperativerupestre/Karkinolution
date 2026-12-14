@@ -74,23 +74,22 @@ int main() {
 	KApp::app_logger.log<LogLevel::Info>("App is initializing");
 
 
-	uint64_t window_width  = 1200;
-	uint64_t window_height = 800;
+	uint64_t window_width  = 1400;
+	uint64_t window_height = 900;
 
+	Opsiamethystos::Window::Window window{window_width, window_height, "Karkinolution", KShared::Colors::Presets::Cyan};
 
 	KApp::app_logger.log<LogLevel::Info>(std::format("The width of the screen is {}", window_width));
 	KApp::app_logger.log<LogLevel::Info>(std::format("The height of the screen is {}", window_height));
-
-	Opsiamethystos::Window::Window window{window_width, window_height, "Karkinolution", KShared::Colors::Presets::Cyan};
 	Opsiamethystos::Drivers::Font::FontsManager fonts_manager;
 	const auto                                  font_codepoints = get_kapp_font_codepoints();
 	const auto                                  font_id =
 		fonts_manager.load(std::filesystem::path{"assets/fonts/NotoSansCJKsc-Bold.otf"}, font_codepoints, 24);
 	Opsiamethystos::Drivers::Font::DefaultFont default_font{fonts_manager, font_id};
 
-	auto panel_width    = Opsiamethystos::Math::Geometry::Width{1200};
-	auto panel_height   = Opsiamethystos::Math::Geometry::Height{800};
-	auto panel_position = Opsiamethystos::Math::Geometry::Position{600, 400};
+	auto panel_width    = Opsiamethystos::Math::Geometry::Width{1400};
+	auto panel_height   = Opsiamethystos::Math::Geometry::Height{900};
+	auto panel_position = Opsiamethystos::Math::Geometry::Position{700, 450};
 
 	KApp::app_logger.log<LogLevel::Info>(std::format("The width of the Panel is {}", panel_width.value()));
 	KApp::app_logger.log<LogLevel::Info>(std::format("The height of the Panel is {}", panel_height.value()));
