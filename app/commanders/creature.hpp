@@ -11,6 +11,7 @@
 #include <app/world_types.hpp>
 #include <cassert>
 #include <optional>
+#include <shared/math/physic/vec/model.hpp>
 #include <string>
 
 namespace KApp {
@@ -23,10 +24,11 @@ namespace KApp {
 
 			// A missing gender is intentional: the server chooses a random gender.
 			template <CanHandleConnectionsAndRequestWorld T>
-			std::optional<WorldTypes::Creature> make_creature(T                                &client,
-															  World                            &world,
-															  std::optional<Gender>             gender,
-															  std::optional<Species>            species,
+			std::optional<WorldTypes::Creature> make_creature(T                                      &client,
+															  World                                  &world,
+															  std::optional<Gender>                   gender,
+															  std::optional<Species>                  species,
+															  std::optional<KShared::Math::Vec::Vec2> position,
 															  const std::optional<std::string> &name = std::nullopt) {
 
 				if (!client.is_connected()) {
@@ -38,7 +40,7 @@ namespace KApp {
 																									  world,
 																									  gender,
 																									  species,
-																									  std::nullopt,
+																									  position,
 																									  name);
 				return creature;
 			}
