@@ -21,14 +21,13 @@ namespace KShared {
 
 		namespace KRandom {
 
-			// essa classe serve para padronizar o loggin das seeds do generador de números aleatórios do projeto, e
-			// também oferecer opções de customizações para poder prover previsibilidade. Avançando o pedido da issue
-			// #8. A classe não oferece nenhuma proteção contra data-races porque atualmente o único lugar do programa
-			// que usa isso, é o KShared na hora de gerar ids (que é usado apenas pelo Opsiamethystos e pelo Core), que
-			// são thread-confined. Portanto, por enquanto essa classe não precisa de sincronização, mas se tiver mais
-			// de uma thread no core ou no Opsiamethystos gerando ao mesmo tempo ids, com mais de uma thread, a classe
-			// deve ser protegida.
-
+			// This class is responsible for standardizing the logging of the project's random number generator
+			// seeds, as well as providing customization options to ensure predictability. This addresses the
+			// request from issue #8. The class does not provide any protection against data races because,
+			// currently, the only place in the program that uses it is KShared when generating IDs (which is only
+			// used by Opsiamethystos and the Core), both of which are thread-confined. Therefore, this class does
+			// not require synchronization for now. However, if multiple threads within the Core or Opsiamethystos
+			// ever generate IDs concurrently, this class must be protected.
 			class RandomEngineGenerator {
 				public:
 
@@ -55,9 +54,11 @@ namespace KShared {
 					explicit RandomEngineGenerator(std::optional<Seed> seed = std::nullopt)
 						: seed_(seed.value_or(generate_seed()))
 						, engine_(seed_) {
-						kshared_logger.log<LogLevel::Info>(
-							std::format("Random engine initialized with seed = {}", seed_));
-					}
+						// Temporarily commenting out this function to prevent karkinolution_core and opsiamethystos
+						// from failing in remote CI, isolating only the KShared logger lifecycle issue.
+					/*kshared_logger.log<LogLevel::Info>(
+						std::format("Random engine initialized with seed = {}", seed_));
+				*/ }
 
 					Seed seed() const noexcept {
 						return seed_;
