@@ -1,4 +1,5 @@
 #include "karkinolution/api/creature.hpp"
+#include "karkinolution/networking/frame/errors.hpp"
 #include "karkinolution/networking/frame/world/binary_validators.hpp"
 #include "karkinolution/networking/frame/world/contract.hpp"
 #include "karkinolution/networking/frame/world/core_aliases.hpp"
@@ -13,7 +14,7 @@
 #include <karkinolution/networking/server_side/api_adapter/creature.hpp>
 #include <karkinolution/networking/server_side/api_adapter/soil.hpp>
 #include <karkinolution/networking/server_side/api_adapter/territory.hpp>
-#include <utility>
+#include <karkinolution/networking/server_side/api_adapter/world.hpp>
 
 namespace Karkinolution::Networking::Frames::World::Processor {
 	ResponseFrame process(const RequestFrame &frame, Karkinolution::World::World &world) {
@@ -75,6 +76,20 @@ namespace Karkinolution::Networking::Frames::World::Processor {
 				return Networking::ServerSide::APIBYA::Corpse::tick_corpse(world, frame.get_id(), frame.get_payload());
 			} else if (resource == Resource::SOIL) {
 				return Networking::ServerSide::APIBYA::Soil::tick_soil(world, frame.get_id(), frame.get_payload());
+			} else if (resource == Resource::WORLD) {
+				if (frame.get_payload().size() > 0) {
+					throw FrameError{"The payload of a request to the world resource for the cycle action "
+									 "must not have a size greater than 0"};
+				}
+				auto response =
+					Networking::ServerSide::APIBYA::World::tick_world(world, frame.get_id(), frame.get_payload());
+
+				if (response.get_sub_type() != ResponseSubTypes::NONE) {
+					throw FrameError{std::format("The response of a request to the world resource for the cycle action "
+												 "must be None, but the current subtype is: {}",
+												 static_cast<uint8_t>(response.get_sub_type()))};
+				}
+				return response;
 			}
 			KShared::Functional::unreachable_or_throw();
 		} else if (sub_type == RequestSubTypes::ERASE) {

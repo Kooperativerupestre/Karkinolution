@@ -26,7 +26,9 @@ namespace Karkinolution {
 					CORPSE   = 4,
 					EGG      = 5,
 					// A world has one territory, so SEE TERRITORY only supports target ONE.
-					TERRITORY = 6
+					TERRITORY = 6,
+					// There's one world, so SEE WORLD only supports target ONE.
+					WORLD = 7
 				};
 
 				enum class SubType : uint8_t {
@@ -34,7 +36,9 @@ namespace Karkinolution {
 					WANT   = 2,
 					ERASE  = 3,
 					CREATE = 4,
-					CYCLE  = 5
+
+					// World: The response must always be None, and the payload must always be empty.
+					CYCLE = 5
 				};
 
 				enum class SeeTarget : uint8_t {
