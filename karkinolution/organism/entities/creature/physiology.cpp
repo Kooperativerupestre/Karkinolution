@@ -81,6 +81,9 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 
 	float Growing::get_new_width_increment(const Creature                                             &creature,
 										   const Karkinolution::Organisms::Entities::EntitiesRegistry &organisms) {
+		if (creature.body.age.value > 4) {
+			return 0; // Avoids infinite growing
+		}
 		const auto &vital_genome      = creature.genome.creature_genome.vital;
 		const auto &morphology_genome = creature.genome.creature_genome.morphology;
 		const auto &body              = creature.body;
@@ -94,6 +97,9 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 
 	float Growing::get_new_height_increment(const Creature                                             &creature,
 											const Karkinolution::Organisms::Entities::EntitiesRegistry &organisms) {
+		if (creature.body.age.value > 4) {
+			return 0; // Avoids infinite growing
+		}
 		const auto &vital_genome      = creature.genome.creature_genome.vital;
 		const auto &morphology_genome = creature.genome.creature_genome.morphology;
 		const auto &body              = creature.body;
