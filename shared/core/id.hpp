@@ -6,6 +6,14 @@
 namespace KShared {
 	namespace Core {
 		namespace Id {
+			// However, all IDs are restricted to 1 < id < max(type), as this provides clearer semantics for
+			// identifiers (avoiding negative IDs and starting from 0). Logically, using uint64_t would make more
+			// sense, though.
+			//
+			// The BaseIdType identifier was originally a uint64_t. However, when the project still used Godot, it
+			// was discovered that Godot did not properly handle uint64_t, requiring the type to be changed to
+			// int64_t. Godot has since been removed from the project, but since int64_t had already become
+			// standardized across documentation and files, the type was not reverted to its original form.
 			using BaseIdType = int64_t;
 
 			// respects the invariant: 1 < id < max(type)
