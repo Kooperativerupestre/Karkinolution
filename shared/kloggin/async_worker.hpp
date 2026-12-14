@@ -1,5 +1,4 @@
 #pragma once
-#include "shared/kloggin/log_dispatcher.hpp"
 #include "shared/kloggin/log_queue.hpp"
 
 #include <cstddef>
@@ -8,7 +7,6 @@
 #include <iostream>
 #include <string>
 #include <thread>
-#include <utility>
 
 namespace KShared {
 	namespace KLoggin {
