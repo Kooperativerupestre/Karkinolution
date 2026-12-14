@@ -1,55 +1,29 @@
 #pragma once
-
-#include "shared/kloggin/sink/console_sink.hpp"
-#include "shared/kloggin/sink/file_sink.hpp"
-
-#include <optional>
+#include <shared/kloggin/sink/sink_interface.hpp>
 #include <string>
+#include <tuple>
 #include <utility>
 
-namespace KShared::KLoggin {
-	class LogDispatcher {
-		private:
+namespace KShared {
+	namespace KLoggin {
+		template <Sink::Sink... Sinks> class LogDispatcher {
+			private:
 
-			std::optional<Sink::ConsoleSink> console_sink_;
-			std::optional<Sink::FileSink>    file_sink_;
+				std::tuple<Sinks...> sinks_;
 
-		public:
+			public:
 
-			bool emplace(Sink::ConsoleSink &&sink) {
-				if (console_sink_) {
-					return false;
+				LogDispatcher(Sinks... sinks)
+					: sinks_(std::move(sinks)...) {}
+
+				void write(const std::string &message) {
+					std::apply(
+						[&message](auto &... sinks) {
+							(sinks.write(message), ...);
+						},
+						sinks_);
 				}
+		};
 
-				console_sink_.emplace(std::move(sink));
-				return true;
-			}
-
-			bool emplace(Sink::FileSink &&sink) {
-				if (file_sink_) {
-					return false;
-				}
-
-				file_sink_.emplace(std::move(sink));
-				return true;
-			}
-
-			[[nodiscard]] bool console_write(const std::string &message) {
-				if (!console_sink_) {
-					return false;
-				}
-
-				console_sink_->write(message);
-				return true;
-			}
-
-			[[nodiscard]] bool file_write(const std::string &message) {
-				if (!file_sink_) {
-					return false;
-				}
-
-				file_sink_->write(message);
-				return true;
-			}
-	};
-} // namespace KShared::KLoggin
+	} // namespace KLoggin
+} // namespace KShared

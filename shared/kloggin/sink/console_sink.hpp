@@ -27,16 +27,7 @@ namespace KShared {
 				// use-after-destroy data race occurs because the osyncstream responsible for synchronizing
 				// these operations has already been destroyed. The solution was to take advantage of the
 				// reverse order in which members are destroyed.
-				//
-				// However, the current implementation has an important limitation: the ConsoleSink must
-				// be constructed before the Logger. This is currently true across all modules (they all
-				// initialize the dispatcher before creating the logger). However, if a LogDispatcher is
-				// created, passed to the Logger, and an emplace operation is performed on it for any
-				// reason to add a new ConsoleSink, this mechanism will no longer work, because the
-				// osyncstream will have been declared after the logger, bringing back the original issue.
-				//
-				// The current implementation will be further developed so that the Logger uses an
-				// immutable std::tuple, making this kind of error architecturally impossible.
+
 				std::osyncstream  stream{std::cout};
 				ConsoleSinkOutput output_mode;
 

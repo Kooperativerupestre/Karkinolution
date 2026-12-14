@@ -3,11 +3,13 @@
 #include "shared/kloggin/async_worker.hpp"
 #include "shared/kloggin/levels.hpp"
 #include "shared/kloggin/log_queue.hpp"
+#include "shared/kloggin/sink/sink_interface.hpp"
 
 #include <chrono>
 #include <cstddef>
 #include <cstdio>
 #include <ctime>
+#include <shared/kloggin/log_dispatcher.hpp>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -17,17 +19,16 @@ namespace KShared {
 
 	namespace KLoggin {
 
-		template <typename T, Level LevelThreshold = Level::Debug> class Logger {
+		template <Level LevelThreshold = Level::Debug, Sink::Sink... Sinks> class Logger {
 			private:
 
 				static constexpr std::size_t MAX_LENGTH = 1000;
 				static constexpr std::size_t MAX_SIZE   = 5000;
 
-				T dispatcher_;
+				LogDispatcher<Sinks...> log_dispatcher;
 
-
-				LogQueue<MAX_LENGTH, MAX_SIZE>       log_queue;
-				AsyncWorker<T, MAX_LENGTH, MAX_SIZE> worker;
+				LogQueue<MAX_LENGTH, MAX_SIZE>              log_queue;
+				AsyncWorker<MAX_LENGTH, MAX_SIZE, Sinks...> worker;
 
 				std::string make_timestamp() {
 					using namespace std::chrono;
@@ -65,9 +66,9 @@ namespace KShared {
 			public:
 
 
-				Logger(T &&dispatcher)
-					: dispatcher_(std::move(dispatcher))
-					, worker(dispatcher_, log_queue) {}
+				Logger(Sinks... sinks)
+					: log_dispatcher(std::move(sinks)...)
+					, worker(log_dispatcher, log_queue) {}
 
 				template <Level L> constexpr bool is_showing() const {
 					return L >= LevelThreshold;
