@@ -80,6 +80,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 		// aliases
 
 		const auto &organisms = world.see_entities_registry();
+		creature.body.age.value++;
 
 		// code
 		if (Physiology::is_dead(creature)) {
