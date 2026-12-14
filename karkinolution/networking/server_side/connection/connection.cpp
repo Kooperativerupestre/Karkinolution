@@ -1,3 +1,5 @@
+// Routine request and response messages use Trace because normal application flows can emit them hundreds of times,
+// flooding logs with information that is usually unnecessary; Trace keeps them available for detailed logging.
 #include "karkinolution/networking/server_side/connection/connection.hpp"
 
 #include "karkinolution/global_aliasses.hpp"
@@ -72,7 +74,7 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 					return;
 				}
 
-				logger.log<LogLevel::Debug>(std::format("Connection {} received {} bytes", id, bytes_received));
+				logger.log<LogLevel::Trace>(std::format("Connection {} received {} bytes", id, bytes_received));
 				try {
 					protocol_session.receive(std::span(temporary_requests).first(bytes_received));
 				} catch (const std::exception &exception) {
@@ -128,7 +130,7 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 
 							  clear_sending_state();
 
-							  logger.log<LogLevel::Debug>(
+							  logger.log<LogLevel::Trace>(
 								  std::format("Connection {} sent response ({} bytes)", id, bytes_sent));
 							  send_next();
 						  });

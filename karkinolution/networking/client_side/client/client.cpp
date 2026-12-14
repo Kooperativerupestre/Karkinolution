@@ -1,3 +1,5 @@
+// Routine request and response messages use Trace because normal application flows can emit them hundreds of times,
+// flooding logs with information that is usually unnecessary; Trace keeps them available for detailed logging.
 #include "karkinolution/networking/client_side/client/client.hpp"
 
 #include "karkinolution/logger.hpp"
@@ -171,7 +173,7 @@ namespace Karkinolution::Networking::ClientSide {
                                                                                         data.extra));
 
 			session.register_world_request(request_id);
-			logger.log<LogLevel::Debug>(std::format("Client {} queued world request {}", get_nickname(), request_id));
+			logger.log<LogLevel::Trace>(std::format("Client {} queued world request {}", get_nickname(), request_id));
 			asio::post(strand_, [this, frame = std::move(raw_frame)]() mutable {
 				session.enqueue_world_request(frame);
 				send();
@@ -222,7 +224,7 @@ namespace Karkinolution::Networking::ClientSide {
 
 
 			session.register_system_request(request_id);
-			logger.log<LogLevel::Debug>(std::format("Client {} queued system request {}", get_nickname(), request_id));
+			logger.log<LogLevel::Trace>(std::format("Client {} queued system request {}", get_nickname(), request_id));
 
 			asio::post(strand_, [this, frame = std::move(raw_Frame)]() mutable {
 				session.enqueue_system_request(frame);
@@ -275,9 +277,10 @@ namespace Karkinolution::Networking::ClientSide {
 			}
 
 			connection_id = received_connection_id;
-			logger.log<LogLevel::Info>(std::format("Client {} received a handshake response from connection id {}",
-												   get_nickname(),
-												   received_connection_id));
+			// Keep this at Debug because tests rely on it to quickly trace which connection the client joined.
+			logger.log<LogLevel::Debug>(std::format("Client {} received a handshake response from connection id {}",
+													get_nickname(),
+													received_connection_id));
 
 			return response;
 		}
@@ -350,7 +353,7 @@ namespace Karkinolution::Networking::ClientSide {
 											}
 											const auto has_reseted = sending_state.reset_if_finished();
 											assert(has_reseted);
-											logger.log<LogLevel::Debug>(
+											logger.log<LogLevel::Trace>(
 												std::format("Client {} sent {}-scope frame ({} bytes)",
 															get_nickname(),
 															scope_name,

@@ -1,3 +1,5 @@
+// Routine request and response messages use Trace because normal application flows can emit them hundreds of times,
+// flooding logs with information that is usually unnecessary; Trace keeps them available for detailed logging.
 #include "karkinolution/networking/client_side/client/protocol_session.hpp"
 
 #include "karkinolution/logger.hpp"
@@ -109,7 +111,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 					std::format("Client discarded world response for request {} because it could not be delivered",
 								request_id));
 			} else {
-				logger.log<LogLevel::Debug>(
+				logger.log<LogLevel::Trace>(
 					std::format("Client received world {} for request {} ({} bytes)",
 								type == Frames::World::BinaryTypes::Response ? "response" : "error",
 								request_id,
@@ -139,7 +141,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 					std::format("Client discarded system response for call {} because it could not be delivered",
 								response->get_call_id()));
 			} else {
-				logger.log<LogLevel::Debug>(std::format("Client received system response for call {} ({} bytes)",
+				logger.log<LogLevel::Trace>(std::format("Client received system response for call {} ({} bytes)",
 														response->get_call_id(),
 														raw_frame->size()));
 			}

@@ -1,3 +1,5 @@
+// Routine request and response messages use Trace because normal application flows can emit them hundreds of times,
+// flooding logs with information that is usually unnecessary; Trace keeps them available for detailed logging.
 #pragma once
 #include "karkinolution/logger.hpp"
 #include "karkinolution/networking/frame/analyzer.hpp"
@@ -90,7 +92,7 @@ namespace Karkinolution {
 									"The type of the frame received by WorldSession must be Request");
 
 								auto request = Frames::World::Parser::parse_request_frame(frame);
-								logger.log<LogLevel::Debug>(
+								logger.log<LogLevel::Trace>(
 									std::format("Processing world request {} (subtype {}, resource {})",
 												request.get_id(),
 												static_cast<unsigned int>(request.get_sub_type()),
@@ -203,6 +205,7 @@ namespace Karkinolution {
 									const auto received_client_id =
 										Frames::System::MessageInterpreters::Request::DSI::get_handshake(
 											request.get_payload());
+									// Tests need handshake logs at Debug to quickly trace client-connection pairs.
 									if (has_receive_handshake) {
 										if (received_client_id != client_id.value()) {
 											throw KShared::Errors::SimulationError(
@@ -212,12 +215,12 @@ namespace Karkinolution {
 															received_client_id,
 															client_id.value()));
 										}
-										logger.log<LogLevel::Info>(
+										logger.log<LogLevel::Debug>(
 											std::format("Connection {} received a repeated handshake from client id {}",
 														simulation_adapter.get_connection_id(),
 														received_client_id));
 									} else {
-										logger.log<LogLevel::Info>(
+										logger.log<LogLevel::Debug>(
 											std::format("Connection {} received the first handshake from client id {} "
 														"and is now connected to it",
 														simulation_adapter.get_connection_id(),
@@ -229,7 +232,7 @@ namespace Karkinolution {
 									throw KShared::Errors::SimulationError(
 										"The first system call from a client must be a handshake");
 								} else {
-									logger.log<LogLevel::Debug>(
+									logger.log<LogLevel::Trace>(
 										std::format("Received system call {} (subtype {}) on connection {}",
 													request.get_id(),
 													static_cast<unsigned int>(request.get_sub_type()),
@@ -348,7 +351,7 @@ namespace Karkinolution {
 
 							if (!current_scope) {
 								current_scope = Scope::Parser::get_type(bytes[0]);
-								logger.log<LogLevel::Debug>(
+								logger.log<LogLevel::Trace>(
 									std::format("Connection {} routing {} frame",
 												system_session.get_connection_id(),
 												current_scope == Scope::Scope::SERVER ? "system" : "world"));
