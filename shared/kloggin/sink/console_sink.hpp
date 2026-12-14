@@ -28,7 +28,12 @@ namespace KShared {
 				// these operations has already been destroyed. The solution was to take advantage of the
 				// reverse order in which members are destroyed.
 
-				std::osyncstream  stream{std::cout};
+
+				// I'm temporarily commenting out this function in this commit to test whether I can create a
+				// reproducible regression test for this error. I'm doing this because I can't test libc++ locally and
+				// have to rely on CI to run this integration test.
+
+				// std::osyncstream  stream{std::cout};
 				ConsoleSinkOutput output_mode;
 
 			public:

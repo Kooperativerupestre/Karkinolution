@@ -33,11 +33,10 @@ namespace KShared {
 						++retries;
 
 						try {
-							dispatcher.write(std::format("[FATAL - Error while writing on sink] - what() -> {}",
-															 current_error));
-
 							dispatcher.write(
-								std::format("Retry {}, trying to write the message again...", retries));
+								std::format("[FATAL - Error while writing on sink] - what() -> {}", current_error));
+
+							dispatcher.write(std::format("Retry {}, trying to write the message again...", retries));
 
 							dispatcher.write(original_log);
 							return;
