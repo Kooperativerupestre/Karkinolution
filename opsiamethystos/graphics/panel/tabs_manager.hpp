@@ -28,6 +28,7 @@ namespace Opsiamethystos::Graphics::Panel {
 			ButtonStyles                                        tab_style_;
 			KShared::Colors::Color                              tab_label_color_;
 			GreaterThanZeroValue<int>                           tab_font_size_;
+			Math::Geometry::Thickness                           selected_tab_outline_thickness_;
 
 			// A switch to a nonexistent panel is invalid by construction, so this
 			// operation reports an error instead of returning bool and inviting callers
@@ -52,13 +53,15 @@ namespace Opsiamethystos::Graphics::Panel {
 
 			// The first panel is active by invariant. The manager creates the private
 			// tab panel from tabs_bounds; callers cannot add unrelated components or
-			// replace its equal-width layout.
+			// replace its equal-width layout. The active outline follows the button's
+			// layout bounds; only its stroke thickness is supplied separately.
 			TabsManager(Panel                          &&first_panel,
 						const Math::Geometry::Rectangle &tabs_bounds,
 						std::string                      first_title,
 						ButtonStyles                     tab_style,
 						KShared::Colors::Color           tab_label_color,
-						GreaterThanZeroValue<int>        tab_font_size);
+						GreaterThanZeroValue<int>        tab_font_size,
+						Math::Geometry::Thickness        selected_tab_outline_thickness);
 
 			// Adding a panel also adds exactly one uniformly styled tab for it. Panels
 			// remain owned after switching, so returning to a previous tab preserves its
@@ -77,8 +80,9 @@ namespace Opsiamethystos::Graphics::Panel {
 			// not consume frame work while hidden.
 			[[nodiscard]] std::expected<LayoutReport, LayoutError> update();
 
-			// Draws the private tab bar and only the active panel. Together, update()
-			// and draw() provide the complete frame entry points for managed panels.
+			// Draws the private tab bar, outlines the active button using its current
+			// layout bounds, and draws only the active panel. Selection stays separate
+			// from the button's transient hover and pressed states.
 			void draw() const;
 	};
 

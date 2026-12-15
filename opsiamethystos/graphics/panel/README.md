@@ -158,3 +158,14 @@ indexed component during a drag.
 Parent-space collision queries use the same inverse translation as dragging.
 They are the entry point for screen-level hit testing; local queries remain
 available for panel-internal traversal.
+
+## TabsManager selection indicator
+
+The active tab is marked with an outline drawn over the tab button. Selection is
+kept in `TabsManager` rather than added to `RectangleButton`, whose states
+describe only transient pointer interaction (idle, hovered and pressed). The
+outline uses the active button's current layout bounds, so its position and
+extent follow equal-width layout changes and do not duplicate tab dimensions.
+Its stroke thickness is a separate explicit setting because it controls the
+outline itself, not the button's allocated size. The outline color reuses the
+configured pressed-state color, keeping the tab palette uniform.

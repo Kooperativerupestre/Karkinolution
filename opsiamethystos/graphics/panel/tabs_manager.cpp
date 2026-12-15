@@ -1,6 +1,7 @@
 #include "opsiamethystos/graphics/panel/tabs_manager.hpp"
 
 #include "opsiamethystos/error.hpp"
+#include "opsiamethystos/graphics/render/render.hpp"
 
 #include <format>
 #include <utility>
@@ -55,12 +56,14 @@ namespace Opsiamethystos::Graphics::Panel {
 							 std::string                      first_title,
 							 ButtonStyles                     tab_style,
 							 KShared::Colors::Color           tab_label_color,
-							 GreaterThanZeroValue<int>        tab_font_size)
+							 GreaterThanZeroValue<int>        tab_font_size,
+							 Math::Geometry::Thickness        selected_tab_outline_thickness)
 		: tabs_panel_(tabs_bounds)
 		, tabs_bounds_(tabs_bounds)
 		, tab_style_(std::move(tab_style))
 		, tab_label_color_(std::move(tab_label_color))
-		, tab_font_size_(tab_font_size) {
+		, tab_font_size_(tab_font_size)
+		, selected_tab_outline_thickness_(selected_tab_outline_thickness) {
 		// At least one panel is required so get_current_panel() and the first tab
 		// always refer to a valid object. The first added panel is active by design.
 		panels_.push_back(std::make_unique<Panel>(std::move(first_panel)));
@@ -102,6 +105,14 @@ namespace Opsiamethystos::Graphics::Panel {
 
 	void TabsManager::draw() const {
 		tabs_panel_.draw();
+		const auto &active_button = std::get<RectangleButton>(tab_buttons_[current_panel_index_]->get_data());
+		// Button bounds are panel-local and center-based; match Panel::draw() by
+		// translating them to parent coordinates before sending them to Render.
+		auto outline_bounds = active_button.get_bounds();
+		outline_bounds.position += tabs_panel_.origin();
+		Render::draw_rectangle_lines(outline_bounds,
+									 selected_tab_outline_thickness_,
+									 tab_style_.get(Components::LowLevel::Button::ButtonStates::PRESSED));
 		get_current_panel().draw();
 	}
 
