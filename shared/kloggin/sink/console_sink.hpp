@@ -27,13 +27,15 @@ namespace KShared {
 				// use-after-destroy data race occurs because the osyncstream responsible for synchronizing
 				// these operations has already been destroyed. The solution was to take advantage of the
 				// reverse order in which members are destroyed.
+				//
+				// A deterministic regression test was not retained because reproducing this libc++/TSan
+				// lifecycle failure required the remote CI environment. The local CI Docker container could
+				// compile the toolchain but could not execute TSan binaries because ASLR prevented the required
+				// shadow-memory layout. This environment-dependent setup would add disproportionate complexity
+				// to a test whose failure detection is already delegated to ThreadSanitizer. See
+				// docs/architecture_history.md, section 1.9, for the complete investigation.
 
-
-				// I'm temporarily commenting out this function in this commit to test whether I can create a
-				// reproducible regression test for this error. I'm doing this because I can't test libc++ locally and
-				// have to rely on CI to run this integration test.
-
-				// std::osyncstream  stream{std::cout};
+				std::osyncstream  stream{std::cout};
 				ConsoleSinkOutput output_mode;
 
 			public:

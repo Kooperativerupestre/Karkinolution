@@ -560,3 +560,15 @@ The shutdown order now posts connection closes before canceling the acceptor and
 Second, the read handler treated peer EOF as a log-only event. It returned without calling `finish()`, leaving the connection in `ConnectionsManager` and its world lease held. A subsequent client trying to acquire that same world received a failed configuration because the world's `UniqueGift` was still taken. Calling `finish()` on EOF closes the socket and notifies the manager; the connection releases its lease when its remaining handler ownership ends.
 
 The focused `ClientTest.ServerE2E` and `ClientTest.ServerAcceptsNewClientAfterDisconnect` tests passed after these fixes.
+
+# 1.9 - libc++ ThreadSanitizer lifecycle investigation
+
+## Why was the libc++ logger lifecycle issue not retained as a local regression test?
+
+Several local correction attempts and regression-test designs were evaluated for the logger lifecycle failure. The investigation also attempted to reproduce the issue with the project's Docker CI image and its Clang/libc++ toolchain.
+
+The Docker image supplied the compiler and libc++ build environment, but local execution of the ThreadSanitizer-instrumented binaries was not available. ThreadSanitizer reserves a large shadow-memory region and requires a compatible process address-space layout. The local container used normal Linux ASLR, while the unprivileged container process could not change the kernel-level randomization settings or process personality required by the ThreadSanitizer runtime. The runtime therefore terminated before `main()` with an incompatible-memory-layout error. As a result, validating a regression test locally would have required depending on the remote CI environment rather than on a reproducible local test command.
+
+This boundary made the failure unsuitable for a deterministic local regression test. The observed behavior depended on libc++ lifecycle details, process-exit timing, ThreadSanitizer shadow-memory placement, and host/container security settings. Although ThreadSanitizer could report the lifecycle race when the binary reached execution in a compatible environment, a local test would still depend on remote CI to run at all. A test that passed or failed according to those external conditions would not protect a stable project invariant and would add disproportionate maintenance complexity.
+
+The project therefore documents the limitation instead of retaining an environment-dependent regression binary. The README records the limitation at a high level, while [`HOW_TO_RUN.md`](../HOW_TO_RUN.md) explains the ASLR, shadow-memory, Docker, and CI interaction in detail. The CI ThreadSanitizer jobs remain the authoritative environment for this investigation.

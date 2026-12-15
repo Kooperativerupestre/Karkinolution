@@ -14,6 +14,7 @@ Known limitations:
 - **C++23 only.** Earlier standards are not supported.
 - No web support.
 - No mobile support.
+- Local execution of libc++ ThreadSanitizer binaries inside the CI Docker image may fail before program startup when the container cannot provide the virtual-memory layout required by ThreadSanitizer. See [`HOW_TO_RUN.md`](HOW_TO_RUN.md) for the limitation and its CI implications.
 
 ## Dependencies
 

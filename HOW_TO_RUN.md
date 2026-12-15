@@ -150,6 +150,20 @@ cmake --build --preset clang-release
 ctest --preset clang-debug
 ```
 
+### Local Docker and ThreadSanitizer compatibility
+
+The project's CI image provides the Clang, libc++, and sanitizer toolchain used by the Linux libc++ jobs. It does not, by itself, provide an equivalent kernel security and virtual-memory environment.
+
+ThreadSanitizer reserves a large shadow-memory region at process startup. The reservation depends on a compatible virtual-address layout. Linux address-space layout randomization (ASLR), including the configured `vm.mmap_rnd_bits` value, can place mappings where the ThreadSanitizer runtime cannot establish its shadow memory. The runtime then attempts to reduce or disable ASLR. An unprivileged process inside a Docker container may be unable to change that kernel-level setting or its process personality, producing an error such as:
+
+```text
+FATAL: ThreadSanitizer: encountered an incompatible memory layout but was unable to disable ASLR
+```
+
+This failure occurs before `main()` and before the test code runs. It is therefore an execution-environment failure, not evidence that libc++ failed to compile and not evidence of a data race in the tested code. It can also occur during CMake's `gtest_discover_tests()` step because discovery executes each instrumented test binary.
+
+The Linux CI workflow configures a lower ASLR entropy setting before running the TSan jobs. A local container started from the same image may still lack the required host-kernel permission or layout. Consequently, a successful libc++ compiler probe or dependency build does not prove that local libc++ TSan execution is available. Treat the CI TSan job as the authoritative validation when the local container reports this startup failure.
+
 ## Dependencies (Conan)
 
 External dependencies are managed through [Conan 2](conanfile.py):

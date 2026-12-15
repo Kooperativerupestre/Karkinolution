@@ -21,13 +21,12 @@ namespace KShared {
 
 		namespace KRandom {
 
-			// This class is responsible for standardizing the logging of the project's random number generator
-			// seeds, as well as providing customization options to ensure predictability. This addresses the
-			// request from issue #8. The class does not provide any protection against data races because,
-			// currently, the only place in the program that uses it is KShared when generating IDs (which is only
-			// used by Opsiamethystos and the Core), both of which are thread-confined. Therefore, this class does
-			// not require synchronization for now. However, if multiple threads within the Core or Opsiamethystos
-			// ever generate IDs concurrently, this class must be protected.
+			// This class standardizes logging for the project's random-number-generator seeds and provides
+			// customization options for reproducible sequences, as requested by issue #8. It does not provide
+			// data-race protection because KShared is currently the only user that generates IDs, and its ID
+			// generation is thread-confined in Opsiamethystos and Core. Synchronization must be added if those
+			// modules begin generating IDs concurrently.
+
 			class RandomEngineGenerator {
 				public:
 
@@ -54,11 +53,9 @@ namespace KShared {
 					explicit RandomEngineGenerator(std::optional<Seed> seed = std::nullopt)
 						: seed_(seed.value_or(generate_seed()))
 						, engine_(seed_) {
-						// Temporarily commenting out this function to prevent karkinolution_core and opsiamethystos
-						// from failing in remote CI, isolating only the KShared logger lifecycle issue.
-					/*kshared_logger.log<LogLevel::Info>(
-						std::format("Random engine initialized with seed = {}", seed_));
-				*/ }
+						kshared_logger.log<LogLevel::Info>(
+							std::format("Random engine initialized with seed = {}", seed_));
+					}
 
 					Seed seed() const noexcept {
 						return seed_;
