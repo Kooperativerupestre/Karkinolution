@@ -42,6 +42,10 @@ namespace Opsiamethystos::Graphics::Panel {
 			// Each tab is a regular RectangleButton so its existing hover, pressed and
 			// callback behavior is reused. The callback captures the panel index that
 			// belongs to that button.
+			// Interaction tests are deferred because RectangleButton reads mouse input
+			// through Raylib's global functions; the mouse driver currently provides no
+			// injectable source for this button path. Add those tests when input can be
+			// supplied without opening a graphics window.
 			void add_tab_button(std::string title, std::size_t index);
 
 		public:
