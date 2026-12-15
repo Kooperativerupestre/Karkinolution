@@ -72,13 +72,13 @@ namespace Opsiamethystos::Graphics::Panel {
 			[[nodiscard]] Panel       &get_current_panel();
 			[[nodiscard]] const Panel &get_current_panel() const;
 
-			// The tab layout is internal, while the current panel remains responsible
-			// for its own layout update. This keeps the manager from taking ownership of
-			// arbitrary layout decisions made by the current panel's caller.
+			// Updates the private tab layout and the active panel layout in one call.
+			// Inactive panels are not laid out until selected, so their geometry does
+			// not consume frame work while hidden.
 			[[nodiscard]] std::expected<LayoutReport, LayoutError> update();
 
-			// Drawing the manager draws the private tab bar and only the active panel.
-			// Inactive panels stay alive but are not rendered.
+			// Draws the private tab bar and only the active panel. Together, update()
+			// and draw() provide the complete frame entry points for managed panels.
 			void draw() const;
 	};
 

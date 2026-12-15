@@ -86,7 +86,18 @@ namespace Opsiamethystos::Graphics::Panel {
 	}
 
 	std::expected<LayoutReport, LayoutError> TabsManager::update() {
-		return tabs_panel_.update();
+		const auto tabs_layout = tabs_panel_.update();
+		if (!tabs_layout) {
+			return std::unexpected(tabs_layout.error());
+		}
+
+		const auto panel_layout = get_current_panel().update();
+		if (!panel_layout) {
+			return std::unexpected(panel_layout.error());
+		}
+
+		return LayoutReport{.applied    = tabs_layout->applied || panel_layout->applied,
+							.overflowed = tabs_layout->overflowed || panel_layout->overflowed};
 	}
 
 	void TabsManager::draw() const {
