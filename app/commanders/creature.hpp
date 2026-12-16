@@ -24,12 +24,12 @@ namespace KApp {
 
 			// A missing gender is intentional: the server chooses a random gender.
 			template <CanHandleConnectionsAndRequestWorld T>
-			std::optional<WorldTypes::Creature> make_creature(T                                      &client,
-															  World                                  &world,
-															  std::optional<Gender>                   gender,
-															  std::optional<Species>                  species,
-															  std::optional<KShared::Math::Vec::Vec2> position,
-															  const std::optional<std::string> &name = std::nullopt) {
+			std::optional<KApp::Creature> make_creature(T                                      &client,
+														World                                  &world,
+														std::optional<Gender>                   gender,
+														std::optional<Species>                  species,
+														std::optional<KShared::Math::Vec::Vec2> position,
+														const std::optional<std::string>       &name = std::nullopt) {
 
 				if (!client.is_connected()) {
 					app_logger.log<LogLevel::Error>(

@@ -3,6 +3,7 @@
 #include "app/aliases.hpp"
 #include "app/commanders/concepts.hpp"
 #include "app/graphics/drawer.hpp"
+#include "app/input_dispatcher.hpp"
 #include "app/logger.hpp"
 #include "opsiamethystos/graphics/panel/components/board.hpp"
 #include "opsiamethystos/graphics/panel/components/component.hpp"
@@ -74,97 +75,54 @@ namespace KApp {
 				// Create creature button
 				components.emplace(
 					2,
-					Component{Button{
-						Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 160, 100},
-						[this]() {
-							std::string                entered_name = get_component<TextInput>(4).extract_input();
-							std::optional<std::string> name;
-							if (!entered_name.empty()) {
-								name.emplace(std::move(entered_name));
-							}
-							const std::string selected_gender =
-								get_component<Opsiamethystos::Graphics::Panel::Components::LowLevel::DropBox>(5)
-									.extract_input();
-							std::optional<Gender> gender;
-							if (selected_gender == "Male") {
-								gender = Gender::MALE;
-							} else if (selected_gender == "Female") {
-								gender = Gender::FEMALE;
-							} else if (selected_gender != "Random") {
-								throw std::logic_error("Unexpected gender option in the creature DropBox");
-							}
-							const std::string selected_species =
-								get_component<Opsiamethystos::Graphics::Panel::Components::LowLevel::DropBox>(6)
-									.extract_input();
-							std::optional<Species> species;
-							if (selected_species == "Crab") {
-								species = Species::CRAB;
-							} else if (selected_species == "Fish") {
-								species = Species::FISH;
-							} else if (selected_species == "Crocodile") {
-								species = Species::CROCODILE;
-							} else if (selected_species == "Hippopotamus") {
-								species = Species::HIPPOPOTAMUS;
-							} else if (selected_species != "Random") {
-								throw std::logic_error("Unexpected species option in the creature DropBox");
-							}
+					Component{
+						Button{Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 160, 100},
+							   [this]() {
+								   std::string       entered_name = get_component<TextInput>(4).extract_input();
+								   const std::string selected_gender =
+									   get_component<Opsiamethystos::Graphics::Panel::Components::LowLevel::DropBox>(5)
+										   .extract_input();
+								   const std::string selected_species =
+									   get_component<Opsiamethystos::Graphics::Panel::Components::LowLevel::DropBox>(6)
+										   .extract_input();
 
-							const auto x_text = get_component<TextInput>(8).extract_input();
-							const auto y_text = get_component<TextInput>(9).extract_input();
-							if (x_text.empty() != y_text.empty()) {
-								app_logger.log<LogLevel::Error>(
-									"Creature position requires both X and Y, or neither field");
-								return;
-							}
 
-							std::optional<KShared::Math::Vec::Vec2> position;
-							if (!x_text.empty()) {
-								try {
-									std::size_t  x_consumed = 0;
-									std::size_t  y_consumed = 0;
-									const double x          = std::stod(x_text, &x_consumed);
-									const double y          = std::stod(y_text, &y_consumed);
-									if (x_consumed != x_text.size() || y_consumed != y_text.size()) {
-										throw std::invalid_argument("position contains non-numeric characters");
-									}
-									position.emplace(x, y);
-								} catch (const std::exception &) {
-									app_logger.log<LogLevel::Error>("Creature position X and Y must be valid numbers");
-									return;
-								}
-							}
+								   const auto x_text = get_component<TextInput>(8).extract_input();
+								   const auto y_text = get_component<TextInput>(9).extract_input();
 
-							environment.throw_if_no_connected(
-								"To make a creature, the environment should be connected");
 
-							auto current_world = environment.take_current_world();
-							if (!current_world) {
-								throw std::runtime_error("No current world is selected");
-							}
-							const auto created = Commanders::Creature::make_creature(environment,
-																					 current_world->get(),
-																					 gender,
-																					 species,
-																					 position,
-																					 name);
-							if (created) {
-								app_logger.log<LogLevel::Info>(
-									std::format("Created creature: name={}, gender={}, species={}, position=({}, {})",
-												created->name,
-												magic_enum::enum_name(created->gender),
-												magic_enum::enum_name(created->specie),
-												created->position.x,
-												created->position.y));
-							} else {
-								app_logger.log<LogLevel::Info>("Could not create creature");
-							}
-						},
-						ButtonStyles{KShared::Colors::Presets::White,
-									 KShared::Colors::Presets::Gray,
-									 KShared::Colors::Presets::Purple},
-						"Make creature",
-						KShared::Colors::Presets::Gold,
-						24}});
+								   environment.throw_if_no_connected(
+									   "To make a creature, the environment should be connected");
+
+								   auto current_world = environment.take_current_world();
+								   if (!current_world) {
+									   throw std::runtime_error("No current world is selected");
+								   }
+								   const auto created = InputDispatcher::make_creature(environment,
+																					   current_world->get(),
+																					   selected_gender,
+																					   selected_species,
+																					   entered_name,
+																					   x_text,
+																					   y_text);
+								   if (created) {
+									   app_logger.log<LogLevel::Info>(std::format(
+										   "Created creature: name={}, gender={}, species={}, position=({}, {})",
+										   created->name,
+										   magic_enum::enum_name(created->gender),
+										   magic_enum::enum_name(created->specie),
+										   created->position.x,
+										   created->position.y));
+								   } else {
+									   app_logger.log<LogLevel::Info>("Could not create creature");
+								   }
+							   },
+							   ButtonStyles{KShared::Colors::Presets::White,
+											KShared::Colors::Presets::Gray,
+											KShared::Colors::Presets::Purple},
+							   "Make creature",
+							   KShared::Colors::Presets::Gold,
+							   24}});
 
 				components.emplace(3,
 								   Component{Opsiamethystos::Graphics::Panel::Components::Board{
