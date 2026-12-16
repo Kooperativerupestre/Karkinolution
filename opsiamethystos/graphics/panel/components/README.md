@@ -101,7 +101,11 @@ fixed widths; stable cell rectangles give scrolling, hit testing and selection
 a common coordinate system.
 Long cell text is clipped to its own cell so it cannot obscure an adjacent
 value. Columns use a fixed 180-pixel width by default; the application may pass
-one positive width per column when constructing the table. When rows overflow
+one positive width per column when constructing the table. The application may
+also change one width at runtime with `set_column_width`; rejected widths leave
+the table unchanged, while accepted changes recompute later column positions
+and clamp both scroll offsets. This API keeps width updates atomic so pointer
+resizing can use it without bypassing the table's geometry rules. When rows overflow
 the body, the header stays fixed while the body scrolls by wheel or by its
 proportional scrollbar thumb. When columns overflow, the header and body move
 together horizontally by Shift plus wheel or by the horizontal scrollbar.

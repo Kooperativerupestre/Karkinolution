@@ -160,6 +160,42 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		return horizontal_scroll_;
 	}
 
+	bool Table::set_column_width(const std::size_t column, const Math::Geometry::Width width) noexcept {
+		if (column >= column_widths_.size()) {
+			return false;
+		}
+
+		const float stored_width = static_cast<float>(width.value());
+		if (!std::isfinite(width.value()) || !std::isfinite(stored_width) || width.value() < 1.0) {
+			return false;
+		}
+		const float new_total_width = total_column_width() - column_widths_[column] + stored_width;
+		if (!std::isfinite(new_total_width)) {
+			return false;
+		}
+
+		// Validate the full replacement before mutating so rejection preserves widths, offsets, selection and
+		// scrolling.
+		column_widths_[column] = stored_width;
+		// Earlier offsets are unchanged; only columns to the right depend on this width.
+		for (std::size_t next_column = column + 1U; next_column < column_offsets_.size(); ++next_column) {
+			column_offsets_[next_column] = column_offsets_[next_column - 1U] + column_widths_[next_column - 1U];
+		}
+		// A resize can create or remove either scrollbar, so clamp both axes and preserve active-cell visibility.
+		vertical_scroll_   = std::min(vertical_scroll_, maximum_scroll());
+		horizontal_scroll_ = std::min(horizontal_scroll_, maximum_horizontal_scroll());
+		keep_active_cell_visible();
+		keep_active_column_visible();
+		if (maximum_scroll() == 0.0F) {
+			// The track no longer exists; end a drag instead of retaining stale pointer state.
+			dragging_scrollbar_ = false;
+		}
+		if (maximum_horizontal_scroll() == 0.0F) {
+			dragging_horizontal_scrollbar_ = false;
+		}
+		return true;
+	}
+
 	std::optional<CellRange> Table::get_selection() const {
 		return selected_range();
 	}

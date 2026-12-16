@@ -744,3 +744,65 @@ TEST(TableHorizontalScrolling, ArrowNavigationKeepsTheActiveColumnVisible) {
 	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 4}));
 	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 712.0F);
 }
+
+TEST(TableColumnResizing, RuntimeWidthUpdatesAddAndRemoveHorizontalOverflow) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard, {Width{90}, Width{90}});
+	ASSERT_TRUE(table.get_scrollbar_track_bounds());
+	EXPECT_FALSE(table.get_horizontal_scrollbar_track_bounds());
+
+	ASSERT_TRUE(table.set_column_width(0, Width{100}));
+	EXPECT_TRUE(table.get_horizontal_scrollbar_track_bounds());
+
+	ASSERT_TRUE(table.set_column_width(0, Width{90}));
+	EXPECT_FALSE(table.get_horizontal_scrollbar_track_bounds());
+}
+
+TEST(TableColumnResizing, RejectedWidthsPreserveExistingGeometryAndOffsets) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_wide_table(mouse, keyboard, 2, 1);
+	const auto       track = table.get_horizontal_scrollbar_track_bounds();
+	const auto       thumb = table.get_horizontal_scrollbar_thumb_bounds();
+
+	EXPECT_FALSE(table.set_column_width(2, Width{120}));
+	EXPECT_FALSE(table.set_column_width(0, Width{0}));
+	EXPECT_FALSE(table.set_column_width(0, Width{std::numeric_limits<double>::max()}));
+
+	EXPECT_EQ(table.get_horizontal_scrollbar_track_bounds(), track);
+	EXPECT_EQ(table.get_horizontal_scrollbar_thumb_bounds(), thumb);
+	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 0.0F);
+}
+
+TEST(TableColumnResizing, RuntimeWidthChangesKeepCellIndicesAlignedWithTheNewEdges) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+	ASSERT_TRUE(table.set_column_width(0, Width{120}));
+
+	click(table, mouse, {100, 80});
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 0}));
+	click(table, mouse, {130, 80});
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 1}));
+}
+
+TEST(TableColumnResizing, RuntimeWidthChangesClampBothAxesWhenScrollbarVisibilityChanges) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard, {Width{95}, Width{95}});
+	mouse.cursor           = {100, 100};
+	mouse.wheel            = -100.0F;
+	table.handle_input({100, 100});
+	ASSERT_GT(table.get_vertical_scroll(), 20.0F);
+
+	keyboard.shift = true;
+	table.handle_input({100, 100});
+	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 2.0F);
+
+	mouse.wheel = 0.0F;
+	ASSERT_TRUE(table.set_column_width(0, Width{90}));
+	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 0.0F);
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 20.0F);
+	EXPECT_FALSE(table.get_horizontal_scrollbar_track_bounds());
+}

@@ -28,7 +28,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			bool      operator==(const CellRange &) const noexcept = default;
 	};
 
-	// A read-only table whose data is supplied and updated by its owning application.
+	// A read-only table whose application-owned rows match the header count and whose column widths and offsets share
+	// one geometry schema; all scroll offsets stay within the content bounds derived from that schema.
 	class Table : public BaseComponent<ComponentType::TABLE> {
 		private:
 
@@ -45,7 +46,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			Drivers::Keyboard::Source             keyboard_;
 			float                                 vertical_scroll_   = 0.0F;
 			float                                 horizontal_scroll_ = 0.0F;
-			// TODO: Support interactive resizing by dragging the header's column dividers.
+			// TODO: Connect header-divider dragging to set_column_width for interactive resizing.
 			bool                     dragging_scrollbar_               = false;
 			float                    scrollbar_drag_offset_            = 0.0F;
 			bool                     dragging_horizontal_scrollbar_    = false;
@@ -169,6 +170,10 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			[[nodiscard]] std::optional<Math::Geometry::Rectangle> get_horizontal_scrollbar_thumb_bounds() const;
 			// Expose the horizontal pixel offset so callers can coordinate view state and tests can verify clamping.
 			[[nodiscard]] float get_horizontal_scroll() const noexcept;
+			// Change one column width; reject invalid indices, sub-pixel or non-finite widths, and sums outside float
+			// range without changing geometry. Accepted changes rebuild later offsets and clamp scroll and active-cell
+			// state.
+			bool set_column_width(std::size_t column, Math::Geometry::Width width) noexcept;
 			// The normalized inclusive range includes column titles, whose row index is -1.
 			[[nodiscard]] std::optional<CellRange> get_selection() const;
 			// The active cell drives arrow-key movement; moving it never edits or copies table data.
