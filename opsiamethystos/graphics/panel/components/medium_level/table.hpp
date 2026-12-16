@@ -32,24 +32,40 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 	class Table : public BaseComponent<ComponentType::TABLE> {
 		private:
 
+			static constexpr float DEFAULT_COLUMN_WIDTH = 180.0F;
+
 			Math::Geometry::Rectangle             bounds_;
 			const Math::Geometry::Height          row_height_;
 			const GreaterThanZeroValue<int>       font_size_;
 			std::vector<std::string>              headers_;
+			std::vector<float>                    column_widths_;
+			std::vector<float>                    column_offsets_;
 			std::vector<std::vector<std::string>> rows_;
 			Drivers::Mouse::Source                mouse_;
 			Drivers::Keyboard::Source             keyboard_;
-			float                                 vertical_scroll_       = 0.0F;
-			bool                                  dragging_scrollbar_    = false;
-			float                                 scrollbar_drag_offset_ = 0.0F;
-			std::optional<CellIndex>              selection_anchor_;
-			std::optional<CellIndex>              active_cell_;
-			bool                                  focused_            = false;
-			bool                                  dragging_selection_ = false;
+			float                                 vertical_scroll_   = 0.0F;
+			float                                 horizontal_scroll_ = 0.0F;
+			// TODO: Support interactive resizing by dragging the header's column dividers.
+			bool                     dragging_scrollbar_               = false;
+			float                    scrollbar_drag_offset_            = 0.0F;
+			bool                     dragging_horizontal_scrollbar_    = false;
+			float                    horizontal_scrollbar_drag_offset_ = 0.0F;
+			std::optional<CellIndex> selection_anchor_;
+			std::optional<CellIndex> active_cell_;
+			bool                     focused_            = false;
+			bool                     dragging_selection_ = false;
 
 			// Validate all rows before a replacement so malformed data cannot leave a partial table.
 			void validate_rows(const std::vector<std::vector<std::string>> &rows) const;
-			// Compute the viewport after reserving space for the vertical bar when needed.
+
+			struct ScrollbarVisibility {
+					bool horizontal = false;
+					bool vertical   = false;
+			};
+
+			// Solve scrollbar visibility together because either bar reduces the other axis viewport.
+			[[nodiscard]] ScrollbarVisibility scrollbar_visibility() const;
+			// Compute the cell viewport after reserving space for both visible bars.
 			[[nodiscard]] Math::Geometry::Rectangle content_viewport() const;
 			// Clip text and selection paint to one cell so neither can obscure adjacent values.
 			void draw_cell(const std::string               &text,
@@ -61,10 +77,16 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 						   bool                             selected) const;
 			// Keep wheel scrolling within the table and clamp it to the available rows.
 			void scroll_from_wheel(const Math::Geometry::Position &origin);
+			// Map Shift plus wheel movement to bounded horizontal scrolling inside the table.
+			void horizontal_scroll_from_wheel(const Math::Geometry::Position &origin);
 			// Map held mouse movement on the thumb to the bounded content offset.
 			void update_scrollbar_drag(const Math::Geometry::Position &origin);
+			// Keep horizontal thumb movement independent from row scrolling.
+			void update_horizontal_scrollbar_drag(const Math::Geometry::Position &origin);
 			// Start thumb dragging or page the viewport when the track is clicked.
 			void handle_scrollbar_press(const Math::Geometry::Position &origin);
+			// Start horizontal thumb dragging or page the viewport when its track is clicked.
+			void handle_horizontal_scrollbar_press(const Math::Geometry::Position &origin);
 			// Map a screen point to a visible header or data cell after applying origin and scroll.
 			[[nodiscard]] std::optional<CellIndex> cell_at_cursor(const Math::Geometry::Position &cursor,
 																  const Math::Geometry::Position &origin) const;
@@ -76,18 +98,30 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			void copy_selection_to_clipboard() const;
 			// Reveal the active data row after keyboard navigation without scrolling the header.
 			void keep_active_cell_visible();
+			// Reveal the active column after keyboard navigation without changing its selection.
+			void keep_active_column_visible();
 			// Normalize the anchor and active cell into inclusive drawing and clipboard bounds.
 			[[nodiscard]] std::optional<CellRange> selected_range() const;
 			// Apply one consistent selection state to cells in both header and body.
 			[[nodiscard]] bool is_selected(CellIndex cell) const;
-			// Compute the largest valid offset independently of viewport width to avoid a scrollbar-layout cycle.
+			// Compute the largest valid vertical offset after both scrollbar reservations are known.
 			[[nodiscard]] float maximum_scroll() const;
+			// Compute the largest valid horizontal offset after both scrollbar reservations are known.
+			[[nodiscard]] float maximum_horizontal_scroll() const;
+			// Reuse the validated width sum so frame-time layout stays linear in column count.
+			[[nodiscard]] float total_column_width() const noexcept;
 			// Keep the narrow bar proportional to the column count so even compact tables retain cell space.
 			[[nodiscard]] float scrollbar_width() const;
+			// Keep the horizontal bar narrow enough to preserve the row viewport on compact tables.
+			[[nodiscard]] float scrollbar_height() const;
 			// Place the track beside the scrollable body, below the fixed header.
 			[[nodiscard]] Math::Geometry::Rectangle scrollbar_track() const;
 			// Represent the visible fraction of the rows while keeping a usable drag target.
 			[[nodiscard]] Math::Geometry::Rectangle scrollbar_thumb() const;
+			// Place the horizontal track below the body and before the vertical bar.
+			[[nodiscard]] Math::Geometry::Rectangle horizontal_scrollbar_track() const;
+			// Represent the visible fraction of columns while keeping a usable drag target.
+			[[nodiscard]] Math::Geometry::Rectangle horizontal_scrollbar_thumb() const;
 
 		public:
 
@@ -98,7 +132,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			const KShared::Colors::Color scrollbar_color;
 			const KShared::Colors::Color selection_color;
 
-			// Construction requires the column schema up front so every row has a stable cell count.
+			// Construction fixes the column schema and optional widths so every row has stable cell geometry.
+			// Pass one positive width per column, or omit widths to use the 180-pixel default.
 			Table(const Math::Geometry::Rectangle      &bounds,
 				  std::vector<std::string>              headers,
 				  std::vector<std::vector<std::string>> rows,
@@ -111,7 +146,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 				  const KShared::Colors::Color         &scrollbar_color = KShared::Colors::Presets::DarkGray,
 				  Drivers::Mouse::Source                mouse           = Drivers::Mouse::raylib_source(),
 				  const KShared::Colors::Color         &selection_color = KShared::Colors::Presets::Blue,
-				  Drivers::Keyboard::Source             keyboard        = Drivers::Keyboard::raylib_source());
+				  Drivers::Keyboard::Source             keyboard        = Drivers::Keyboard::raylib_source(),
+				  std::vector<Math::Geometry::Width>    column_widths   = {});
 
 			// The table's stable outer rectangle is used by the panel's spatial index.
 			[[nodiscard]] Math::Geometry::Rectangle get_bounds() const noexcept;
@@ -127,6 +163,12 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			[[nodiscard]] std::optional<Math::Geometry::Rectangle> get_scrollbar_track_bounds() const;
 			// Return the proportional thumb only while vertical content overflows.
 			[[nodiscard]] std::optional<Math::Geometry::Rectangle> get_scrollbar_thumb_bounds() const;
+			// Return horizontal scrollbar geometry only while the configured columns overflow.
+			[[nodiscard]] std::optional<Math::Geometry::Rectangle> get_horizontal_scrollbar_track_bounds() const;
+			// Return the proportional horizontal thumb only while columns overflow.
+			[[nodiscard]] std::optional<Math::Geometry::Rectangle> get_horizontal_scrollbar_thumb_bounds() const;
+			// Expose the horizontal pixel offset so callers can coordinate view state and tests can verify clamping.
+			[[nodiscard]] float get_horizontal_scroll() const noexcept;
 			// The normalized inclusive range includes column titles, whose row index is -1.
 			[[nodiscard]] std::optional<CellRange> get_selection() const;
 			// The active cell drives arrow-key movement; moving it never edits or copies table data.

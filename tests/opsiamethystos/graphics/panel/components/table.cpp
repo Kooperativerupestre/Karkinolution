@@ -1,6 +1,7 @@
 #include "opsiamethystos/graphics/panel/components/medium_level/table.hpp"
 
 #include <gtest/gtest.h>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -95,9 +96,11 @@ namespace {
 		return {Position{200, 100}, Width{width}, Height{height}};
 	}
 
-	// Scripted input makes scroll bounds and scrollbar behavior testable without a graphics window.
-	Table
-	make_scrollable_table(ScriptedMouse &mouse, const std::size_t row_count = 5, ScriptedKeyboard* keyboard = nullptr) {
+	// Scripted input and explicit compact widths preserve predictable cell targets without a graphics window.
+	Table make_scrollable_table(ScriptedMouse     &mouse,
+								const std::size_t  row_count     = 5,
+								ScriptedKeyboard*  keyboard      = nullptr,
+								std::vector<Width> column_widths = {Width{90}, Width{90}}) {
 		std::vector<std::vector<std::string>> rows;
 		for (std::size_t row = 0; row < row_count; ++row) {
 			rows.push_back({"row " + std::to_string(row), "value " + std::to_string(row)});
@@ -114,7 +117,39 @@ namespace {
 					 DarkGray,
 					 mouse.source(),
 					 KShared::Colors::Presets::Blue,
-					 keyboard == nullptr ? Opsiamethystos::Drivers::Keyboard::raylib_source() : keyboard->source()};
+					 keyboard == nullptr ? Opsiamethystos::Drivers::Keyboard::raylib_source() : keyboard->source(),
+					 std::move(column_widths)};
+	}
+
+	// Keep wide-table tests concise while allowing each test to choose the width configuration.
+	Table make_wide_table(ScriptedMouse    &mouse,
+						  ScriptedKeyboard &keyboard,
+						  const std::size_t column_count,
+						  const std::size_t row_count = 5) {
+		std::vector<std::string>              headers;
+		std::vector<Width>                    widths;
+		std::vector<std::vector<std::string>> rows(row_count);
+		for (std::size_t column = 0; column < column_count; ++column) {
+			headers.push_back("Column " + std::to_string(column));
+			widths.emplace_back(Width{180});
+			for (std::size_t row = 0; row < row_count; ++row) {
+				rows[row].push_back("R" + std::to_string(row) + "C" + std::to_string(column));
+			}
+		}
+		return Table{Rectangle{Position{0, 0}, Width{200}, Height{100}},
+					 std::move(headers),
+					 std::move(rows),
+					 Height{20},
+					 KShared::Math::LV::CT::GreaterThanZeroValue<int>{12},
+					 Navy,
+					 White,
+					 Gray,
+					 Black,
+					 DarkGray,
+					 mouse.source(),
+					 KShared::Colors::Presets::Blue,
+					 keyboard.source(),
+					 std::move(widths)};
 	}
 
 	void scroll_by_wheel(Table &table, ScriptedMouse &mouse, const float amount) {
@@ -171,11 +206,11 @@ TEST(Table, AcceptsAnEmptyDatasetAndAnEmptyReplacement) {
 	EXPECT_TRUE(table.rows().empty());
 }
 
-TEST(Table, RefusesSlotsThatCannotFitColumnsHeaderAndBodyViewport) {
+TEST(Table, RefusesSlotsThatCannotFitAColumnPixelHeaderAndBodyViewport) {
 	Table      table{bounds(), {"Name", "Species"}, {{"Ari", "Crab"}}, Height{36}};
 	const auto original_bounds = table.get_bounds();
 
-	EXPECT_FALSE(table.set_slot(bounds(1.0, 100.0)));
+	EXPECT_FALSE(table.set_slot(bounds(0.5, 100.0)));
 	EXPECT_FALSE(table.set_slot(bounds(400.0, 20.0)));
 	EXPECT_EQ(table.get_bounds(), original_bounds);
 }
@@ -518,4 +553,194 @@ TEST(TableClipboard, ControlCWithoutControlDoesNotReplaceClipboardText) {
 	table.handle_input({100, 100});
 
 	EXPECT_EQ(keyboard.clipboard, "existing clipboard");
+}
+
+TEST(TableHorizontalScrolling, DefaultsToOneHundredEightyPixelColumns) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	Table            table{Rectangle{Position{0, 0}, Width{200}, Height{100}},
+						   {"Name", "Value"},
+						   {{"Ari", "Crab"}},
+                Height{20},
+                KShared::Math::LV::CT::GreaterThanZeroValue<int>{12},
+                Navy,
+                White,
+                Gray,
+                Black,
+                DarkGray,
+                mouse.source(),
+                KShared::Colors::Presets::Blue,
+                keyboard.source()};
+
+	ASSERT_TRUE(table.get_horizontal_scrollbar_track_bounds());
+	EXPECT_FLOAT_EQ(table.get_horizontal_scrollbar_track_bounds()->width.value(), 200.0F);
+	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 0.0F);
+	mouse.cursor   = {100, 100};
+	mouse.wheel    = -100.0F;
+	keyboard.shift = true;
+	table.handle_input({100, 100});
+	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 160.0F);
+}
+
+TEST(TableHorizontalScrolling, ConfiguredWidthsMustMatchTheColumnCount) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+
+	EXPECT_THROW(make_scrollable_table(mouse, 1, &keyboard, {Width{100}}), std::invalid_argument);
+	EXPECT_THROW(make_scrollable_table(mouse, 1, &keyboard, {Width{std::numeric_limits<double>::max()}, Width{180}}),
+				 std::invalid_argument);
+}
+
+TEST(TableHorizontalScrolling, ShiftWheelMovesHorizontallyAndRegularWheelMovesVertically) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_wide_table(mouse, keyboard, 2);
+	mouse.cursor           = {100, 100};
+	mouse.wheel            = -1.0F;
+	keyboard.shift         = true;
+	table.handle_input({100, 100});
+
+	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 40.0F);
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 0.0F);
+
+	keyboard.shift = false;
+	table.handle_input({100, 100});
+	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 40.0F);
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 20.0F);
+}
+
+TEST(TableHorizontalScrolling, DraggingTheThumbClampsToTheLastColumn) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_wide_table(mouse, keyboard, 2, 1);
+	const auto       thumb = *table.get_horizontal_scrollbar_thumb_bounds();
+	mouse.cursor           = {thumb.position.x + 100.0F, thumb.position.y + 100.0F};
+	mouse.left_went_down   = true;
+	mouse.left_down        = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor.x       = 10000.0F;
+	table.handle_input({100, 100});
+
+	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 160.0F);
+
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+}
+
+TEST(TableHorizontalScrolling, HorizontalAndVerticalTracksMeetWithoutOverlapping) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table      = make_wide_table(mouse, keyboard, 2, 12);
+	const auto       horizontal = table.get_horizontal_scrollbar_track_bounds();
+	const auto       vertical   = table.get_scrollbar_track_bounds();
+
+	ASSERT_TRUE(horizontal);
+	ASSERT_TRUE(vertical);
+	EXPECT_FLOAT_EQ(horizontal->right().value, vertical->left().value);
+	EXPECT_FLOAT_EQ(horizontal->top().value, vertical->floor().value);
+}
+
+TEST(TableHorizontalScrolling, EachScrollbarCanRevealOverflowOnTheOtherAxis) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             horizontal_triggers_vertical = make_wide_table(mouse, keyboard, 2, 4);
+	ASSERT_TRUE(horizontal_triggers_vertical.get_horizontal_scrollbar_track_bounds());
+	EXPECT_TRUE(horizontal_triggers_vertical.get_scrollbar_track_bounds());
+
+	auto vertical_triggers_horizontal = make_scrollable_table(mouse, 5, &keyboard, {Width{95}, Width{95}});
+	ASSERT_TRUE(vertical_triggers_horizontal.get_scrollbar_track_bounds());
+	EXPECT_TRUE(vertical_triggers_horizontal.get_horizontal_scrollbar_track_bounds());
+}
+
+TEST(TableHorizontalScrolling, ClickingTheTrackPagesByOneVisibleWidthAndClampsAtTheEnd) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_wide_table(mouse, keyboard, 2, 1);
+	const auto       track = *table.get_horizontal_scrollbar_track_bounds();
+	mouse.cursor           = {track.right().value + 99.0F, track.top().value + 100.0F};
+	mouse.left_went_down   = true;
+	table.handle_input({100, 100});
+
+	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 160.0F);
+	EXPECT_TRUE(table.get_horizontal_scrollbar_track_bounds().has_value());
+
+	mouse.left_went_down = false;
+	mouse.left_down      = false;
+	table.handle_input({100, 100});
+}
+
+TEST(TableHorizontalScrolling, ScrolledHeaderAndClipboardUseTheSameColumnMapping) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_wide_table(mouse, keyboard, 3, 1);
+	mouse.cursor           = {100, 100};
+	mouse.wheel            = -5.0F;
+	keyboard.shift         = true;
+	table.handle_input({100, 100});
+	mouse.wheel    = 0.0F;
+	keyboard.shift = false;
+	click(table, mouse, {20, 60});
+
+	keyboard.control = true;
+	keyboard.copy    = true;
+	table.handle_input({100, 100});
+
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{-1, 1}));
+	EXPECT_EQ(keyboard.clipboard, "Column 1");
+}
+
+TEST(TableHorizontalScrolling, ReplacingRowsAndResizingTheSlotClampTheHorizontalOffset) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard, {Width{95}, Width{95}});
+	mouse.cursor           = {100, 100};
+	mouse.wheel            = -4.0F;
+	keyboard.shift         = true;
+	table.handle_input({100, 100});
+	ASSERT_GT(table.get_horizontal_scroll(), 0.0F);
+
+	table.set_rows({{"only", "one"}});
+	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 0.0F);
+	EXPECT_FALSE(table.get_horizontal_scrollbar_track_bounds());
+
+	auto wide_table = make_wide_table(mouse, keyboard, 2, 1);
+	mouse.wheel     = -4.0F;
+	wide_table.handle_input({100, 100});
+	ASSERT_GT(wide_table.get_horizontal_scroll(), 0.0F);
+	ASSERT_TRUE(wide_table.set_slot(Rectangle{Position{0, 0}, Width{400}, Height{100}}));
+	EXPECT_FLOAT_EQ(wide_table.get_horizontal_scroll(), 0.0F);
+	EXPECT_FALSE(wide_table.get_horizontal_scrollbar_track_bounds());
+}
+
+TEST(TableHorizontalScrolling, HitTestingUsesTheScrolledColumnCoordinates) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_wide_table(mouse, keyboard, 3, 1);
+	mouse.cursor           = {100, 100};
+	mouse.wheel            = -5.0F;
+	keyboard.shift         = true;
+	table.handle_input({100, 100});
+	mouse.wheel    = 0.0F;
+	keyboard.shift = false;
+
+	click(table, mouse, {20, 80});
+
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 1}));
+}
+
+TEST(TableHorizontalScrolling, ArrowNavigationKeepsTheActiveColumnVisible) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_wide_table(mouse, keyboard, 5, 12);
+	click(table, mouse, {20, 80});
+
+	for (int column = 0; column < 4; ++column) {
+		keyboard.right = true;
+		table.handle_input({100, 100});
+	}
+	keyboard.right = false;
+
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 4}));
+	EXPECT_FLOAT_EQ(table.get_horizontal_scroll(), 712.0F);
 }

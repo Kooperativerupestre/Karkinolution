@@ -96,18 +96,22 @@ is read-only to the UI user: changing data remains an application operation,
 which keeps presentation from silently becoming a second source of truth.
 Every row must have exactly one value per header. The table validates a full
 replacement before changing its rows so malformed input cannot leave columns
-misaligned or expose a partial update. Columns share the available width and
-rows use a fixed height; stable cell rectangles give scrolling, hit testing
-and selection a common coordinate system.
+misaligned or expose a partial update. Rows use a fixed height and columns use
+fixed widths; stable cell rectangles give scrolling, hit testing and selection
+a common coordinate system.
 Long cell text is clipped to its own cell so it cannot obscure an adjacent
-value. When rows overflow the body, the header stays fixed while the body
-scrolls by wheel or by its proportional scrollbar thumb. The bar occupies a
-separate right edge below the header so every header cell stays aligned with
-its data column; its track pages by one body viewport. The scroll offset is
-clamped after wheel movement, dragging, data replacement and slot resizing so
-the view never points past the last row. Horizontal scrolling needs stable
-column widths and coordination between both scrollbar tracks, so it is a
-separate extension of the table model.
+value. Columns use a fixed 180-pixel width by default; the application may pass
+one positive width per column when constructing the table. When rows overflow
+the body, the header stays fixed while the body scrolls by wheel or by its
+proportional scrollbar thumb. When columns overflow, the header and body move
+together horizontally by Shift plus wheel or by the horizontal scrollbar.
+Each bar's thumb represents the visible fraction of its content, dragging is
+clamped to both ends, and clicking a track pages by one viewport. If both bars
+are needed, their tracks meet at the bottom-right corner without covering one
+another. Both offsets are clamped after scrolling, data replacement and slot
+resizing so neither axis can point beyond its content. Interactive column
+resizing by dragging a header divider is a future improvement (`TODO` in the
+table declaration).
 
 Dragging selects an inclusive rectangle using an anchor cell and an active
 cell. The fixed column-title row is selectable and uses row index `-1`; data
