@@ -320,15 +320,17 @@ namespace KApp {
 				// the widest one keeps the slot stable, so the buttons next to it do not move.
 				const auto status_width = Font::measure_text("Disconnected", 24).width;
 
-				// Name and gender share a column so the expanded DropBox reserves its own
-				// vertical space instead of covering the map or a neighbouring control.
-				const auto identity_controls =
-					Layout::column({Layout::content(components.share(4).value()),
-									Layout::content(components.share(5).value()),
-									Layout::content(components.share(6).value()),
-									Layout::content(components.share(8).value()),
-									Layout::content(components.share(9).value())},
-								   {.spacing = 10, .cross_align = Layout::CrossAlign::START});
+				// Side-by-side identity controls keep both DropBoxes' expanded footprints reserved
+				// while fitting the full view inside the panel's available height.
+				const auto identity_controls = Layout::column(
+					{Layout::content(Layout::row({Layout::content(components.share(4).value()),
+												  Layout::content(components.share(5).value()),
+												  Layout::content(components.share(6).value())},
+												 {.spacing = 10, .cross_align = Layout::CrossAlign::START})),
+					 Layout::content(Layout::row(
+						 {Layout::content(components.share(8).value()), Layout::content(components.share(9).value())},
+						 {.spacing = 10, .cross_align = Layout::CrossAlign::START}))},
+					{.spacing = 10, .cross_align = Layout::CrossAlign::START});
 
 				const auto connection_controls =
 					Layout::row({Layout::content(components.share(0).value(), {.width = status_width, .height = 100}),
@@ -368,14 +370,16 @@ namespace KApp {
 		private:
 
 
+			std::size_t      tab_index_;
 			WorldEnvironment environment;
 			Viewer           viewer;
 			Graphics::Drawer drawer;
 
 		public:
 
-			Synchronizer(Panel &panel)
-				: viewer(environment, panel)
+			Synchronizer(const std::size_t tab_index, Panel &panel)
+				: tab_index_(tab_index)
+				, viewer(environment, panel)
 				, drawer(300, 300, viewer.get_board()) {}
 
 			bool has_current_world() const {
@@ -394,7 +398,11 @@ namespace KApp {
 				environment.disconnect();
 			}
 
-			void run() {
+			void run(const std::size_t active_tab_index) {
+				if (active_tab_index != tab_index_) {
+					return;
+				}
+
 				viewer.run();
 				if (const auto world = environment.take_current_world()) {
 					drawer.draw(world->get());

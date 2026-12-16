@@ -80,6 +80,10 @@ namespace Opsiamethystos::Graphics::Panel {
 		return panels_.size();
 	}
 
+	std::size_t TabsManager::get_current_panel_index() const noexcept {
+		return current_panel_index_;
+	}
+
 	Panel &TabsManager::get_current_panel() {
 		return *panels_[current_panel_index_];
 	}

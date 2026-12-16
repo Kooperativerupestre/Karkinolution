@@ -69,6 +69,7 @@ namespace Opsiamethystos::Graphics::Panel {
 			void add(Panel &&new_panel, std::string title);
 
 			[[nodiscard]] std::size_t size() const noexcept;
+			[[nodiscard]] std::size_t get_current_panel_index() const noexcept;
 
 			// The active panel is exposed directly because this manager selects a panel;
 			// it does not wrap or alter the Panel API.
