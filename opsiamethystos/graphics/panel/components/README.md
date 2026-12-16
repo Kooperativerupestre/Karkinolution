@@ -100,7 +100,14 @@ misaligned or expose a partial update. Columns share the available width and
 rows use a fixed height in this first rendering layer; these stable cell
 rectangles provide the basis for later scrolling, hit testing and selection.
 Long cell text is clipped to its own cell so it cannot obscure an adjacent
-value.
+value. When rows overflow the body, the header stays fixed while the body
+scrolls by wheel or by its proportional scrollbar thumb. The bar occupies a
+separate right edge below the header so every header cell stays aligned with
+its data column; its track pages by one body viewport. The scroll offset is
+clamped after wheel movement, dragging, data replacement and slot resizing so
+the view never points past the last row. Horizontal scrolling needs stable
+column widths and coordination between both scrollbar tracks, so it is a
+separate extension of the table model.
 
 ## Board ownership
 

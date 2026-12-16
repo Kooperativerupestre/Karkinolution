@@ -3,18 +3,86 @@
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
+using Opsiamethystos::Drivers::Mouse::Buttons;
 using namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel;
+using KShared::Colors::Presets::Black;
+using KShared::Colors::Presets::DarkGray;
+using KShared::Colors::Presets::Gray;
+using KShared::Colors::Presets::Navy;
+using KShared::Colors::Presets::White;
 using Opsiamethystos::Math::Geometry::Height;
 using Opsiamethystos::Math::Geometry::Position;
 using Opsiamethystos::Math::Geometry::Rectangle;
 using Opsiamethystos::Math::Geometry::Width;
 
 namespace {
+	struct ScriptedMouse {
+			Position cursor{0, 0};
+			bool     left_went_down = false;
+			bool     left_down      = false;
+			float    wheel          = 0.0F;
+
+			Opsiamethystos::Drivers::Mouse::Source source() {
+				return {.cursor_position =
+							[this] {
+								return cursor;
+							},
+						.was_pressed =
+							[this](const Buttons button) {
+								return left_went_down && button == Buttons::LEFT;
+							},
+						.is_down =
+							[this](const Buttons button) {
+								return left_down && button == Buttons::LEFT;
+							},
+						.wheel_move =
+							[this] {
+								return wheel;
+							}};
+			}
+	};
+
 	// Keep repeated geometry setup consistent so tests focus on the table invariant under test.
 	Rectangle bounds(const double width = 400.0, const double height = 200.0) {
 		return {Position{200, 100}, Width{width}, Height{height}};
+	}
+
+	// Scripted input makes scroll bounds and scrollbar behavior testable without a graphics window.
+	Table make_scrollable_table(ScriptedMouse &mouse, const std::size_t row_count = 5) {
+		std::vector<std::vector<std::string>> rows;
+		for (std::size_t row = 0; row < row_count; ++row) {
+			rows.push_back({"row " + std::to_string(row), "value " + std::to_string(row)});
+		}
+		return Table{Rectangle{Position{0, 0}, Width{200}, Height{100}},
+					 {"Name", "Value"},
+					 std::move(rows),
+					 Height{20},
+					 KShared::Math::LV::CT::GreaterThanZeroValue<int>{12},
+					 Navy,
+					 White,
+					 Gray,
+					 Black,
+					 DarkGray,
+					 mouse.source()};
+	}
+
+	void scroll_by_wheel(Table &table, ScriptedMouse &mouse, const float amount) {
+		mouse.cursor = {100, 100};
+		mouse.wheel  = amount;
+		table.handle_input({100, 100});
+		mouse.wheel = 0.0F;
+	}
+
+	void click(Table &table, ScriptedMouse &mouse, const Position &position) {
+		mouse.cursor         = position;
+		mouse.left_went_down = true;
+		mouse.left_down      = true;
+		table.handle_input({100, 100});
+		mouse.left_went_down = false;
+		mouse.left_down      = false;
 	}
 } // namespace
 
@@ -28,6 +96,10 @@ TEST(Table, StoresNamedColumnsAndApplicationSuppliedRows) {
 
 TEST(Table, RequiresAtLeastOneNamedColumn) {
 	EXPECT_THROW((Table{bounds(), {}, {}}), std::invalid_argument);
+}
+
+TEST(Table, RequiresSpaceForAHeaderAndScrollableBodyViewport) {
+	EXPECT_THROW((Table{bounds(400.0, 36.0), {"Name"}, {}}), std::invalid_argument);
 }
 
 TEST(Table, RejectsRowsThatDoNotMatchTheColumnCount) {
@@ -50,11 +122,113 @@ TEST(Table, AcceptsAnEmptyDatasetAndAnEmptyReplacement) {
 	EXPECT_TRUE(table.rows().empty());
 }
 
-TEST(Table, RefusesSlotsThatCannotFitColumnsOrTheHeaderRow) {
+TEST(Table, RefusesSlotsThatCannotFitColumnsHeaderAndBodyViewport) {
 	Table      table{bounds(), {"Name", "Species"}, {{"Ari", "Crab"}}, Height{36}};
 	const auto original_bounds = table.get_bounds();
 
 	EXPECT_FALSE(table.set_slot(bounds(1.0, 100.0)));
 	EXPECT_FALSE(table.set_slot(bounds(400.0, 20.0)));
 	EXPECT_EQ(table.get_bounds(), original_bounds);
+}
+
+TEST(TableScrolling, ScrollbarAppearsOnlyWhenRowsOverflowAndStartsBelowTheFixedHeader) {
+	ScriptedMouse mouse;
+	const auto    fits      = make_scrollable_table(mouse, 4);
+	const auto    overflows = make_scrollable_table(mouse);
+
+	EXPECT_FALSE(fits.get_scrollbar_track_bounds().has_value());
+	EXPECT_FALSE(fits.get_scrollbar_thumb_bounds().has_value());
+	ASSERT_TRUE(overflows.get_scrollbar_track_bounds().has_value());
+	ASSERT_TRUE(overflows.get_scrollbar_thumb_bounds().has_value());
+	EXPECT_FLOAT_EQ(overflows.get_scrollbar_track_bounds()->top().value, -30.0F);
+}
+
+TEST(TableScrolling, WheelMovesRowsAndDoesNothingOutsideTheTable) {
+	ScriptedMouse mouse;
+	auto          table = make_scrollable_table(mouse);
+
+	scroll_by_wheel(table, mouse, -1.0F);
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 20.0F);
+
+	mouse.cursor = {500, 500};
+	mouse.wheel  = -1.0F;
+	table.handle_input({100, 100});
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 20.0F);
+}
+
+TEST(TableScrolling, WheelClampsAtBothEndsOfTheRows) {
+	ScriptedMouse mouse;
+	auto          table = make_scrollable_table(mouse, 12);
+
+	scroll_by_wheel(table, mouse, -100.0F);
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 160.0F);
+
+	scroll_by_wheel(table, mouse, 100.0F);
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 0.0F);
+}
+
+TEST(TableScrolling, ClickingTheTrackPagesByOneVisibleBody) {
+	ScriptedMouse mouse;
+	auto          table = make_scrollable_table(mouse);
+
+	click(table, mouse, {195, 140});
+
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 20.0F);
+}
+
+TEST(TableScrolling, ThumbPositionFollowsTheContentOffsetWithoutChangingItsSize) {
+	ScriptedMouse mouse;
+	auto          table         = make_scrollable_table(mouse, 12);
+	const auto    initial_thumb = table.get_scrollbar_thumb_bounds().value();
+	scroll_by_wheel(table, mouse, -0.5F);
+	const auto scrolled_thumb = table.get_scrollbar_thumb_bounds().value();
+
+	EXPECT_GT(scrolled_thumb.top().value, initial_thumb.top().value);
+	EXPECT_FLOAT_EQ(scrolled_thumb.height.value(), initial_thumb.height.value());
+}
+
+TEST(TableScrolling, DraggingTheThumbClampsOutsideTheTrackAndStopsOnRelease) {
+	ScriptedMouse mouse;
+	auto          table = make_scrollable_table(mouse);
+
+	mouse.cursor         = {195, 80};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {195, 1000};
+	table.handle_input({100, 100});
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 20.0F);
+
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+	const float released_scroll = table.get_vertical_scroll();
+	mouse.cursor                = {195, 80};
+	table.handle_input({100, 100});
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), released_scroll);
+}
+
+TEST(TableScrolling, ReplacingRowsClampsScrollAndRemovesAnObsoleteScrollbar) {
+	ScriptedMouse mouse;
+	auto          table = make_scrollable_table(mouse);
+	scroll_by_wheel(table, mouse, -100.0F);
+	ASSERT_GT(table.get_vertical_scroll(), 0.0F);
+
+	table.set_rows({{"one", "1"}, {"two", "2"}});
+
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 0.0F);
+	EXPECT_FALSE(table.get_scrollbar_track_bounds().has_value());
+}
+
+TEST(TableScrolling, ResizingTheSlotClampsTheOffsetAndPreservesTheViewportInvariant) {
+	ScriptedMouse mouse;
+	auto          table = make_scrollable_table(mouse, 12);
+	scroll_by_wheel(table, mouse, -100.0F);
+	ASSERT_GT(table.get_vertical_scroll(), 0.0F);
+
+	ASSERT_TRUE(table.set_slot(Rectangle{Position{0, 0}, Width{200}, Height{140}}));
+
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 120.0F);
+	EXPECT_FLOAT_EQ(table.get_scrollbar_track_bounds()->top().value, -50.0F);
+	EXPECT_FALSE(table.set_slot(Rectangle{Position{0, 0}, Width{200}, Height{20}}));
 }

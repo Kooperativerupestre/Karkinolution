@@ -1,5 +1,6 @@
 #include "opsiamethystos/graphics/panel/components/medium_level/table.hpp"
 
+#include "opsiamethystos/drivers/mouse.hpp"
 #include "opsiamethystos/graphics/render/render.hpp"
 
 #include <algorithm>
@@ -16,7 +17,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 				 const KShared::Colors::Color         &header_color,
 				 const KShared::Colors::Color         &cell_color,
 				 const KShared::Colors::Color         &border_color,
-				 const KShared::Colors::Color         &text_color)
+				 const KShared::Colors::Color         &text_color,
+				 const KShared::Colors::Color         &scrollbar_color,
+				 Drivers::Mouse::Source                mouse)
 		: bounds_(bounds)
 		, row_height_(row_height)
 		, font_size_(font_size)
@@ -25,13 +28,18 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		, header_color(header_color)
 		, cell_color(cell_color)
 		, border_color(border_color)
-		, text_color(text_color) {
+		, text_color(text_color)
+		, scrollbar_color(scrollbar_color)
+		, mouse_(std::move(mouse)) {
 		if (headers_.empty()) {
 			throw std::invalid_argument("Table needs at least one column");
 		}
 		if (bounds_.width.value() < static_cast<double>(headers_.size())
-			|| bounds_.height.value() < row_height_.value()) {
-			throw std::invalid_argument("Table bounds must fit every column and its header row");
+			|| bounds_.height.value() <= row_height_.value()) {
+			throw std::invalid_argument("Table bounds must fit every column, the header, and a body viewport");
+		}
+		if (!mouse_.cursor_position || !mouse_.was_pressed || !mouse_.is_down || !mouse_.wheel_move) {
+			throw std::invalid_argument("Table needs a complete Mouse::Source");
 		}
 		validate_rows(rows_);
 	}
@@ -50,7 +58,11 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 	void Table::set_rows(std::vector<std::vector<std::string>> rows) {
 		validate_rows(rows);
-		rows_ = std::move(rows);
+		rows_            = std::move(rows);
+		vertical_scroll_ = std::min(vertical_scroll_, maximum_scroll());
+		if (maximum_scroll() == 0.0F) {
+			dragging_scrollbar_ = false;
+		}
 	}
 
 	const std::vector<std::string> &Table::headers() const noexcept {
@@ -61,23 +73,160 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		return rows_;
 	}
 
+	float Table::get_vertical_scroll() const noexcept {
+		return vertical_scroll_;
+	}
+
+	std::optional<Math::Geometry::Rectangle> Table::get_scrollbar_track_bounds() const {
+		if (maximum_scroll() == 0.0F) {
+			return std::nullopt;
+		}
+		return scrollbar_track();
+	}
+
+	std::optional<Math::Geometry::Rectangle> Table::get_scrollbar_thumb_bounds() const {
+		if (maximum_scroll() == 0.0F) {
+			return std::nullopt;
+		}
+		return scrollbar_thumb();
+	}
+
 	bool Table::set_slot(const Math::Geometry::Rectangle &slot) noexcept {
-		if (slot.width.value() < static_cast<double>(headers_.size()) || slot.height < row_height_) {
+		if (slot.width.value() < static_cast<double>(headers_.size()) || slot.height <= row_height_) {
 			return false;
 		}
-		bounds_ = slot;
+		bounds_          = slot;
+		vertical_scroll_ = std::min(vertical_scroll_, maximum_scroll());
+		if (maximum_scroll() == 0.0F) {
+			dragging_scrollbar_ = false;
+		}
 		return true;
+	}
+
+	Math::Geometry::Rectangle Table::content_viewport() const {
+		const float width =
+			static_cast<float>(bounds_.width.value()) - (maximum_scroll() > 0.0F ? scrollbar_width() : 0.0F);
+		return Math::Geometry::Rectangle::from_edges(
+			Math::Geometry::Left{bounds_.left().value},
+			Math::Geometry::Top{bounds_.top().value + static_cast<float>(row_height_.value())},
+			Math::Geometry::Right{bounds_.left().value + width},
+			Math::Geometry::Floor{bounds_.floor().value});
+	}
+
+	float Table::maximum_scroll() const {
+		const float content_height  = static_cast<float>(rows_.size()) * static_cast<float>(row_height_.value());
+		const float viewport_height = static_cast<float>(bounds_.height.value() - row_height_.value());
+		return std::max(0.0F, content_height - viewport_height);
+	}
+
+	float Table::scrollbar_width() const {
+		const float minimum_column_width =
+			static_cast<float>(bounds_.width.value()) / static_cast<float>(headers_.size() + 1U);
+		return std::min(12.0F, minimum_column_width);
+	}
+
+	Math::Geometry::Rectangle Table::scrollbar_track() const {
+		const auto viewport = content_viewport();
+		return Math::Geometry::Rectangle::from_edges(Math::Geometry::Left{viewport.right().value},
+													 Math::Geometry::Top{viewport.top().value},
+													 Math::Geometry::Right{bounds_.right().value},
+													 Math::Geometry::Floor{viewport.floor().value});
+	}
+
+	Math::Geometry::Rectangle Table::scrollbar_thumb() const {
+		const auto  track           = scrollbar_track();
+		const float track_height    = static_cast<float>(track.height.value());
+		const float content_height  = static_cast<float>(rows_.size()) * static_cast<float>(row_height_.value());
+		const float viewport_height = static_cast<float>(content_viewport().height.value());
+		const float minimum_thumb   = std::min(20.0F, track_height / 2.0F);
+		const float thumb_height    = std::max(minimum_thumb, track_height * viewport_height / content_height);
+		const float travel          = track_height - thumb_height;
+		const float top             = track.top().value + travel * vertical_scroll_ / maximum_scroll();
+		return Math::Geometry::Rectangle::from_edges(Math::Geometry::Left{track.left().value},
+													 Math::Geometry::Top{top},
+													 Math::Geometry::Right{track.right().value},
+													 Math::Geometry::Floor{top + thumb_height});
+	}
+
+	void Table::scroll_from_wheel(const Math::Geometry::Position &origin) {
+		const auto screen_bounds = Math::Geometry::Rectangle{bounds_.position + origin, bounds_.width, bounds_.height};
+		if (!Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(), screen_bounds)) {
+			return;
+		}
+
+		vertical_scroll_ -= mouse_.wheel_move() * static_cast<float>(row_height_.value());
+		vertical_scroll_ = std::clamp(vertical_scroll_, 0.0F, maximum_scroll());
+	}
+
+	void Table::update_scrollbar_drag(const Math::Geometry::Position &origin) {
+		if (!dragging_scrollbar_) {
+			return;
+		}
+		if (!mouse_.is_down(Drivers::Mouse::Buttons::LEFT)) {
+			dragging_scrollbar_ = false;
+			return;
+		}
+
+		const auto  track       = scrollbar_track();
+		const auto  thumb       = scrollbar_thumb();
+		const float track_top   = track.top().value + origin.y;
+		const float travel      = static_cast<float>(track.height.value() - thumb.height.value());
+		const float desired_top = mouse_.cursor_position().y - scrollbar_drag_offset_;
+		const float thumb_top   = std::clamp(desired_top, track_top, track_top + travel);
+		if (travel > 0.0F) {
+			vertical_scroll_ = (thumb_top - track_top) / travel * maximum_scroll();
+		}
+	}
+
+	void Table::handle_scrollbar_press(const Math::Geometry::Position &origin) {
+		if (!mouse_.was_pressed(Drivers::Mouse::Buttons::LEFT) || maximum_scroll() == 0.0F) {
+			return;
+		}
+
+		const auto cursor       = mouse_.cursor_position();
+		const auto track        = scrollbar_track();
+		const auto thumb        = scrollbar_thumb();
+		const auto screen_track = Math::Geometry::Rectangle{track.position + origin, track.width, track.height};
+		const auto screen_thumb = Math::Geometry::Rectangle{thumb.position + origin, thumb.width, thumb.height};
+		if (!Drivers::Mouse::is_cursor_inside(cursor, screen_track)) {
+			return;
+		}
+
+		if (Drivers::Mouse::is_cursor_inside(cursor, screen_thumb)) {
+			dragging_scrollbar_    = true;
+			scrollbar_drag_offset_ = cursor.y - screen_thumb.top().value;
+			return;
+		}
+
+		const float viewport = static_cast<float>(content_viewport().height.value());
+		vertical_scroll_ += cursor.y < screen_thumb.top().value ? -viewport : viewport;
+		vertical_scroll_ = std::clamp(vertical_scroll_, 0.0F, maximum_scroll());
+	}
+
+	void Table::handle_input(const Math::Geometry::Position &origin) {
+		update_scrollbar_drag(origin);
+		if (dragging_scrollbar_) {
+			return;
+		}
+		scroll_from_wheel(origin);
+		handle_scrollbar_press(origin);
 	}
 
 	void Table::draw_cell(const std::string               &text,
 						  const Math::Geometry::Rectangle &cell_bounds,
+						  const Math::Geometry::Rectangle &clip_bounds,
 						  const Math::Geometry::Position  &origin,
 						  const KShared::Colors::Color    &fill,
 						  const KShared::Colors::Color    &cell_text_color) const {
 		const Math::Geometry::Rectangle screen_bounds{cell_bounds.position + origin,
 													  cell_bounds.width,
 													  cell_bounds.height};
-		Render::Scissor                 clip{screen_bounds};
+		const auto                      screen_clip = Math::Geometry::Rectangle::from_edges(
+            Math::Geometry::Left{std::max(screen_bounds.left().value, clip_bounds.left().value + origin.x)},
+            Math::Geometry::Top{std::max(screen_bounds.top().value, clip_bounds.top().value + origin.y)},
+            Math::Geometry::Right{std::min(screen_bounds.right().value, clip_bounds.right().value + origin.x)},
+            Math::Geometry::Floor{std::min(screen_bounds.floor().value, clip_bounds.floor().value + origin.y)});
+		Render::Scissor clip{screen_clip};
 		Render::draw_rectangle(screen_bounds, fill);
 		Render::draw_simple_text(
 			text,
@@ -94,27 +243,55 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 	}
 
 	void Table::draw(const Math::Geometry::Position &origin) const {
-		const double column_width = bounds_.width.value() / static_cast<double>(headers_.size());
-		const auto   make_cell    = [this, column_width](const std::size_t column, const std::size_t row) {
-            const double x     = bounds_.left().value + static_cast<double>(column) * column_width;
-            const double y     = bounds_.top().value + static_cast<double>(row) * row_height_.value();
-            const double width = column + 1 == headers_.size() ? bounds_.right().value - x : column_width;
-            return Math::Geometry::Rectangle{
-					 {static_cast<float>(x + width / 2.0), static_cast<float>(y + row_height_.value() / 2.0)},
-                Math::Geometry::Width{width},
-                row_height_};
+		const auto  viewport     = content_viewport();
+		const float header_width = static_cast<float>(viewport.width.value());
+		const float column_width = header_width / static_cast<float>(headers_.size());
+		const auto  make_cell    = [this, column_width, header_width](const std::size_t column, const float top) {
+            const float x = bounds_.left().value + static_cast<float>(column) * column_width;
+            const float width = column + 1U == headers_.size() ? bounds_.left().value + header_width - x : column_width;
+            return Math::Geometry::Rectangle{{x + width / 2.0F, top + static_cast<float>(row_height_.value()) / 2.0F},
+                                             Math::Geometry::Width{width},
+                                             row_height_};
 		};
-
+		const auto header_bounds = Math::Geometry::Rectangle::from_edges(
+			Math::Geometry::Left{bounds_.left().value},
+			Math::Geometry::Top{bounds_.top().value},
+			Math::Geometry::Right{bounds_.left().value + header_width},
+			Math::Geometry::Floor{bounds_.top().value + static_cast<float>(row_height_.value())});
 		for (std::size_t column = 0; column < headers_.size(); ++column) {
-			draw_cell(headers_[column], make_cell(column, 0), origin, header_color, text_color);
+			draw_cell(headers_[column],
+					  make_cell(column, bounds_.top().value),
+					  header_bounds,
+					  origin,
+					  header_color,
+					  text_color);
 		}
 
-		const auto visible_row_count = static_cast<std::size_t>(bounds_.height.value() / row_height_.value());
-		const auto data_row_count    = visible_row_count > 0 ? visible_row_count - 1 : 0;
-		for (std::size_t row = 0; row < std::min(rows_.size(), data_row_count); ++row) {
+		const auto first_row = static_cast<std::size_t>(vertical_scroll_ / static_cast<float>(row_height_.value()));
+		const auto row_end =
+			std::min(rows_.size(),
+					 static_cast<std::size_t>(std::ceil((vertical_scroll_ + static_cast<float>(viewport.height.value()))
+														/ static_cast<float>(row_height_.value()))));
+		for (std::size_t row = first_row; row < row_end; ++row) {
+			const float row_top = viewport.top().value
+				+ static_cast<float>(row) * static_cast<float>(row_height_.value()) - vertical_scroll_;
 			for (std::size_t column = 0; column < headers_.size(); ++column) {
-				draw_cell(rows_[row][column], make_cell(column, row + 1), origin, cell_color, text_color);
+				draw_cell(rows_[row][column], make_cell(column, row_top), viewport, origin, cell_color, text_color);
 			}
 		}
+
+		if (maximum_scroll() > 0.0F) {
+			const auto track = scrollbar_track();
+			const auto thumb = scrollbar_thumb();
+			Render::draw_rectangle(Math::Geometry::Rectangle{track.position + origin, track.width, track.height},
+								   scrollbar_color.with_alpha(KShared::Colors::Components::Alpha{0.25F}));
+			Render::draw_rectangle(Math::Geometry::Rectangle{thumb.position + origin, thumb.width, thumb.height},
+								   scrollbar_color);
+		}
+	}
+
+	void Table::run(const Math::Geometry::Position &origin) {
+		handle_input(origin);
+		draw(origin);
 	}
 } // namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel
