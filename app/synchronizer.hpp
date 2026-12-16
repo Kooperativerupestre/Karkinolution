@@ -11,6 +11,7 @@
 #include "opsiamethystos/graphics/panel/components/low_level/drop_box.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/text_input.hpp"
 #include "opsiamethystos/graphics/panel/layout/layout.hpp"
+#include "opsiamethystos/graphics/panel/tabs_manager.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 #include "shared/core/color.hpp"
 #include "shared/functional/optional_reference.hpp"
@@ -18,6 +19,7 @@
 #include <app/commanders/creature.hpp>
 #include <app/commanders/world.hpp>
 #include <app/world_environment.hpp>
+#include <cassert>
 #include <cstddef>
 #include <format>
 #include <iostream>
@@ -327,17 +329,29 @@ namespace KApp {
 	class Synchronizer {
 		private:
 
-
-			std::size_t      tab_index_;
+			static constexpr std::size_t                 MAIN_TAB_INDEX = 0;
+			Opsiamethystos::Graphics::Panel::TabsManager tabs_manager{
+				Panel{Math::Geometry::Rectangle{Math::Geometry::Position{700, 500},
+												Math::Geometry::Width{1400},
+												Math::Geometry::Height{800}}},
+				Math::Geometry::Rectangle{Math::Geometry::Position{700, 50},
+										  Math::Geometry::Width{1400},
+										  Math::Geometry::Height{80}},
+				"Main",
+				ButtonStyles{KShared::Colors::Presets::White,
+							 KShared::Colors::Presets::Blue,
+							 KShared::Colors::Presets::Green},
+				KShared::Colors::Presets::Black,
+				GreaterThanZeroValue<int>{24},
+				Math::Geometry::Thickness{2}};
 			WorldEnvironment environment;
 			Viewer           viewer;
 			Graphics::Drawer drawer;
 
 		public:
 
-			Synchronizer(const std::size_t tab_index, Panel &panel)
-				: tab_index_(tab_index)
-				, viewer(environment, panel)
+			Synchronizer()
+				: viewer(environment, tabs_manager.get_current_panel())
 				, drawer(300, 300, viewer.get_board()) {}
 
 			bool has_current_world() const {
@@ -356,15 +370,22 @@ namespace KApp {
 				environment.disconnect();
 			}
 
-			void run(const std::size_t active_tab_index) {
-				if (active_tab_index != tab_index_) {
-					return;
+			void run() {
+				if (tabs_manager.get_current_panel_index() == MAIN_TAB_INDEX) {
+					viewer.run();
+					if (const auto world = environment.take_current_world()) {
+						drawer.draw(world->get());
+					}
 				}
 
-				viewer.run();
-				if (const auto world = environment.take_current_world()) {
-					drawer.draw(world->get());
+				const auto layout = tabs_manager.update();
+				if (!layout) {
+					throw std::runtime_error(
+						std::string{Opsiamethystos::Graphics::Panel::to_string(layout.error().code)});
 				}
+				assert(!layout->overflowed);
+
+				tabs_manager.draw();
 			}
 	};
 } // namespace KApp

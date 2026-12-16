@@ -3,17 +3,6 @@
 #include "app/synchronizer.hpp"
 #include "opsiamethystos/drivers/font.hpp"
 #include "opsiamethystos/drivers/font_manager.hpp"
-#include "opsiamethystos/drivers/keyboard.hpp"
-#include "opsiamethystos/drivers/mouse.hpp"
-#include "opsiamethystos/graphics/panel/components/board.hpp"
-#include "opsiamethystos/graphics/panel/components/component.hpp"
-#include "opsiamethystos/graphics/panel/components/low_level/button.hpp"
-#include "opsiamethystos/graphics/panel/components/low_level/text.hpp"
-#include "opsiamethystos/graphics/panel/components/low_level/text_input.hpp"
-#include "opsiamethystos/graphics/panel/layout_error.hpp"
-#include "opsiamethystos/graphics/panel/panel.hpp"
-#include "opsiamethystos/graphics/panel/tabs_manager.hpp"
-#include "opsiamethystos/math/geometry/geometry.hpp"
 #include "opsiamethystos/window/window.hpp"
 #include "shared/core/color.hpp"
 
@@ -21,12 +10,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <memory>
-#include <stdexcept>
-#include <string>
-#include <string_view>
-#include <type_traits>
-#include <utility>
 #include <vector>
 
 using namespace KApp;
@@ -90,25 +73,7 @@ int main() {
 		fonts_manager.load(std::filesystem::path{"assets/fonts/NotoSansCJKsc-Bold.otf"}, font_codepoints, 24);
 	Opsiamethystos::Drivers::Font::DefaultFont default_font{fonts_manager, font_id};
 
-	using Opsiamethystos::Graphics::Panel::TabsManager;
-	using Opsiamethystos::Graphics::Panel::Components::LowLevel::Button::ButtonStyles;
-	using Opsiamethystos::Math::Geometry::Height;
-	using Opsiamethystos::Math::Geometry::Position;
-	using Opsiamethystos::Math::Geometry::Rectangle;
-	using Opsiamethystos::Math::Geometry::Thickness;
-	using Opsiamethystos::Math::Geometry::Width;
-	using MainTab = std::integral_constant<std::size_t, 0>;
-
-	const Rectangle tabs_bounds{Position{700, 50}, Width{1400}, Height{80}};
-	TabsManager     tabs_manager{
-        Panel{Rectangle{Position{700, 500}, Width{1400}, Height{800}}},
-        tabs_bounds,
-        "Main",
-        ButtonStyles{KShared::Colors::Presets::White, KShared::Colors::Presets::Blue, KShared::Colors::Presets::Green},
-        KShared::Colors::Presets::Black,
-        GreaterThanZeroValue<int>{24},
-        Thickness{2}};
-	KApp::Synchronizer synchronizer{MainTab::value, tabs_manager.get_current_panel()};
+	KApp::Synchronizer synchronizer;
 
 
 	app_logger.log<LogLevel::Debug>("The windows is initializing");
@@ -118,15 +83,7 @@ int main() {
 	// and world synchronization to a non-blocking flow when the architecture is refactored.
 	while (window.should_run()) {
 		window.run();
-		synchronizer.run(tabs_manager.get_current_panel_index());
-
-		const auto layout = tabs_manager.update();
-		if (!layout) {
-			throw std::runtime_error(std::string{Opsiamethystos::Graphics::Panel::to_string(layout.error().code)});
-		}
-		assert(!layout->overflowed);
-
-		tabs_manager.draw();
+		synchronizer.run();
 
 		window.end();
 	}
