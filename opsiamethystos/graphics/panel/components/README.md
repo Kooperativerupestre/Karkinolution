@@ -89,6 +89,19 @@ continues while `Mouse::Source::is_down` reports the left button held, even
 outside the box, and ends when that state becomes false so a missed release
 cannot leave the component dragging.
 
+## Table
+
+`MediumLevel::Table` displays application-owned rows under named columns. It
+is read-only to the UI user: changing data remains an application operation,
+which keeps presentation from silently becoming a second source of truth.
+Every row must have exactly one value per header. The table validates a full
+replacement before changing its rows so malformed input cannot leave columns
+misaligned or expose a partial update. Columns share the available width and
+rows use a fixed height in this first rendering layer; these stable cell
+rectangles provide the basis for later scrolling, hit testing and selection.
+Long cell text is clipped to its own cell so it cannot obscure an adjacent
+value.
+
 ## Board ownership
 
 A `Board` is a free-positioning drawing surface, not a layout container. Its

@@ -20,7 +20,8 @@ namespace Opsiamethystos {
 					CIRCLE_LABEL,
 					TEXT_INPUT,
 					LIST_BOX,
-					DROP_BOX
+					DROP_BOX,
+					TABLE
 				};
 
 				struct ComponentId {

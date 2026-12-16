@@ -13,6 +13,7 @@
 #include "opsiamethystos/graphics/panel/components/low_level/text.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/text_input.hpp"
 #include "opsiamethystos/graphics/panel/components/medium_level/grid.hpp"
+#include "opsiamethystos/graphics/panel/components/medium_level/table.hpp"
 #include "opsiamethystos/graphics/panel/layout/layout.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 
@@ -43,7 +44,8 @@ namespace Opsiamethystos {
 												   LowLevel::TextInput,
 												   LowLevel::ListBox,
 												   LowLevel::DropBox,
-												   MediumLevel::Grid>;
+												   MediumLevel::Grid,
+												   MediumLevel::Table>;
 				using Bound         = std::variant<Math::Geometry::Circle, Math::Geometry::Rectangle>;
 
 				// Type-erased wrapper around every concrete component. It implements
