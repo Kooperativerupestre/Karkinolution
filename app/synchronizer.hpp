@@ -10,6 +10,7 @@
 #include "opsiamethystos/graphics/panel/components/low_level/button.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/drop_box.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/text_input.hpp"
+#include "opsiamethystos/graphics/panel/components/medium_level/table.hpp"
 #include "opsiamethystos/graphics/panel/layout/layout.hpp"
 #include "opsiamethystos/graphics/panel/tabs_manager.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
@@ -33,11 +34,12 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace KApp {
 
 
-	class Viewer {
+	class MainTabViewer {
 		private:
 
 			using Gender  = Karkinolution::Networking::ClientSide::World::Gender;
@@ -254,7 +256,7 @@ namespace KApp {
 
 		public:
 
-			Viewer(WorldEnvironment &environment, Panel &panel)
+			MainTabViewer(WorldEnvironment &environment, Panel &panel)
 				: environment(environment)
 				, components(10)
 				, panel(panel) {
@@ -326,10 +328,62 @@ namespace KApp {
 			}
 	};
 
+	class CreaturesTabViewer {
+		private:
+
+			using Table = Opsiamethystos::Graphics::Panel::Components::MediumLevel::Table;
+
+			std::shared_ptr<Component> table_component;
+
+		public:
+
+			CreaturesTabViewer()
+				: table_component(
+					  std::make_shared<Component>(Table{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
+																				  Math::Geometry::Width{900},
+																				  Math::Geometry::Height{700}},
+														{"id", "gender", "species", "position", "name"},
+														{},
+														Math::Geometry::Height{36},
+														GreaterThanZeroValue<int>{20}})) {}
+
+			[[nodiscard]] Panel create_panel() const {
+				Panel panel{Math::Geometry::Rectangle{Math::Geometry::Position{700, 500},
+													  Math::Geometry::Width{1400},
+													  Math::Geometry::Height{800}}};
+				if (!panel.add(table_component)) {
+					throw std::runtime_error("Failed to add creatures table to its panel");
+				}
+
+				namespace Layout = Opsiamethystos::Graphics::Panel::Layout;
+				panel.set_layout(Layout::row({Layout::content(table_component, {.width = 900, .height = 700})},
+											 {.cross_align = Layout::CrossAlign::START}));
+				return panel;
+			}
+
+			void run(const std::vector<Creature> &creatures) {
+				std::vector<std::vector<std::string>> rows;
+				rows.reserve(creatures.size());
+				for (const auto &creature : creatures) {
+					rows.push_back({std::to_string(creature.id),
+									std::string{magic_enum::enum_name(creature.gender)},
+									std::string{magic_enum::enum_name(creature.specie)},
+									std::format("({}, {})", creature.position.x, creature.position.y),
+									creature.name});
+				}
+
+				auto &table = std::get<Table>(table_component->get_data());
+				if (table.rows() != rows) {
+					table.set_rows(std::move(rows));
+				}
+			}
+	};
+
 	class Synchronizer {
 		private:
 
-			static constexpr std::size_t                 MAIN_TAB_INDEX = 0;
+			static constexpr std::size_t                 MAIN_TAB_INDEX      = 0;
+			static constexpr std::size_t                 CREATURES_TAB_INDEX = 1;
 			Opsiamethystos::Graphics::Panel::TabsManager tabs_manager{
 				Panel{Math::Geometry::Rectangle{Math::Geometry::Position{700, 500},
 												Math::Geometry::Width{1400},
@@ -344,15 +398,18 @@ namespace KApp {
 				KShared::Colors::Presets::Black,
 				GreaterThanZeroValue<int>{24},
 				Math::Geometry::Thickness{2}};
-			WorldEnvironment environment;
-			Viewer           viewer;
-			Graphics::Drawer drawer;
+			WorldEnvironment   environment;
+			MainTabViewer      main_tab_viewer;
+			CreaturesTabViewer creatures_tab_viewer;
+			Graphics::Drawer   drawer;
 
 		public:
 
 			Synchronizer()
-				: viewer(environment, tabs_manager.get_current_panel())
-				, drawer(300, 300, viewer.get_board()) {}
+				: main_tab_viewer(environment, tabs_manager.get_current_panel())
+				, drawer(300, 300, main_tab_viewer.get_board()) {
+				tabs_manager.add(creatures_tab_viewer.create_panel(), "Creatures");
+			}
 
 			bool has_current_world() const {
 				return environment.has_current_world();
@@ -371,10 +428,17 @@ namespace KApp {
 			}
 
 			void run() {
-				if (tabs_manager.get_current_panel_index() == MAIN_TAB_INDEX) {
-					viewer.run();
+				const auto active_tab_index = tabs_manager.get_current_panel_index();
+				if (active_tab_index == MAIN_TAB_INDEX) {
+					main_tab_viewer.run();
 					if (const auto world = environment.take_current_world()) {
 						drawer.draw(world->get());
+					}
+				} else if (active_tab_index == CREATURES_TAB_INDEX) {
+					if (const auto world = environment.take_current_world()) {
+						creatures_tab_viewer.run(world->get().get_creatures());
+					} else {
+						creatures_tab_viewer.run({});
 					}
 				}
 

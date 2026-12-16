@@ -10,7 +10,7 @@
 
 namespace KApp {
 	// InputDispatcher exists to separate a layer that was previously too heavily
-	// concentrated in the Viewer: defining how inputs received from the user should
+	// concentrated in the MainTabViewer: defining how inputs received from the user should
 	// be translated into calls to the Commander.
 	//
 	// The general rule for determining when to throw an exception and when to log is:

@@ -48,6 +48,7 @@ continue to use the same managed font.
 
 `Synchronizer` owns the `TabsManager` and coordinates tab selection, panel updates, and drawing. App features that update
 tab-specific view state declare their fixed tab index and run only when it matches the manager's selected panel index.
-The `Main` tab is index `0` and owns the existing connection controls, world map, and actions. Keeping the active index
-at the dispatch boundary prevents hidden tabs from refreshing or drawing their view state.
+The `Main` tab is index `0` and owns the existing connection controls, world map, and actions. The `Creatures` tab is
+index `1` and displays a read-only table of the selected world's creatures. Keeping the active index at the dispatch
+boundary prevents hidden tabs from refreshing or drawing their view state.
 
