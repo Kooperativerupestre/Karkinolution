@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+using Opsiamethystos::Drivers::Keyboard::Key;
 using Opsiamethystos::Drivers::Mouse::Buttons;
 using namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel;
 using KShared::Colors::Presets::Black;
@@ -45,13 +46,45 @@ namespace {
 			}
 	};
 
+	// Scripted arrow and Shift states make keyboard selection deterministic without a window.
+	struct ScriptedKeyboard {
+			bool left  = false;
+			bool right = false;
+			bool up    = false;
+			bool down  = false;
+			bool shift = false;
+
+			Opsiamethystos::Drivers::Keyboard::Source source() {
+				return {.key_pressed =
+							[this](const Key key) {
+								switch (key) {
+									case Key::LEFT:
+										return left;
+									case Key::RIGHT:
+										return right;
+									case Key::UP:
+										return up;
+									case Key::DOWN:
+										return down;
+									default:
+										return false;
+								}
+							},
+						.shift_down =
+							[this] {
+								return shift;
+							}};
+			}
+	};
+
 	// Keep repeated geometry setup consistent so tests focus on the table invariant under test.
 	Rectangle bounds(const double width = 400.0, const double height = 200.0) {
 		return {Position{200, 100}, Width{width}, Height{height}};
 	}
 
 	// Scripted input makes scroll bounds and scrollbar behavior testable without a graphics window.
-	Table make_scrollable_table(ScriptedMouse &mouse, const std::size_t row_count = 5) {
+	Table
+	make_scrollable_table(ScriptedMouse &mouse, const std::size_t row_count = 5, ScriptedKeyboard* keyboard = nullptr) {
 		std::vector<std::vector<std::string>> rows;
 		for (std::size_t row = 0; row < row_count; ++row) {
 			rows.push_back({"row " + std::to_string(row), "value " + std::to_string(row)});
@@ -66,7 +99,9 @@ namespace {
 					 Gray,
 					 Black,
 					 DarkGray,
-					 mouse.source()};
+					 mouse.source(),
+					 KShared::Colors::Presets::Blue,
+					 keyboard == nullptr ? Opsiamethystos::Drivers::Keyboard::raylib_source() : keyboard->source()};
 	}
 
 	void scroll_by_wheel(Table &table, ScriptedMouse &mouse, const float amount) {
@@ -83,6 +118,7 @@ namespace {
 		table.handle_input({100, 100});
 		mouse.left_went_down = false;
 		mouse.left_down      = false;
+		table.handle_input({100, 100});
 	}
 } // namespace
 
@@ -231,4 +267,169 @@ TEST(TableScrolling, ResizingTheSlotClampsTheOffsetAndPreservesTheViewportInvari
 	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 120.0F);
 	EXPECT_FLOAT_EQ(table.get_scrollbar_track_bounds()->top().value, -50.0F);
 	EXPECT_FALSE(table.set_slot(Rectangle{Position{0, 0}, Width{200}, Height{20}}));
+}
+
+TEST(TableSelection, ClickingSelectsOneCellWithoutChangingItsData) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table         = make_scrollable_table(mouse, 5, &keyboard);
+	const auto       original_rows = table.rows();
+
+	click(table, mouse, {40, 80});
+
+	EXPECT_EQ(table.get_selection(), (CellRange{CellIndex{0, 0}, CellIndex{0, 0}}));
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 0}));
+	EXPECT_EQ(table.rows(), original_rows);
+}
+
+TEST(TableSelection, DragSelectsAnInclusiveRectangleOfDataCells) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table         = make_scrollable_table(mouse, 5, &keyboard);
+	const auto       original_rows = table.rows();
+
+	mouse.cursor         = {40, 80};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {130, 120};
+	table.handle_input({100, 100});
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+
+	EXPECT_EQ(table.get_selection(), (CellRange{CellIndex{0, 0}, CellIndex{2, 1}}));
+	EXPECT_EQ(table.rows(), original_rows);
+}
+
+TEST(TableSelection, DragSelectionCanIncludeColumnTitlesAndDataRows) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+
+	mouse.cursor         = {130, 60};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {40, 100};
+	table.handle_input({100, 100});
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+
+	EXPECT_EQ(table.get_selection(), (CellRange{CellIndex{-1, 0}, CellIndex{1, 1}}));
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{1, 0}));
+}
+
+TEST(TableSelection, ArrowWithoutShiftMovesTheActiveCellAndCollapsesTheRange) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+	mouse.cursor           = {40, 80};
+	mouse.left_went_down   = true;
+	mouse.left_down        = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {130, 100};
+	table.handle_input({100, 100});
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+	const auto original_rows = table.rows();
+
+	keyboard.up = true;
+	table.handle_input({100, 100});
+	keyboard.up = false;
+
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 1}));
+	EXPECT_EQ(table.get_selection(), (CellRange{CellIndex{0, 1}, CellIndex{0, 1}}));
+	EXPECT_EQ(table.rows(), original_rows);
+}
+
+TEST(TableSelection, ShiftAndArrowsExtendTheInclusiveRectangleFromItsAnchor) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+	click(table, mouse, {40, 80});
+
+	keyboard.right = true;
+	keyboard.shift = true;
+	table.handle_input({100, 100});
+	keyboard.right = false;
+	keyboard.down  = true;
+	table.handle_input({100, 100});
+	keyboard.down  = false;
+	keyboard.shift = false;
+
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{1, 1}));
+	EXPECT_EQ(table.get_selection(), (CellRange{CellIndex{0, 0}, CellIndex{1, 1}}));
+}
+
+TEST(TableSelection, ArrowKeysMoveBetweenTheFixedHeaderAndDataRows) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+	click(table, mouse, {40, 60});
+
+	keyboard.down = true;
+	table.handle_input({100, 100});
+	keyboard.down = false;
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 0}));
+
+	keyboard.up = true;
+	table.handle_input({100, 100});
+	keyboard.up = false;
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{-1, 0}));
+}
+
+TEST(TableSelection, KeyboardNavigationScrollsTheActiveRowIntoView) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 12, &keyboard);
+	click(table, mouse, {40, 80});
+
+	for (int row = 0; row < 8; ++row) {
+		keyboard.down = true;
+		table.handle_input({100, 100});
+	}
+	keyboard.down = false;
+
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{8, 0}));
+	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 100.0F);
+}
+
+TEST(TableSelection, ClickingOutsideDropsKeyboardFocusButKeepsTheSelection) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+	click(table, mouse, {40, 80});
+	mouse.cursor         = {500, 500};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.left_down      = false;
+	const auto selection = table.get_selection();
+
+	keyboard.down = true;
+	table.handle_input({100, 100});
+
+	EXPECT_EQ(table.get_selection(), selection);
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 0}));
+}
+
+TEST(TableSelection, ReplacingRowsClampsSelectionToTheRemainingCells) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 12, &keyboard);
+	click(table, mouse, {40, 80});
+	for (int row = 0; row < 8; ++row) {
+		keyboard.down = true;
+		table.handle_input({100, 100});
+	}
+	keyboard.down = false;
+
+	table.set_rows({{"one", "1"}, {"two", "2"}});
+
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{1, 0}));
+	EXPECT_EQ(table.get_selection(), (CellRange{CellIndex{1, 0}, CellIndex{1, 0}}));
 }

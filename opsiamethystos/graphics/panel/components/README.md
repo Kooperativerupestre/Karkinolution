@@ -97,8 +97,8 @@ which keeps presentation from silently becoming a second source of truth.
 Every row must have exactly one value per header. The table validates a full
 replacement before changing its rows so malformed input cannot leave columns
 misaligned or expose a partial update. Columns share the available width and
-rows use a fixed height in this first rendering layer; these stable cell
-rectangles provide the basis for later scrolling, hit testing and selection.
+rows use a fixed height; stable cell rectangles give scrolling, hit testing
+and selection a common coordinate system.
 Long cell text is clipped to its own cell so it cannot obscure an adjacent
 value. When rows overflow the body, the header stays fixed while the body
 scrolls by wheel or by its proportional scrollbar thumb. The bar occupies a
@@ -108,6 +108,15 @@ clamped after wheel movement, dragging, data replacement and slot resizing so
 the view never points past the last row. Horizontal scrolling needs stable
 column widths and coordination between both scrollbar tracks, so it is a
 separate extension of the table model.
+
+Dragging selects an inclusive rectangle using an anchor cell and an active
+cell. The fixed column-title row is selectable and uses row index `-1`; data
+rows use zero-based indices. Arrow keys move the active cell and collapse the
+selection to that cell without Shift. Shift plus an arrow extends the rectangle
+from its anchor. Keyboard navigation scrolls the active data row into view, but
+does not move or edit any cell value. Keeping selection state separate from
+the read-only row data lets later clipboard support serialize exactly the
+visible selection without turning the table into an editor.
 
 ## Board ownership
 

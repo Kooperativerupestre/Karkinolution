@@ -19,7 +19,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 				 const KShared::Colors::Color         &border_color,
 				 const KShared::Colors::Color         &text_color,
 				 const KShared::Colors::Color         &scrollbar_color,
-				 Drivers::Mouse::Source                mouse)
+				 Drivers::Mouse::Source                mouse,
+				 const KShared::Colors::Color         &selection_color,
+				 Drivers::Keyboard::Source             keyboard)
 		: bounds_(bounds)
 		, row_height_(row_height)
 		, font_size_(font_size)
@@ -30,7 +32,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		, border_color(border_color)
 		, text_color(text_color)
 		, scrollbar_color(scrollbar_color)
-		, mouse_(std::move(mouse)) {
+		, selection_color(selection_color)
+		, mouse_(std::move(mouse))
+		, keyboard_(std::move(keyboard)) {
 		if (headers_.empty()) {
 			throw std::invalid_argument("Table needs at least one column");
 		}
@@ -40,6 +44,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		}
 		if (!mouse_.cursor_position || !mouse_.was_pressed || !mouse_.is_down || !mouse_.wheel_move) {
 			throw std::invalid_argument("Table needs a complete Mouse::Source");
+		}
+		if (!keyboard_.key_pressed || !keyboard_.shift_down) {
+			throw std::invalid_argument("Table needs Keyboard::Source::key_pressed and shift_down");
 		}
 		validate_rows(rows_);
 	}
@@ -58,8 +65,17 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 	void Table::set_rows(std::vector<std::vector<std::string>> rows) {
 		validate_rows(rows);
-		rows_            = std::move(rows);
-		vertical_scroll_ = std::min(vertical_scroll_, maximum_scroll());
+		rows_               = std::move(rows);
+		vertical_scroll_    = std::min(vertical_scroll_, maximum_scroll());
+		const auto last_row = rows_.empty() ? std::ptrdiff_t{-1} : static_cast<std::ptrdiff_t>(rows_.size() - 1U);
+		if (active_cell_) {
+			active_cell_->row = std::clamp(active_cell_->row, std::ptrdiff_t{-1}, last_row);
+		}
+		if (selection_anchor_) {
+			selection_anchor_->row = std::clamp(selection_anchor_->row, std::ptrdiff_t{-1}, last_row);
+		}
+		dragging_selection_ = false;
+		keep_active_cell_visible();
 		if (maximum_scroll() == 0.0F) {
 			dragging_scrollbar_ = false;
 		}
@@ -91,12 +107,21 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		return scrollbar_thumb();
 	}
 
+	std::optional<CellRange> Table::get_selection() const {
+		return selected_range();
+	}
+
+	std::optional<CellIndex> Table::get_active_cell() const {
+		return active_cell_;
+	}
+
 	bool Table::set_slot(const Math::Geometry::Rectangle &slot) noexcept {
 		if (slot.width.value() < static_cast<double>(headers_.size()) || slot.height <= row_height_) {
 			return false;
 		}
 		bounds_          = slot;
 		vertical_scroll_ = std::min(vertical_scroll_, maximum_scroll());
+		keep_active_cell_visible();
 		if (maximum_scroll() == 0.0F) {
 			dragging_scrollbar_ = false;
 		}
@@ -203,13 +228,150 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		vertical_scroll_ = std::clamp(vertical_scroll_, 0.0F, maximum_scroll());
 	}
 
+	std::optional<CellIndex> Table::cell_at_cursor(const Math::Geometry::Position &cursor,
+												   const Math::Geometry::Position &origin) const {
+		const auto  viewport     = content_viewport();
+		const float column_width = static_cast<float>(viewport.width.value()) / static_cast<float>(headers_.size());
+		const float local_x      = cursor.x - origin.x - bounds_.left().value;
+		if (local_x < 0.0F || local_x >= viewport.width.value()) {
+			return std::nullopt;
+		}
+		const auto  column        = std::min(headers_.size() - 1U, static_cast<std::size_t>(local_x / column_width));
+		const float local_y       = cursor.y - origin.y;
+		const float header_bottom = bounds_.top().value + static_cast<float>(row_height_.value());
+		if (local_y >= bounds_.top().value && local_y < header_bottom) {
+			return CellIndex{.row = -1, .column = column};
+		}
+
+		const auto screen_viewport =
+			Math::Geometry::Rectangle{viewport.position + origin, viewport.width, viewport.height};
+		if (!Drivers::Mouse::is_cursor_inside(cursor, screen_viewport)) {
+			return std::nullopt;
+		}
+		const float content_y = local_y - viewport.top().value + vertical_scroll_;
+		const auto  row       = static_cast<std::size_t>(content_y / static_cast<float>(row_height_.value()));
+		if (row >= rows_.size()) {
+			return std::nullopt;
+		}
+		return CellIndex{.row = static_cast<std::ptrdiff_t>(row), .column = column};
+	}
+
+	void Table::update_selection_drag(const Math::Geometry::Position &origin) {
+		if (!dragging_selection_) {
+			return;
+		}
+		if (const auto cell = cell_at_cursor(mouse_.cursor_position(), origin)) {
+			active_cell_ = cell;
+		}
+		if (!mouse_.is_down(Drivers::Mouse::Buttons::LEFT)) {
+			dragging_selection_ = false;
+		}
+	}
+
+	void Table::handle_keyboard() {
+		if (!focused_ || !active_cell_) {
+			return;
+		}
+
+		CellIndex  next     = active_cell_.value();
+		const auto last_row = rows_.empty() ? std::ptrdiff_t{-1} : static_cast<std::ptrdiff_t>(rows_.size() - 1U);
+		if (keyboard_.key_pressed(Drivers::Keyboard::Key::LEFT)) {
+			if (next.column > 0) {
+				--next.column;
+			}
+		} else if (keyboard_.key_pressed(Drivers::Keyboard::Key::RIGHT)) {
+			if (next.column + 1U < headers_.size()) {
+				++next.column;
+			}
+		} else if (keyboard_.key_pressed(Drivers::Keyboard::Key::UP)) {
+			if (next.row > -1) {
+				--next.row;
+			}
+		} else if (keyboard_.key_pressed(Drivers::Keyboard::Key::DOWN)) {
+			if (next.row < last_row) {
+				++next.row;
+			}
+		} else {
+			return;
+		}
+
+		if (keyboard_.shift_down()) {
+			if (!selection_anchor_) {
+				selection_anchor_ = active_cell_;
+			}
+		} else {
+			selection_anchor_ = next;
+		}
+		active_cell_ = next;
+		keep_active_cell_visible();
+	}
+
+	void Table::keep_active_cell_visible() {
+		if (!active_cell_ || active_cell_->row < 0) {
+			return;
+		}
+
+		const float row_top         = static_cast<float>(active_cell_->row) * static_cast<float>(row_height_.value());
+		const float row_bottom      = row_top + static_cast<float>(row_height_.value());
+		const float viewport_height = static_cast<float>(content_viewport().height.value());
+		if (row_top < vertical_scroll_) {
+			vertical_scroll_ = row_top;
+		} else if (row_bottom > vertical_scroll_ + viewport_height) {
+			vertical_scroll_ = row_bottom - viewport_height;
+		}
+		vertical_scroll_ = std::clamp(vertical_scroll_, 0.0F, maximum_scroll());
+	}
+
+	std::optional<CellRange> Table::selected_range() const {
+		if (!selection_anchor_ || !active_cell_) {
+			return std::nullopt;
+		}
+		return CellRange{.top_left = CellIndex{.row    = std::min(selection_anchor_->row, active_cell_->row),
+											   .column = std::min(selection_anchor_->column, active_cell_->column)},
+						 .bottom_right =
+							 CellIndex{.row    = std::max(selection_anchor_->row, active_cell_->row),
+									   .column = std::max(selection_anchor_->column, active_cell_->column)}};
+	}
+
+	bool Table::is_selected(const CellIndex cell) const {
+		const auto range = selected_range();
+		return range && cell.row >= range->top_left.row && cell.row <= range->bottom_right.row
+			&& cell.column >= range->top_left.column && cell.column <= range->bottom_right.column;
+	}
+
 	void Table::handle_input(const Math::Geometry::Position &origin) {
 		update_scrollbar_drag(origin);
 		if (dragging_scrollbar_) {
 			return;
 		}
+		update_selection_drag(origin);
+		if (dragging_selection_) {
+			return;
+		}
 		scroll_from_wheel(origin);
-		handle_scrollbar_press(origin);
+		if (mouse_.was_pressed(Drivers::Mouse::Buttons::LEFT)) {
+			const auto cursor       = mouse_.cursor_position();
+			const bool on_scrollbar = [&] {
+				if (maximum_scroll() == 0.0F) {
+					return false;
+				}
+				const auto track = scrollbar_track();
+				return Drivers::Mouse::is_cursor_inside(
+					cursor,
+					Math::Geometry::Rectangle{track.position + origin, track.width, track.height});
+			}();
+			if (on_scrollbar) {
+				handle_scrollbar_press(origin);
+			} else if (const auto cell = cell_at_cursor(cursor, origin)) {
+				focused_            = true;
+				selection_anchor_   = cell;
+				active_cell_        = cell;
+				dragging_selection_ = mouse_.is_down(Drivers::Mouse::Buttons::LEFT);
+			} else {
+				focused_ = false;
+			}
+		}
+		handle_keyboard();
 	}
 
 	void Table::draw_cell(const std::string               &text,
@@ -217,7 +379,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 						  const Math::Geometry::Rectangle &clip_bounds,
 						  const Math::Geometry::Position  &origin,
 						  const KShared::Colors::Color    &fill,
-						  const KShared::Colors::Color    &cell_text_color) const {
+						  const KShared::Colors::Color    &cell_text_color,
+						  const bool                       selected) const {
 		const Math::Geometry::Rectangle screen_bounds{cell_bounds.position + origin,
 													  cell_bounds.width,
 													  cell_bounds.height};
@@ -228,6 +391,10 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
             Math::Geometry::Floor{std::min(screen_bounds.floor().value, clip_bounds.floor().value + origin.y)});
 		Render::Scissor clip{screen_clip};
 		Render::draw_rectangle(screen_bounds, fill);
+		if (selected) {
+			Render::draw_rectangle(screen_bounds,
+								   selection_color.with_alpha(KShared::Colors::Components::Alpha{0.45F}));
+		}
 		Render::draw_simple_text(
 			text,
 			{screen_bounds.left().value + 8.0F,
@@ -264,7 +431,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 					  header_bounds,
 					  origin,
 					  header_color,
-					  text_color);
+					  text_color,
+					  is_selected(CellIndex{.row = -1, .column = column}));
 		}
 
 		const auto first_row = static_cast<std::size_t>(vertical_scroll_ / static_cast<float>(row_height_.value()));
@@ -276,7 +444,13 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			const float row_top = viewport.top().value
 				+ static_cast<float>(row) * static_cast<float>(row_height_.value()) - vertical_scroll_;
 			for (std::size_t column = 0; column < headers_.size(); ++column) {
-				draw_cell(rows_[row][column], make_cell(column, row_top), viewport, origin, cell_color, text_color);
+				draw_cell(rows_[row][column],
+						  make_cell(column, row_top),
+						  viewport,
+						  origin,
+						  cell_color,
+						  text_color,
+						  is_selected(CellIndex{.row = static_cast<std::ptrdiff_t>(row), .column = column}));
 			}
 		}
 
