@@ -72,6 +72,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			void update_selection_drag(const Math::Geometry::Position &origin);
 			// Move the active cell, collapsing without Shift and extending the rectangle with Shift.
 			void handle_keyboard();
+			// Copy the selected rectangle as TSV so a spreadsheet paste preserves its row and column shape.
+			void copy_selection_to_clipboard() const;
 			// Reveal the active data row after keyboard navigation without scrolling the header.
 			void keep_active_cell_visible();
 			// Normalize the anchor and active cell into inclusive drawing and clipboard bounds.

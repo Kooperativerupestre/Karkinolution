@@ -118,6 +118,8 @@ does not move or edit any cell value. Keeping selection state separate from
 the read-only row data lets later clipboard support serialize exactly the
 visible selection without turning the table into an editor.
 
+Ctrl+C copies the entire inclusive selection to the system clipboard as tab-separated columns and newline-separated rows. This rectangular text format keeps row and column boundaries when pasted into a spreadsheet or another table. A selection that includes row `-1` copies the corresponding column titles as its first line; with no selection, copying leaves the clipboard unchanged. Clipboard access stays behind `Keyboard::Source`, so table copy can be tested without a window. The table remains read-only: paste is not handled and cannot replace application-owned values.
+
 ## Board ownership
 
 A `Board` is a free-positioning drawing surface, not a layout container. Its

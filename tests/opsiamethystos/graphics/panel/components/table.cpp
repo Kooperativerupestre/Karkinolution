@@ -48,11 +48,14 @@ namespace {
 
 	// Scripted arrow and Shift states make keyboard selection deterministic without a window.
 	struct ScriptedKeyboard {
-			bool left  = false;
-			bool right = false;
-			bool up    = false;
-			bool down  = false;
-			bool shift = false;
+			bool        left    = false;
+			bool        right   = false;
+			bool        up      = false;
+			bool        down    = false;
+			bool        shift   = false;
+			bool        control = false;
+			bool        copy    = false;
+			std::string clipboard;
 
 			Opsiamethystos::Drivers::Keyboard::Source source() {
 				return {.key_pressed =
@@ -66,6 +69,8 @@ namespace {
 										return up;
 									case Key::DOWN:
 										return down;
+									case Key::C:
+										return copy;
 									default:
 										return false;
 								}
@@ -73,6 +78,14 @@ namespace {
 						.shift_down =
 							[this] {
 								return shift;
+							},
+						.control_down =
+							[this] {
+								return control;
+							},
+						.set_clipboard_text =
+							[this](const std::string_view text) {
+								clipboard.assign(text);
 							}};
 			}
 	};
@@ -432,4 +445,77 @@ TEST(TableSelection, ReplacingRowsClampsSelectionToTheRemainingCells) {
 
 	EXPECT_EQ(table.get_active_cell(), (CellIndex{1, 0}));
 	EXPECT_EQ(table.get_selection(), (CellRange{CellIndex{1, 0}, CellIndex{1, 0}}));
+}
+
+TEST(TableClipboard, ControlCCopiesOneSelectedCellWithoutChangingTableData) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table         = make_scrollable_table(mouse, 5, &keyboard);
+	const auto       original_rows = table.rows();
+	click(table, mouse, {40, 80});
+
+	keyboard.control = true;
+	keyboard.copy    = true;
+	table.handle_input({100, 100});
+
+	EXPECT_EQ(keyboard.clipboard, "row 0");
+	EXPECT_EQ(table.rows(), original_rows);
+}
+
+TEST(TableClipboard, ControlCCopiesEveryCellInTheSelectedRectangleAsTsv) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+
+	mouse.cursor         = {40, 80};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {130, 120};
+	table.handle_input({100, 100});
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+
+	keyboard.control = true;
+	keyboard.copy    = true;
+	table.handle_input({100, 100});
+
+	EXPECT_EQ(keyboard.clipboard, "row 0\tvalue 0\nrow 1\tvalue 1\nrow 2\tvalue 2");
+	EXPECT_EQ(table.get_selection(), (CellRange{CellIndex{0, 0}, CellIndex{2, 1}}));
+}
+
+TEST(TableClipboard, ControlCCopiesColumnTitlesWhenTheSelectionIncludesTheHeader) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+
+	mouse.cursor         = {130, 60};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {40, 80};
+	table.handle_input({100, 100});
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+
+	keyboard.control = true;
+	keyboard.copy    = true;
+	table.handle_input({100, 100});
+
+	EXPECT_EQ(keyboard.clipboard, "Name\tValue\nrow 0\tvalue 0");
+}
+
+TEST(TableClipboard, ControlCWithoutControlDoesNotReplaceClipboardText) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+	click(table, mouse, {40, 80});
+	keyboard.clipboard = "existing clipboard";
+	keyboard.copy      = true;
+
+	table.handle_input({100, 100});
+
+	EXPECT_EQ(keyboard.clipboard, "existing clipboard");
 }

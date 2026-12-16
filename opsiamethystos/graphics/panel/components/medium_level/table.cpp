@@ -48,6 +48,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		if (!keyboard_.key_pressed || !keyboard_.shift_down) {
 			throw std::invalid_argument("Table needs Keyboard::Source::key_pressed and shift_down");
 		}
+		if (!keyboard_.control_down || !keyboard_.set_clipboard_text) {
+			throw std::invalid_argument("Table needs Keyboard::Source::control_down and set_clipboard_text");
+		}
 		validate_rows(rows_);
 	}
 
@@ -272,6 +275,10 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		if (!focused_ || !active_cell_) {
 			return;
 		}
+		if (keyboard_.control_down() && keyboard_.key_pressed(Drivers::Keyboard::Key::C)) {
+			copy_selection_to_clipboard();
+			return;
+		}
 
 		CellIndex  next     = active_cell_.value();
 		const auto last_row = rows_.empty() ? std::ptrdiff_t{-1} : static_cast<std::ptrdiff_t>(rows_.size() - 1U);
@@ -304,6 +311,31 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		}
 		active_cell_ = next;
 		keep_active_cell_visible();
+	}
+
+	void Table::copy_selection_to_clipboard() const {
+		const auto range = selected_range();
+		if (!range) {
+			return;
+		}
+
+		std::string text;
+		for (auto row = range->top_left.row; row <= range->bottom_right.row; ++row) {
+			if (row != range->top_left.row) {
+				text.push_back('\n');
+			}
+			for (auto column = range->top_left.column; column <= range->bottom_right.column; ++column) {
+				if (column != range->top_left.column) {
+					text.push_back('\t');
+				}
+				if (row == -1) {
+					text.append(headers_[column]);
+				} else {
+					text.append(rows_[static_cast<std::size_t>(row)][column]);
+				}
+			}
+		}
+		keyboard_.set_clipboard_text(text);
 	}
 
 	void Table::keep_active_cell_visible() {
