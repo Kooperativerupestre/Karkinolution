@@ -30,7 +30,7 @@ input to the creature domain.
 
 KApp loads the bundled `NotoSansCJKsc-Bold.otf` through Opsiamethystos'
 `FontsManager` at 24 pixels and makes it the default font for its UI loop. The
-controls use that same size so the glyphs are not scaled down from a larger
+controls and Creatures table use that same size so the glyphs are not scaled down from a larger
 atlas, keeping their edges clearer. The atlas requests printable ASCII and the
 accented Latin glyphs available in this bundled font, including combining
 diacritics. KApp deliberately omits the font's CJK glyphs to keep the atlas

@@ -345,7 +345,7 @@ namespace KApp {
 														{"id", "gender", "species", "position", "name"},
 														{},
 														Math::Geometry::Height{36},
-														GreaterThanZeroValue<int>{20}})) {}
+														GreaterThanZeroValue<int>{24}})) {}
 
 			[[nodiscard]] Panel create_panel() const {
 				Panel panel{Math::Geometry::Rectangle{Math::Geometry::Position{700, 500},
