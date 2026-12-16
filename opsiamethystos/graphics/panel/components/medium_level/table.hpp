@@ -29,11 +29,14 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 	};
 
 	// A read-only table whose application-owned rows match the header count and whose column widths and offsets share
-	// one geometry schema; all scroll offsets stay within the content bounds derived from that schema.
+	// one geometry schema; scroll offsets stay in bounds, and an active header resize is the only active mouse drag.
 	class Table : public BaseComponent<ComponentType::TABLE> {
 		private:
 
 			static constexpr float DEFAULT_COLUMN_WIDTH = 180.0F;
+			static constexpr float MIN_COLUMN_WIDTH     = 1.0F;
+			// A narrow fixed grip keeps header dividers easy to grab without turning header cells into resize controls.
+			static constexpr float HEADER_GRIP_RADIUS = 4.0F;
 
 			Math::Geometry::Rectangle             bounds_;
 			const Math::Geometry::Height          row_height_;
@@ -46,15 +49,18 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			Drivers::Keyboard::Source             keyboard_;
 			float                                 vertical_scroll_   = 0.0F;
 			float                                 horizontal_scroll_ = 0.0F;
-			// TODO: Connect header-divider dragging to set_column_width for interactive resizing.
-			bool                     dragging_scrollbar_               = false;
-			float                    scrollbar_drag_offset_            = 0.0F;
-			bool                     dragging_horizontal_scrollbar_    = false;
-			float                    horizontal_scrollbar_drag_offset_ = 0.0F;
-			std::optional<CellIndex> selection_anchor_;
-			std::optional<CellIndex> active_cell_;
-			bool                     focused_            = false;
-			bool                     dragging_selection_ = false;
+			// Keep a fixed drag origin so each frame computes width from the original pointer and section width.
+			std::optional<std::size_t> resizing_column_;
+			float                      resize_start_cursor_x_            = 0.0F;
+			float                      resize_start_width_               = 0.0F;
+			bool                       dragging_scrollbar_               = false;
+			float                      scrollbar_drag_offset_            = 0.0F;
+			bool                       dragging_horizontal_scrollbar_    = false;
+			float                      horizontal_scrollbar_drag_offset_ = 0.0F;
+			std::optional<CellIndex>   selection_anchor_;
+			std::optional<CellIndex>   active_cell_;
+			bool                       focused_            = false;
+			bool                       dragging_selection_ = false;
 
 			// Validate all rows before a replacement so malformed data cannot leave a partial table.
 			void validate_rows(const std::vector<std::vector<std::string>> &rows) const;
@@ -91,6 +97,14 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			// Map a screen point to a visible header or data cell after applying origin and scroll.
 			[[nodiscard]] std::optional<CellIndex> cell_at_cursor(const Math::Geometry::Position &cursor,
 																  const Math::Geometry::Position &origin) const;
+			// Return the closest visible section whose 8-pixel-wide right-edge grip contains the cursor, including the
+			// last section; the returned section is the only one whose width an Interactive-style drag changes.
+			[[nodiscard]] std::optional<std::size_t>
+			column_divider_at_cursor(const Math::Geometry::Position &cursor,
+									 const Math::Geometry::Position &origin) const;
+			// Apply a resize from its starting width, preserve other section widths, and consume frames through
+			// release.
+			[[nodiscard]] bool update_column_resize_drag();
 			// Keep the drag anchor fixed while updating the other corner of the selected rectangle.
 			void update_selection_drag(const Math::Geometry::Position &origin);
 			// Move the active cell, collapsing without Shift and extending the rectangle with Shift.
@@ -172,7 +186,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			[[nodiscard]] float get_horizontal_scroll() const noexcept;
 			// Change one column width; reject invalid indices, sub-pixel or non-finite widths, and sums outside float
 			// range without changing geometry. Accepted changes rebuild later offsets and clamp scroll and active-cell
-			// state.
+			// state. Header dragging follows Qt's Interactive section behavior: only the section left of the grip
+			// changes.
 			bool set_column_width(std::size_t column, Math::Geometry::Width width) noexcept;
 			// The normalized inclusive range includes column titles, whose row index is -1.
 			[[nodiscard]] std::optional<CellRange> get_selection() const;
@@ -180,7 +195,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			[[nodiscard]] std::optional<CellIndex> get_active_cell() const;
 			// Resize the table while preserving valid scroll and active-cell visibility.
 			bool set_slot(const Math::Geometry::Rectangle &slot) noexcept;
-			// Process selection, keyboard, wheel and track input separately for headless tests.
+			// Dispatch input with an active resize consuming each frame through release before other gestures run.
 			void handle_input(const Math::Geometry::Position &origin);
 			// The no-origin overload gives standalone callers the same rendering path as Panel.
 			void draw() const;

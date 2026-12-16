@@ -471,6 +471,47 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		return CellIndex{.row = static_cast<std::ptrdiff_t>(row), .column = column};
 	}
 
+	std::optional<std::size_t> Table::column_divider_at_cursor(const Math::Geometry::Position &cursor,
+															   const Math::Geometry::Position &origin) const {
+		const auto  viewport   = content_viewport();
+		const float local_x    = cursor.x - origin.x;
+		const float local_y    = cursor.y - origin.y;
+		const float header_top = bounds_.top().value;
+		if (local_x < viewport.left().value || local_x >= viewport.right().value || local_y < header_top
+			|| local_y >= header_top + static_cast<float>(row_height_.value())) {
+			return std::nullopt;
+		}
+
+		std::optional<std::size_t> closest_column;
+		float                      closest_distance = HEADER_GRIP_RADIUS;
+		for (std::size_t column = 0; column < column_widths_.size(); ++column) {
+			const float edge =
+				bounds_.left().value + column_offsets_[column] + column_widths_[column] - horizontal_scroll_;
+			const float distance = std::abs(local_x - edge);
+			if (distance <= HEADER_GRIP_RADIUS && (!closest_column || distance < closest_distance)) {
+				closest_column   = column;
+				closest_distance = distance;
+			}
+		}
+		return closest_column;
+	}
+
+	bool Table::update_column_resize_drag() {
+		if (!resizing_column_) {
+			return false;
+		}
+
+		if (mouse_.is_down(Drivers::Mouse::Buttons::LEFT)) {
+			const float cursor_delta = mouse_.cursor_position().x - resize_start_cursor_x_;
+			const float new_width    = std::max(MIN_COLUMN_WIDTH, resize_start_width_ + cursor_delta);
+			// Reuse the atomic API; rejected totals leave the last valid section geometry intact during the drag.
+			set_column_width(*resizing_column_, Math::Geometry::Width{new_width});
+		} else {
+			resizing_column_.reset();
+		}
+		return true;
+	}
+
 	void Table::update_selection_drag(const Math::Geometry::Position &origin) {
 		if (!dragging_selection_) {
 			return;
@@ -601,6 +642,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 	}
 
 	void Table::handle_input(const Math::Geometry::Position &origin) {
+		if (update_column_resize_drag()) {
+			return;
+		}
 		update_scrollbar_drag(origin);
 		update_horizontal_scrollbar_drag(origin);
 		if (dragging_scrollbar_ || dragging_horizontal_scrollbar_) {
@@ -630,6 +674,11 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 				handle_scrollbar_press(origin);
 			} else if (on_horizontal_scrollbar) {
 				handle_horizontal_scrollbar_press(origin);
+			} else if (const auto column = column_divider_at_cursor(cursor, origin)) {
+				resizing_column_       = column;
+				resize_start_cursor_x_ = cursor.x;
+				resize_start_width_    = column_widths_[column.value()];
+				return;
 			} else if (const auto cell = cell_at_cursor(cursor, origin)) {
 				focused_            = true;
 				selection_anchor_   = cell;

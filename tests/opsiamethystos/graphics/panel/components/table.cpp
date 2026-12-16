@@ -806,3 +806,109 @@ TEST(TableColumnResizing, RuntimeWidthChangesClampBothAxesWhenScrollbarVisibilit
 	EXPECT_FLOAT_EQ(table.get_vertical_scroll(), 20.0F);
 	EXPECT_FALSE(table.get_horizontal_scrollbar_track_bounds());
 }
+
+TEST(TableColumnResizing, HeaderGripChangesOnlyItsSectionAndKeepsSelection) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+	click(table, mouse, {40, 80});
+	ASSERT_EQ(table.get_active_cell(), (CellIndex{0, 0}));
+	const auto selection = table.get_selection();
+
+	mouse.cursor         = {90, 60};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {110, 60};
+	table.handle_input({100, 100});
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 0}));
+	EXPECT_EQ(table.get_selection(), selection);
+	EXPECT_TRUE(table.get_horizontal_scrollbar_track_bounds());
+	click(table, mouse, {109, 80});
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 0}));
+	click(table, mouse, {111, 80});
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 1}));
+}
+
+TEST(TableColumnResizing, HeaderGripContinuesOutsideTheTableAndEndsOnRelease) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+	click(table, mouse, {40, 80});
+
+	mouse.cursor         = {90, 60};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {420, 60};
+	table.handle_input({100, 100});
+	EXPECT_TRUE(table.get_horizontal_scrollbar_track_bounds());
+
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+	click(table, mouse, {100, 100});
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{1, 0}));
+}
+
+TEST(TableColumnResizing, HeaderGripUsesTheColumnMinimumWhenDraggedPastItsLeftEdge) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+
+	mouse.cursor         = {90, 60};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {-200, 60};
+	table.handle_input({100, 100});
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+
+	click(table, mouse, {2, 80});
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 1}));
+}
+
+TEST(TableColumnResizing, HeaderGripDoesNotStartOutsideItsHitRadius) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+
+	mouse.cursor         = {95, 60};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {120, 60};
+	table.handle_input({100, 100});
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+
+	EXPECT_FALSE(table.get_horizontal_scrollbar_track_bounds());
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{.row = -1, .column = 1}));
+}
+
+TEST(TableColumnResizing, RightEdgeOfLastSectionResizesThatSection) {
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             table = make_scrollable_table(mouse, 5, &keyboard);
+
+	mouse.cursor         = {180, 60};
+	mouse.left_went_down = true;
+	mouse.left_down      = true;
+	table.handle_input({100, 100});
+	mouse.left_went_down = false;
+	mouse.cursor         = {200, 60};
+	table.handle_input({100, 100});
+	mouse.left_down = false;
+	table.handle_input({100, 100});
+
+	EXPECT_TRUE(table.get_horizontal_scrollbar_track_bounds());
+	click(table, mouse, {95, 80});
+	EXPECT_EQ(table.get_active_cell(), (CellIndex{0, 1}));
+}

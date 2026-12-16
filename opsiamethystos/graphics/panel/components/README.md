@@ -105,17 +105,25 @@ one positive width per column when constructing the table. The application may
 also change one width at runtime with `set_column_width`; rejected widths leave
 the table unchanged, while accepted changes recompute later column positions
 and clamp both scroll offsets. This API keeps width updates atomic so pointer
-resizing can use it without bypassing the table's geometry rules. When rows overflow
-the body, the header stays fixed while the body scrolls by wheel or by its
-proportional scrollbar thumb. When columns overflow, the header and body move
+resizing can use it without bypassing the table's geometry rules. Dragging a
+header divider follows Qt's `QHeaderView::Interactive` behavior: only the
+section to the left of the grip changes width, while later sections retain
+their widths and move with the new offset. The last section's right edge can
+also resize it. Keeping each other width fixed preserves the widths configured
+by the application; unlike Qt's optional cascading resize, reaching the
+one-pixel minimum does not shrink another section. The 8-pixel grip and active
+drag make the divider usable without changing the selected cell, even when
+the pointer leaves the table. See [Qt's header resize behavior](https://doc.qt.io/qt-6/qheaderview.html#QHeaderView::ResizeMode-enum)
+and [QTableView's default section sizing](https://doc.qt.io/qt-6/qtableview.html#visual-appearance).
+
+When rows overflow the body, the header stays fixed while the body scrolls by
+wheel or by its proportional scrollbar thumb. When columns overflow, the header and body move
 together horizontally by Shift plus wheel or by the horizontal scrollbar.
 Each bar's thumb represents the visible fraction of its content, dragging is
 clamped to both ends, and clicking a track pages by one viewport. If both bars
 are needed, their tracks meet at the bottom-right corner without covering one
 another. Both offsets are clamped after scrolling, data replacement and slot
-resizing so neither axis can point beyond its content. Interactive column
-resizing by dragging a header divider is a future improvement (`TODO` in the
-table declaration).
+resizing so neither axis can point beyond its content.
 
 Dragging selects an inclusive rectangle using an anchor cell and an active
 cell. The fixed column-title row is selectable and uses row index `-1`; data
