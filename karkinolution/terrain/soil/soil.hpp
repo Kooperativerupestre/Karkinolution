@@ -8,6 +8,7 @@
 #include <karkinolution/organism/values.hpp>
 #include <karkinolution/terrain/rtree/box.hpp>
 #include <memory>
+#include <random>
 #include <shared/math/physic/vec/model.hpp>
 #include <shared/math/stats/compile_values.hpp>
 #include <typeindex>
@@ -164,6 +165,10 @@ namespace Karkinolution {
 			namespace SoilF {
 				SoilPiece
 				gen_soil_piece(SoilTypes s_t, const KShared::Math::Geometry::Radius &radius, const Vec2 &position);
+				SoilPiece gen_soil_piece(SoilTypes                              s_t,
+										 const KShared::Math::Geometry::Radius &radius,
+										 const Vec2                            &position,
+										 std::mt19937_64                       &engine);
 			} // namespace SoilF
 
 

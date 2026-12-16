@@ -38,6 +38,22 @@ namespace Karkinolution::Terrain::TerrainFactory {
 						  float                             epsilon,
 						  double                            min_factor,
 						  double                            max_factor) {
+		return gen_terrain(size,
+						   seed,
+						   scale,
+						   epsilon,
+						   min_factor,
+						   max_factor,
+						   KShared::Functional::KRandom::kglobal_engine.engine());
+	}
+
+	Territory gen_terrain(const KShared::Math::Units::Size &size,
+						  int                               seed,
+						  float                             scale,
+						  float                             epsilon,
+						  double                            min_factor,
+						  double                            max_factor,
+						  std::mt19937_64                  &engine) {
 		// Radii are derived from the grid step, so factors must be sane.
 		assert(epsilon > 0.0f);
 		assert(min_factor <= max_factor);
@@ -100,9 +116,10 @@ namespace Karkinolution::Terrain::TerrainFactory {
 
 				// Small random variation in size so the terrain does not look
 				// like a perfectly regular grid of identical circles.
-				const auto radius = KShared::Functional::KRandom::RandomGenerators::generate(min_radius, max_radius);
+				const auto radius =
+					KShared::Functional::KRandom::RandomGenerators::generate(engine, min_radius, max_radius);
 
-				auto soil = Soil::SoilF::gen_soil_piece(soil_type, radius, coord);
+				auto soil = Soil::SoilF::gen_soil_piece(soil_type, radius, coord, engine);
 
 				territory.add(soil.id, std::move(soil));
 			}

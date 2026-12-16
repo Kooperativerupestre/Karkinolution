@@ -80,6 +80,17 @@ TEST(SystemFrames, CreateWorldPreservesItsAutoConnectHeaderAndPresetPayload) {
 					 preset.size.width.value);
 }
 
+TEST(SystemFrames, CreateWorldPreservesAnAbsentPresetSeed) {
+	const Karkinolution::World::WorldPreset preset{
+		.size    = {.width = KShared::Math::Units::Width{100.0}, .height = KShared::Math::Units::Height{200.0}},
+		.epsilon = 5.0f};
+	const auto encoded = Interpreter::WorldPreset::SRI::serialize(preset);
+	const auto decoded =
+		Interpreter::WorldPreset::DSI::deserialize(std::vector<std::byte>{encoded.begin(), encoded.end()});
+
+	EXPECT_FALSE(decoded.seed.has_value());
+}
+
 TEST(SystemFrames, WorldCreatedOutputRoundTripsWorldIdWhenCreationSucceeds) {
 	const Karkinolution::World::WorldId world_id = 42;
 	const auto payload = MessageInterpreters::Response::SRI::make_world_created({.world_id = world_id});

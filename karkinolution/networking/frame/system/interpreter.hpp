@@ -43,8 +43,10 @@ namespace Karkinolution::Networking::Frames::System::Interpreter {
 	namespace WorldPreset {
 		// This binary model is the stable wire representation, not a replacement for the domain preset.
 		namespace SRI {
+			// WorldPreset payload: HasSeed (1 byte), Seed (4 bytes), Size (16 bytes), then Epsilon (4 bytes).
 			namespace Layout {
-				using Seed                              = KShared::Binary::Field<0, sizeof(int)>;
+				using HasSeed                           = KShared::Binary::Field<0, sizeof(bool)>;
+				using Seed                              = KShared::Binary::Next<HasSeed, sizeof(int)>;
 				using Size                              = KShared::Binary::Next<Seed, UnitsSRI::Layout::TOTAL_SIZE>;
 				using Epsilon                           = KShared::Binary::Next<Size, sizeof(float)>;
 				inline constexpr std::size_t TOTAL_SIZE = Epsilon::END;

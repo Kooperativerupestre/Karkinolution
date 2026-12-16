@@ -66,10 +66,18 @@ namespace Karkinolution::World {
 	}
 
 	World::World(const WorldPreset &preset)
-		: entity_map(preset.size)
+		: random_engine(preset.seed
+							? std::optional<KShared::Functional::KRandom::RandomEngineGenerator::Seed>{static_cast<
+								  KShared::Functional::KRandom::RandomEngineGenerator::Seed>(*preset.seed)}
+							: std::nullopt)
+		, entity_map(preset.size)
 		, natures(preset.size)
 		, territory(Terrain::TerrainFactory::gen_terrain(preset.size,
-														 preset.seed,
+														 static_cast<int>(random_engine.seed()),
 														 Terrain::TerrainFactory::TerrainScale::NORMAL,
-														 preset.epsilon)) {}
+														 preset.epsilon,
+														 0.55,
+														 0.65,
+														 random_engine.engine()))
+		, id(KShared::Core::Id::gen_id()) {}
 } // namespace Karkinolution::World

@@ -22,6 +22,11 @@ namespace KShared {
 				std::uniform_int_distribution<BaseIdType> dist(1, std::numeric_limits<BaseIdType>::max());
 				return dist(KShared::Functional::KRandom::kglobal_engine.engine());
 			}
+
+			template <std::uniform_random_bit_generator Engine> inline BaseIdType gen_id(Engine &engine) {
+				std::uniform_int_distribution<BaseIdType> dist(1, std::numeric_limits<BaseIdType>::max());
+				return dist(engine);
+			}
 		} // namespace Id
 	} // namespace Core
 } // namespace KShared

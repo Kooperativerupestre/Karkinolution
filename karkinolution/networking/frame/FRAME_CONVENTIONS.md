@@ -176,9 +176,14 @@ again inside the payload.
 `SystemCall::CREATE_WORLD` is a non-generic system-call subtype. Its fixed header extends the base system-call header
 with one boolean byte, `AutoConnect`, immediately after the call id. Its payload is the serialized `WorldPreset`:
 
-- `seed`: 4 bytes;
+- `has_seed`: 1 byte;
+- `seed`: 4 bytes, reserved as zero when `has_seed` is false;
 - `size`: the existing KShared `Size` interpreter layout (16 bytes);
 - `epsilon`: 4 bytes.
+
+An absent seed asks the server to create a random seed for the world. A present seed initializes both the world's
+pseudo-random engine and terrain generation, so replaying the same preset and operations starts from the same random
+sequence. This changes the WorldPreset payload layout; peers must use the same protocol version.
 
 The server creates the world and, when `AutoConnect` is true, acquires its lease for the requesting connection while
 holding the shared simulation mutex. This makes creation and connection one atomic operation with respect to other

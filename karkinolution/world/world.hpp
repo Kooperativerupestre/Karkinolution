@@ -13,6 +13,7 @@
 #include <karkinolution/world/id.hpp>
 #include <karkinolution/world/preset.hpp>
 #include <shared/core/id.hpp>
+#include <shared/functional/k_random.hpp>
 
 namespace Karkinolution::Testing::Brokers::World {
 	class Access;
@@ -29,13 +30,17 @@ namespace Karkinolution {
 
 			private:
 
+				// World ownership enables explicit pseudo-random engine injection and keeps simulation randomness out
+				// of mutable global state.
+				KShared::Functional::KRandom::RandomEngineGenerator random_engine;
+
 				Karkinolution::Terrain::EntityMap                    entity_map;
 				Karkinolution::Organisms::Entities::EntitiesRegistry entities_registry;
 				Karkinolution::Terrain::NaturesMap                   natures;
 				Karkinolution::Terrain::Territory                    territory;
 				int                                                  time = 0;
 
-				WorldId id = KShared::Core::Id::gen_id();
+				WorldId id;
 
 			public:
 
@@ -61,6 +66,14 @@ namespace Karkinolution {
 
 				KShared::Core::Id::BaseIdType get_id() const {
 					return id;
+				}
+
+				std::mt19937_64 &random_engine_ref() noexcept {
+					return random_engine.engine();
+				}
+
+				KShared::Functional::KRandom::RandomEngineGenerator::Seed random_seed() const noexcept {
+					return random_engine.seed();
 				}
 
 				void pass_time() {

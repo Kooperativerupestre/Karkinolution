@@ -234,6 +234,16 @@ namespace KShared {
 					return Vec2{generate(min.x, max.x), generate(min.y, max.y)};
 				}
 
+				template <std::uniform_random_bit_generator Engine, std::floating_point T>
+				T generate(Engine &engine, T min, T max) {
+					return std::uniform_real_distribution<T>{min, max}(engine);
+				}
+
+				template <std::uniform_random_bit_generator Engine, std::integral T>
+				T generate(Engine &engine, T min, T max) {
+					return std::uniform_int_distribution<T>{min, max}(engine);
+				}
+
 				template <std::floating_point T> T generate() {
 					const auto limit     = std::numeric_limits<T>();
 					const auto magnitude = std::uniform_real_distribution<T>(0, limit.max())(kglobal_engine.engine());

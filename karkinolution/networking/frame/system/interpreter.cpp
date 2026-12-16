@@ -14,7 +14,10 @@ namespace Karkinolution::Networking::Frames::System::Interpreter {
 		SRI::Bytes SRI::serialize(const Karkinolution::World::WorldPreset &preset) {
 			Bytes bytes{};
 			KShared::Binary::Utils::append_bytes(bytes,
-												 KShared::Binary::Serializer::serialize(preset.seed),
+												 KShared::Binary::Serializer::serialize(preset.seed.has_value()),
+												 SRI::Layout::HasSeed::OFFSET);
+			KShared::Binary::Utils::append_bytes(bytes,
+												 KShared::Binary::Serializer::serialize(preset.seed.value_or(0)),
 												 SRI::Layout::Seed::OFFSET);
 			KShared::Binary::Utils::append_bytes(bytes,
 												 UnitsSRI::serialize_size(preset.size),
@@ -27,8 +30,12 @@ namespace Karkinolution::Networking::Frames::System::Interpreter {
 
 		Karkinolution::World::WorldPreset DSI::deserialize(const std::vector<std::byte> &bytes, std::size_t offset) {
 			return Karkinolution::World::WorldPreset{
-				.seed    = KShared::Binary::Deserializer::deserialize<int>(bytes, offset + SRI::Layout::Seed::OFFSET),
-				.size    = UnitsDSI::deserialize_size(bytes, offset + SRI::Layout::Size::OFFSET),
+				.seed = KShared::Binary::Deserializer::deserialize<bool>(bytes, offset + SRI::Layout::HasSeed::OFFSET)
+					? std::optional<int>{KShared::Binary::Deserializer::deserialize<int>(
+						  bytes,
+						  offset + SRI::Layout::Seed::OFFSET)}
+					: std::nullopt,
+				.size = UnitsDSI::deserialize_size(bytes, offset + SRI::Layout::Size::OFFSET),
 				.epsilon = KShared::Binary::Deserializer::read_float(bytes, offset + SRI::Layout::Epsilon::OFFSET)};
 		}
 	} // namespace WorldPreset

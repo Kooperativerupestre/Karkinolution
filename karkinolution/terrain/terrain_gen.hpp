@@ -5,6 +5,7 @@
 #include <FastNoise/FastNoise.h>
 #include <karkinolution/terrain/soil/soil.hpp>
 #include <karkinolution/terrain/terrain.hpp>
+#include <random>
 #include <shared/math/geometry/models.hpp>
 #include <shared/math/physic/vec/model.hpp>
 
@@ -27,6 +28,14 @@ namespace Karkinolution {
 								  float                             epsilon,
 								  double                            min_factor = 0.55,
 								  double                            max_factor = 0.65);
+
+			Territory gen_terrain(const KShared::Math::Units::Size &size,
+								  int                               seed,
+								  float                             scale,
+								  float                             epsilon,
+								  double                            min_factor,
+								  double                            max_factor,
+								  std::mt19937_64                  &engine);
 
 
 		} // namespace TerrainFactory

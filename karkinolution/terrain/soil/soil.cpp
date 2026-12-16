@@ -20,12 +20,19 @@ namespace Karkinolution::Terrain::Soil {
 
 	SoilPiece
 	SoilF::gen_soil_piece(SoilTypes s_t, const KShared::Math::Geometry::Radius &radius, const Vec2 &position) {
+		return gen_soil_piece(s_t, radius, position, KShared::Functional::KRandom::kglobal_engine.engine());
+	}
+
+	SoilPiece SoilF::gen_soil_piece(SoilTypes                              s_t,
+									const KShared::Math::Geometry::Radius &radius,
+									const Vec2                            &position,
+									std::mt19937_64                       &engine) {
 
 		SoilPiece soil{.radius = radius};
 
 		soil.position = position;
 		soil.type     = s_t;
-		soil.id       = KShared::Core::Id::gen_id();
+		soil.id       = KShared::Core::Id::gen_id(engine);
 
 		const auto &blueprint = blueprints[s_t];
 
