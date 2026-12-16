@@ -10,6 +10,7 @@
 #include <karkinolution/organism/entities/creature/creature.hpp>
 #include <karkinolution/organism/entities/creature/ontology.hpp>
 #include <karkinolution/organism/values.hpp>
+#include <random>
 #include <variant>
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
@@ -72,7 +73,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 
 	namespace PlannerNothing {
 		NothingPresets
-		plan(const Creature                                                                    &creature,
+		plan(std::mt19937_64                                                                   &engine,
+			 const Creature                                                                    &creature,
 			 const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
 	} // namespace PlannerNothing
 
@@ -80,10 +82,12 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 
 	namespace Planner {
 		AllIntentPresets
-		resolve_intent(const Creature                                                                    &creature,
+		resolve_intent(std::mt19937_64                                                                   &engine,
+					   const Creature                                                                    &creature,
 					   const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
 		std::optional<Actions::AllPresets>
-		plan(const Creature                                                                    &creature,
+		plan(std::mt19937_64                                                                   &engine,
+			 const Creature                                                                    &creature,
 			 const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
 	} // namespace Planner
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts

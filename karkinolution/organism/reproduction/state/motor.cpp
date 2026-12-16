@@ -23,14 +23,15 @@ namespace Karkinolution::Organisms::Entities::Reproduction::State::Motor {
 		}
 	}
 
-	void prepair_to_conceive(Karkinolution::Organisms::Entities::Creature::Creature &creature) {
+	void prepair_to_conceive(std::mt19937_64                                        &engine,
+							 Karkinolution::Organisms::Entities::Creature::Creature &creature) {
 		Validator::has_uterus(creature.body.reproduction.state);
 		Validator::is_not_pregnant(creature.body.reproduction.state);
 
 		auto &uterus = std::get<Karkinolution::Organisms::Entities::Reproduction::Uterus::Uterus>(
 			creature.body.reproduction.state.state);
 
-		auto number_of_children = State::Physiology::get_children_count(creature);
+		auto number_of_children = State::Physiology::get_children_count(engine, creature);
 		Karkinolution::Organisms::Entities::Reproduction::Uterus::Motor::transfer_energy_to_uterus(
 			creature,
 			KShared::Math::LV::CT::NormalizedValue<float>(0.3f),
@@ -47,7 +48,8 @@ namespace Karkinolution::Organisms::Entities::Reproduction::State::Motor {
 	}
 
 	std::variant<Karkinolution::Organisms::Entities::Embryo::Embryo, ConceiveOutput>
-	conceive(Karkinolution::Organisms::Entities::Creature::Creature &female,
+	conceive(std::mt19937_64                                        &engine,
+			 Karkinolution::Organisms::Entities::Creature::Creature &female,
 			 Karkinolution::Organisms::Entities::Creature::Creature &male) {
 		Validator::has_uterus(female.body.reproduction.state);
 		auto &uterus = std::get<Karkinolution::Organisms::Entities::Reproduction::Uterus::Uterus>(
@@ -57,15 +59,15 @@ namespace Karkinolution::Organisms::Entities::Reproduction::State::Motor {
 			return ConceiveOutput::ALREADY_PREGNANT;
 		}
 
-		prepair_to_conceive(female);
+		prepair_to_conceive(engine, female);
 
 		auto &pregnant_uterus = uterus.get_pregnant_uterus();
 
-		int children_count = State::Physiology::get_children_count(female);
+		int children_count = State::Physiology::get_children_count(engine, female);
 
 		for (int i = 0; i < children_count; i++) {
 			Karkinolution::Organisms::Entities::Embryo::Embryo embryo =
-				State::Physiology::generate_embryo(female, male);
+				State::Physiology::generate_embryo(engine, female, male);
 			pregnant_uterus.embryos.push_back(embryo.id);
 			return embryo;
 		}

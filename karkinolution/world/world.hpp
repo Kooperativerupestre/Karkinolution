@@ -40,6 +40,7 @@ namespace Karkinolution {
 				Karkinolution::Terrain::Territory                    territory;
 				int                                                  time = 0;
 
+				// Identity stays globally generated so equal simulation seeds still produce distinct worlds.
 				WorldId id;
 
 			public:

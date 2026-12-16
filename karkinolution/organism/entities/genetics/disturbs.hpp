@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <karkinolution/organism/entities/genetics/genetic.hpp>
 #include <shared/functional/k_random.hpp>
@@ -11,8 +12,7 @@ namespace Karkinolution {
 			namespace Genetic {
 				namespace Disturbs {
 					using KRandom::SuppressContext;
-					// Scramble base values - use either max_base or min_base, not both, to avoid
-					// inconsistent behavior (e.g., 1.05f with 0.70f)
+					// Scramble contexts hold interval endpoints; sampling normalizes their order.
 					inline constexpr float LOW_SCRAMBLE_MAX_BASE      = 1.05f;
 					inline constexpr float LOW_SCRAMBLE_MIN_BASE      = 0.95f;
 					inline constexpr float HIGH_DISTANCE_MULTIPLIER   = 1.0f;
@@ -61,30 +61,36 @@ namespace Karkinolution {
 							ScrambleContext{.max_base = 0.97f, .min_base = 1.03f, .distance_multiplier = 0.6f};
 					} // namespace StandardContexts
 
-					template <typename T, typename U> float scramble(T e_v1, U e_v2, const ScrambleContext &context) {
+					template <typename T, typename U>
+					float scramble(std::mt19937_64 &engine, T e_v1, U e_v2, const ScrambleContext &context) {
 						float v1 = static_cast<float>(e_v1);
 						float v2 = static_cast<float>(e_v2);
 
-						KRandom::RandomGenerators::suppress_one(v1, v2, context.suppress_context);
+						KRandom::RandomGenerators::suppress_one(engine, v1, v2, context.suppress_context);
 
-						float inheritance_factor = (v1 + v2) / 2.0f;
-						float distance           = std::abs(v1 - v2) * context.distance_multiplier;
+						float       inheritance_factor = (v1 + v2) / 2.0f;
+						float       distance           = std::abs(v1 - v2) * context.distance_multiplier;
+						const float base_min           = std::min(context.min_base, context.max_base);
+						const float base_max           = std::max(context.min_base, context.max_base);
 
 						float value =
-							inheritance_factor * KRandom::RandomGenerators::generate(context.min_base, context.max_base)
-							+ KRandom::RandomGenerators::generate(-distance, distance);
+							inheritance_factor * KRandom::RandomGenerators::generate(engine, base_min, base_max)
+							+ KRandom::RandomGenerators::generate(engine, -distance, distance);
 
 						for (int i = 0; i < context.mutations_counts; i++) {
-							value *= KRandom::RandomGenerators::generate(context.min_base, context.max_base);
+							value *= KRandom::RandomGenerators::generate(engine, base_min, base_max);
 						}
 						return value;
 					}
 
-					template <std::integral T> T time_scramble(T v1, T v2, const TimeScrambleContext<T> &context) {
-						T value = 0;
+					template <std::integral T>
+					T time_scramble(std::mt19937_64 &engine, T v1, T v2, const TimeScrambleContext<T> &context) {
+						T       value    = 0;
+						const T base_min = std::min(context.min_base, context.max_base);
+						const T base_max = std::max(context.min_base, context.max_base);
 
 						for (int i = 0; i < context.mutation_counts; i++) {
-							value += KRandom::RandomGenerators::generate(context.min_base, context.max_base);
+							value += KRandom::RandomGenerators::generate(engine, base_min, base_max);
 						}
 						return value;
 					}

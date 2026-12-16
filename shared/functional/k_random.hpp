@@ -76,6 +76,27 @@ namespace KShared {
 				return range[dist(kglobal_engine.engine())];
 			}
 
+			template <std::uniform_random_bit_generator Engine, std::ranges::forward_range Range>
+			decltype(auto) choice(Engine &engine, Range &&range) {
+				const auto size = std::ranges::distance(range);
+				if (size <= 0) {
+					throw std::invalid_argument("Cannot choose from an empty range");
+				}
+				std::uniform_int_distribution<std::ranges::range_difference_t<Range>> dist(0, size - 1);
+				auto                                                                  it = std::ranges::begin(range);
+				std::ranges::advance(it, dist(engine));
+				return *it;
+			}
+
+			template <std::uniform_random_bit_generator Engine, typename T>
+			T choice(Engine &engine, std::initializer_list<T> list) {
+				if (list.size() == 0) {
+					throw std::invalid_argument("Cannot choose from an empty list");
+				}
+				std::uniform_int_distribution<size_t> dist(0, list.size() - 1);
+				return *(list.begin() + dist(engine));
+			}
+
 			template <std::ranges::forward_range Range>
 				requires(!std::ranges::random_access_range<Range> && std::ranges::sized_range<Range>)
 			decltype(auto) choice(Range &&range) {
@@ -162,6 +183,40 @@ namespace KShared {
 				return selected;
 			}
 
+			template <std::uniform_random_bit_generator Engine, typename ItemsContainer, typename WeightsContainer>
+			auto choices(Engine &engine, ItemsContainer &&items, WeightsContainer &&weights, size_t k) {
+				using ItemType = typename std::remove_reference_t<ItemsContainer>::value_type;
+				if (std::ranges::distance(items) != std::ranges::distance(weights)) {
+					throw std::invalid_argument("Items and weights size mismatch");
+				}
+				if (k == 0) {
+					return std::vector<ItemType>{};
+				}
+				if (std::ranges::empty(items)) {
+					throw std::invalid_argument("Cannot choose from empty items");
+				}
+				double total_weight = 0.0;
+				for (const auto weight : weights) {
+					if (weight < 0) {
+						throw std::invalid_argument("Weights must be non-negative");
+					}
+					total_weight += static_cast<double>(weight);
+				}
+				if (total_weight <= 0.0) {
+					throw std::invalid_argument("Sum of weights must be positive");
+				}
+				std::discrete_distribution<size_t> dist(std::ranges::begin(weights), std::ranges::end(weights));
+				std::vector<ItemType>              selected;
+				selected.reserve(k);
+				for (size_t i = 0; i < k; ++i) {
+					auto it = std::ranges::begin(items);
+					std::ranges::advance(it,
+										 static_cast<std::ranges::range_difference_t<ItemsContainer>>(dist(engine)));
+					selected.push_back(*it);
+				}
+				return selected;
+			}
+
 			template <typename ItemsContainer> auto choices(const ItemsContainer &items, size_t k) {
 				using ItemType = std::decay_t<decltype(*std::begin(items))>;
 
@@ -175,9 +230,21 @@ namespace KShared {
 				return choices(items, uniform_weights, k);
 			}
 
-			template <typename T, typename U> bool choice_bool(T true_weight, U false_weight) {
+			template <typename T, typename U>
+				requires(!std::uniform_random_bit_generator<std::remove_cvref_t<T>>)
+			bool choice_bool(T true_weight, U false_weight) {
 				auto weights = {true_weight, false_weight};
 				return choices(std::array<bool, 2>{true, false}, weights, 1)[0];
+			}
+
+			template <std::uniform_random_bit_generator Engine, typename T, typename U>
+			bool choice_bool(Engine &engine, T true_weight, U false_weight) {
+				return choices(engine, std::array<bool, 2>{true, false}, std::array{true_weight, false_weight}, 1)[0];
+			}
+
+			template <std::uniform_random_bit_generator Engine, typename T>
+			bool choice_bool(Engine &engine, T true_weight) {
+				return choice_bool(engine, true_weight, 1 - true_weight);
 			}
 
 			template <typename T> bool choice_bool(const std::array<T, 2> &weights) {
@@ -230,10 +297,6 @@ namespace KShared {
 					return std::uniform_int_distribution<T>{min, max}(kglobal_engine.engine());
 				}
 
-				inline Vec2 generate(const Vec2 &min, const Vec2 &max) {
-					return Vec2{generate(min.x, max.x), generate(min.y, max.y)};
-				}
-
 				template <std::uniform_random_bit_generator Engine, std::floating_point T>
 				T generate(Engine &engine, T min, T max) {
 					return std::uniform_real_distribution<T>{min, max}(engine);
@@ -242,6 +305,10 @@ namespace KShared {
 				template <std::uniform_random_bit_generator Engine, std::integral T>
 				T generate(Engine &engine, T min, T max) {
 					return std::uniform_int_distribution<T>{min, max}(engine);
+				}
+
+				inline Vec2 generate(const Vec2 &min, const Vec2 &max) {
+					return Vec2{generate(min.x, max.x), generate(min.y, max.y)};
 				}
 
 				template <std::floating_point T> T generate() {
@@ -273,6 +340,12 @@ namespace KShared {
 					return v1 + (v2 - v1) * bias;
 				}
 
+				template <std::uniform_random_bit_generator Engine, typename T, typename U>
+				float inheritance(Engine &engine, T v1, U v2) {
+					const float bias = generate(engine, 0.0f, 1.0f);
+					return v1 + (v2 - v1) * bias;
+				}
+
 				template <typename T, typename U> float inheritance(T v1, U v2, float bias) {
 					return v1 + (v2 - v1) * bias;
 				}
@@ -283,6 +356,19 @@ namespace KShared {
 						v1 *= context.suppressed_multiplier;
 						return SupressOneOutput::V1_HAS_SUPRESSED;
 					} else if (choice_bool(context.chance_of_v2_being_suppressed.value())) {
+						v2 *= context.suppressed_multiplier;
+						return SupressOneOutput::V2_HAS_SUPRESSED;
+					} else {
+						return SupressOneOutput::NOTHING_HAS_SUPRESSED;
+					}
+				}
+
+				template <std::uniform_random_bit_generator Engine, typename T, typename U>
+				SupressOneOutput suppress_one(Engine &engine, T &v1, U &v2, const SuppressContext &context) {
+					if (choice_bool(engine, context.chance_of_v1_being_suppressed.value())) {
+						v1 *= context.suppressed_multiplier;
+						return SupressOneOutput::V1_HAS_SUPRESSED;
+					} else if (choice_bool(engine, context.chance_of_v2_being_suppressed.value())) {
 						v2 *= context.suppressed_multiplier;
 						return SupressOneOutput::V2_HAS_SUPRESSED;
 					} else {

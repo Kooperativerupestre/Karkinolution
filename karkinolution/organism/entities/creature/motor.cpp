@@ -53,7 +53,9 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception,
 		Karkinolution::World::World                                                       &world) {
 		const auto preset_ =
-			Karkinolution::Organisms::Entities::Creature::Brain::Instincts::Planner::plan(creature, perception);
+			Karkinolution::Organisms::Entities::Creature::Brain::Instincts::Planner::plan(world.random_engine_ref(),
+																						  creature,
+																						  perception);
 
 		if (!preset_.has_value()) {
 			return std::nullopt;

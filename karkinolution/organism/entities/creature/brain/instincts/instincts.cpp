@@ -178,9 +178,10 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	}
 
 	NothingPresets PlannerNothing::plan(
+		std::mt19937_64                                                                   &engine,
 		const Creature                                                                    &creature,
 		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception) {
-		bool const want_to_move = KShared::Functional::KRandom::choice_bool(0.5, 0.5);
+		bool const want_to_move = KShared::Functional::KRandom::choice_bool(engine, 0.5, 0.5);
 
 		if (want_to_move) {
 			const Vec2 new_coord = creature.position + Vec2{1.0, 0.0};
@@ -190,10 +191,11 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	}
 
 	std::variant<FindFoodPresets, NothingPresets> Planner::resolve_intent(
+		std::mt19937_64                                                                   &engine,
 		const Creature                                                                    &creature,
 		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception) {
 		if (creature.brain.intent().type == Intents::IntentTypes::NOTHING) {
-			return PlannerNothing::plan(creature, perception);
+			return PlannerNothing::plan(engine, creature, perception);
 		} else if (creature.brain.intent().type == Intents::IntentTypes::FIND_FOOD) {
 			return PlannerFindFood::plan(creature, perception);
 		}
@@ -202,9 +204,10 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	}
 
 	std::optional<Actions::AllPresets>
-	Planner::plan(const Creature                                                                    &creature,
+	Planner::plan(std::mt19937_64                                                                   &engine,
+				  const Creature                                                                    &creature,
 				  const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception) {
-		const auto output = resolve_intent(creature, perception);
+		const auto output = resolve_intent(engine, creature, perception);
 
 		if (std::holds_alternative<FindFoodPresets>(output)) {
 			const auto &preset = std::get<FindFoodPresets>(output);

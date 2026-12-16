@@ -73,6 +73,12 @@ layouts, and frame models belong under `karkinolution/networking/frame/`. See
 simulation instance. `WorldStorage` uses exclusive leases so that a connected server session cannot concurrently
 mutate the same world through another connection. Lease destruction returns ownership automatically.
 
+Each `World` owns the pseudo-random engine used by terrain variation and stochastic simulation operations in Brain,
+Genetics, and reproduction. An explicit `WorldPreset.seed` starts that stream reproducibly; an absent seed creates a
+random stream. Passing the engine into those operations isolates one world's random sequence from unrelated global
+draws, so replay requires the same seed and operation order. IDs remain on the shared ID generator because they identify
+objects across worlds and must not collide merely because two worlds share a simulation seed.
+
 ### Domain models and execution
 
 The domain folders describe what exists and what it can do:

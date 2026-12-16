@@ -14,11 +14,11 @@
 #include <shared/functional/k_random.hpp>
 
 namespace Karkinolution::Organisms::Entities::Reproduction::State {
-	int Physiology::get_children_count(Creature::Creature &creature) {
+	int Physiology::get_children_count(std::mt19937_64 &engine, Creature::Creature &creature) {
 		std::poisson_distribution<int> distribution(
 			creature.genome.creature_genome.reproductive.average_children_count);
 
-		return distribution(KRandom::kglobal_engine.engine());
+		return distribution(engine);
 		// Poisson distribution is used here because repeated samples converge to the specified
 		// mean.
 	}
@@ -38,11 +38,12 @@ namespace Karkinolution::Organisms::Entities::Reproduction::State {
 		return total_energy;
 	}
 
-	Entities::Embryo::Embryo Physiology::generate_embryo(const Entities::Creature::Creature &female,
+	Entities::Embryo::Embryo Physiology::generate_embryo(std::mt19937_64                    &engine,
+														 const Entities::Creature::Creature &female,
 														 const Entities::Creature::Creature &male) {
 		Karkinolution::Organisms::Entities::Creature::Validator::is_same_specie(female, male);
 
-		Entities::Genetic::Genome new_genome = Entities::Genetic::Motor::crossover(female.genome, male.genome);
+		Entities::Genetic::Genome new_genome = Entities::Genetic::Motor::crossover(engine, female.genome, male.genome);
 
 		auto average_max_energy = new_genome.calculate_embryo_average_max_energy();
 		auto average_area       = new_genome.calculate_embryo_average_area();
