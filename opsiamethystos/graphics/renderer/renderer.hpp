@@ -88,7 +88,7 @@ namespace Opsiamethystos::Graphics {
 			// rotation (measured in degrees), and tint.
 			static void draw_texture(const Graphics::Texture                 &texture,
 									 const Math::Geometry::Position          &position,
-									 GenericLimitedValue<float, 360.0f, 0.1f> rotation,
+									 GenericLimitedValue<float, 360.0f, 0.0f> rotation,
 									 GreaterThanZeroValue<float>              scale,
 									 const KShared::Colors::Color            &tint);
 
@@ -96,7 +96,7 @@ namespace Opsiamethystos::Graphics {
 			// and rotation (measured in degrees), preserving the texture's original tint.
 			static void draw_texture(const Graphics::Texture                 &texture,
 									 const Math::Geometry::Position          &position,
-									 GenericLimitedValue<float, 360.0f, 0.1f> rotation,
+									 GenericLimitedValue<float, 360.0f, 0.0f> rotation,
 									 GreaterThanZeroValue<float>              scale);
 	};
 

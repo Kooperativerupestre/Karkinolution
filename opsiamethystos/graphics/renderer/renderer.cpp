@@ -169,7 +169,7 @@ namespace Opsiamethystos::Graphics {
 
 	void Renderer::draw_texture(const Graphics::Texture                 &texture,
 								const Math::Geometry::Position          &position,
-								GenericLimitedValue<float, 360.0f, 0.1f> rotation,
+								GenericLimitedValue<float, 360.0f, 0.0f> rotation,
 								GreaterThanZeroValue<float>              scale,
 								const KShared::Colors::Color            &tint) {
 		DrawTextureEx(texture.impl->texture,
@@ -181,7 +181,7 @@ namespace Opsiamethystos::Graphics {
 
 	void Renderer::draw_texture(const Graphics::Texture                 &texture,
 								const Math::Geometry::Position          &position,
-								GenericLimitedValue<float, 360.0f, 0.1f> rotation,
+								GenericLimitedValue<float, 360.0f, 0.0f> rotation,
 								GreaterThanZeroValue<float>              scale) {
 		// White here means that the default tint should be preserved.
 		draw_texture(texture, position, rotation, scale, KShared::Colors::Presets::White);
