@@ -16,6 +16,12 @@ namespace Opsiamethystos::Graphics {
 
 */
 
+	class RotationMeasure : public GenericLimitedValue<float, 360.0f, 0.0f> {
+		public:
+
+			using GenericLimitedValue::GenericLimitedValue;
+	};
+
 	class Renderer {
 		public:
 
@@ -85,19 +91,19 @@ namespace Opsiamethystos::Graphics {
 									 const KShared::Colors::Color   &tint);
 
 			// Draws the texture with a configurable scale multiplier for its dimensions,
-			// rotation (measured in degrees), and tint.
-			static void draw_texture(const Graphics::Texture                 &texture,
-									 const Math::Geometry::Position          &position,
-									 GenericLimitedValue<float, 360.0f, 0.0f> rotation,
-									 GreaterThanZeroValue<float>              scale,
-									 const KShared::Colors::Color            &tint);
+			// rotation (measured in degrees, clockwise), and tint.
+			static void draw_texture(const Graphics::Texture        &texture,
+									 const Math::Geometry::Position &position,
+									 RotationMeasure                 rotation,
+									 GreaterThanZeroValue<float>     scale,
+									 const KShared::Colors::Color   &tint);
 
 			// Draws the texture with a configurable scale multiplier for its dimensions
-			// and rotation (measured in degrees), preserving the texture's original tint.
-			static void draw_texture(const Graphics::Texture                 &texture,
-									 const Math::Geometry::Position          &position,
-									 GenericLimitedValue<float, 360.0f, 0.0f> rotation,
-									 GreaterThanZeroValue<float>              scale);
+			// and rotation (measured in degrees, clockwise, preserving the texture's original tint.
+			static void draw_texture(const Graphics::Texture        &texture,
+									 const Math::Geometry::Position &position,
+									 RotationMeasure                 rotation,
+									 GreaterThanZeroValue<float>     scale);
 	};
 
 } // namespace Opsiamethystos::Graphics
