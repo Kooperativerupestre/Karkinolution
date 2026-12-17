@@ -6,7 +6,7 @@ It is **not** a world-sandbox project: it does not aim to simulate realistic ter
 
 ## Platform Support
 
-The project is currently developed by Koöperative Rüpestrën on Kubuntu, so Linux is the most reliably supported platform: every change is tested there directly. Windows (MSVC) and macOS (AppleClang) are also supported. The test suite runs across all three, combining tools where available (sanitizers, ThreadSanitizer, Valgrind).
+The project is currently developed by Koöperative Rüpestrën on Kubuntu, so Linux is the most reliably supported platform: every change is tested there directly. Windows 10 22H2 (build 19045) or newer (MSVC) and macOS (AppleClang) are also supported. The test suite runs across all three, combining tools where available (sanitizers, ThreadSanitizer, Valgrind).
 
 Known limitations:
 

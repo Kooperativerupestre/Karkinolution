@@ -7,6 +7,7 @@ Run every command from the repository root. This page covers the first run. The 
 
 * CMake 3.28 or newer
 * Ninja
+* Windows 10 22H2 (build 19045) or newer (when building on Windows with MSVC)
 * Clang 21 with GCC 16's libstdc++ headers and libraries. The presets select
   `clang-21` and configure `-stdlib=libstdc++ --gcc-toolchain=/usr`.
   The `clang-libcxx-` and `appleclang-` presets use `-stdlib=libc++ -fexperimental-library` (Apple Clang:
