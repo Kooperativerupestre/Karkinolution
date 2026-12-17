@@ -1,4 +1,5 @@
 #pragma once
+#include "opsiamethystos/graphics/texture.hpp"
 #include "shared/core/color.hpp"
 #include "shared/math/stats/compile_values.hpp"
 
@@ -73,6 +74,10 @@ namespace Opsiamethystos::Graphics {
 										 const GreaterThanZeroValue<int> &font_size,
 										 const KShared::Colors::Color    &color);
 			static void draw_simple_text(const Graphics::Models::SimpleText &simple_text);
+			// Draws the texture while preserving its original tint.
+			static void draw_texture(const Graphics::Texture &texture, const Math::Geometry::Position &position);
+			// Draws the texture while preserving its original tint.
+			static void draw_texture(const Graphics::Texture &texture, float x_pos, float y_pos);
 	};
 
 } // namespace Opsiamethystos::Graphics

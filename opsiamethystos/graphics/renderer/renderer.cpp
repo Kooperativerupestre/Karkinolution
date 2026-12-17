@@ -5,7 +5,9 @@
 #include "shared/math/stats/compile_values.hpp"
 
 #include <cmath>
+#include <opsiamethystos/graphics/internal/texture_impl.hpp>
 #include <opsiamethystos/graphics/renderer/renderer.hpp>
+#include <opsiamethystos/graphics/texture.hpp>
 #include <raylib.h>
 
 namespace Opsiamethystos::Graphics {
@@ -149,4 +151,11 @@ namespace Opsiamethystos::Graphics {
 	void Renderer::draw_simple_text(const Graphics::Models::SimpleText &simple_text) {
 		draw_simple_text(simple_text.text, simple_text.position, simple_text.font_size, simple_text.color);
 	}
+
+	void Renderer::draw_texture(const Graphics::Texture &texture, const Math::Geometry::Position &position) {
+		// White here means that the default tint should be preserved.
+		// TODO: Add an overload that accepts a configurable tint (using KShared::Core::Color).
+		DrawTexture(texture.impl->texture, position.x, position.y, WHITE);
+
+	} // namespace Opsiamethystos
 } // namespace Opsiamethystos::Graphics
