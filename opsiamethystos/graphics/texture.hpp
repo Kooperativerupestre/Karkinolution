@@ -4,9 +4,11 @@
 #include <string>
 
 namespace Opsiamethystos {
-	class Renderer;
+
 
 	namespace Graphics {
+		class Renderer;
+
 		/*
 		The Opsiámethystos Texture will use the PImpl idiom to hide its implementation, following Opsiámethystos' rule
 		of avoiding Raylib includes in .hpp files to prevent it from spreading throughout the project. Additionally,
