@@ -24,6 +24,7 @@ if (OPSIAMETHYSTOS_TEST_SOURCES)
     )
 
     gtest_discover_tests(opsiamethystos_tests
+        DISCOVERY_TIMEOUT 30
         PROPERTIES LABELS "opsiamethystos"
     )
 endif ()
@@ -51,6 +52,7 @@ if (KARKINOLUTION_CORE_TEST_SOURCES)
     )
 
     gtest_discover_tests(karkinolution_core_tests
+        DISCOVERY_TIMEOUT 30
         PROPERTIES LABELS "karkinolution_core"
     )
 endif ()
@@ -78,6 +80,7 @@ if (KSHARED_TEST_SOURCES)
     )
 
     gtest_discover_tests(kshared_tests
+        DISCOVERY_TIMEOUT 30
         PROPERTIES LABELS "kshared"
     )
 endif ()
@@ -106,6 +109,7 @@ if (KARKINOLUTION_BUILD_APP)
         )
 
         gtest_discover_tests(karkinolution_app_tests
+            DISCOVERY_TIMEOUT 30
             PROPERTIES LABELS "app"
         )
     endif ()
