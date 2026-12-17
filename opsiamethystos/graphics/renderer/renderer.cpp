@@ -8,7 +8,7 @@
 #include <opsiamethystos/graphics/renderer/renderer.hpp>
 #include <raylib.h>
 
-namespace Opsiamethystos {
+namespace Opsiamethystos::Graphics {
 	Renderer::Scissor::Scissor(const Math::Geometry::Rectangle &rectangle) {
 		const int left   = static_cast<int>(std::floor(rectangle.left().value));
 		const int top    = static_cast<int>(std::floor(rectangle.top().value));
@@ -149,4 +149,4 @@ namespace Opsiamethystos {
 	void Renderer::draw_simple_text(const Graphics::Models::SimpleText &simple_text) {
 		draw_simple_text(simple_text.text, simple_text.position, simple_text.font_size, simple_text.color);
 	}
-} // namespace Opsiamethystos
+} // namespace Opsiamethystos::Graphics

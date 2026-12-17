@@ -6,7 +6,7 @@
 #include <opsiamethystos/math/geometry/geometry.hpp>
 #include <string>
 
-namespace Opsiamethystos {
+namespace Opsiamethystos::Graphics {
 	/*
 	Even though all methods are static, Render is not a namespace (not anymore, since it used to be one), because
 	Render needs to be a friend of the Texture class so it can access its underlying implementation in order to
@@ -75,4 +75,4 @@ namespace Opsiamethystos {
 			static void draw_simple_text(const Graphics::Models::SimpleText &simple_text);
 	};
 
-} // namespace Opsiamethystos
+} // namespace Opsiamethystos::Graphics
