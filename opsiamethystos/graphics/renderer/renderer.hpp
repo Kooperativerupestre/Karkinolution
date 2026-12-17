@@ -78,6 +78,11 @@ namespace Opsiamethystos::Graphics {
 			static void draw_texture(const Graphics::Texture &texture, const Math::Geometry::Position &position);
 			// Draws the texture while preserving its original tint.
 			static void draw_texture(const Graphics::Texture &texture, float x_pos, float y_pos);
+
+			// Draws the texture with tint
+			static void draw_texture(const Graphics::Texture        &texture,
+									 const Math::Geometry::Position &position,
+									 const KShared::Colors::Color   &tint);
 	};
 
 } // namespace Opsiamethystos::Graphics

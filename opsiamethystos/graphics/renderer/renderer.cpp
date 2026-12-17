@@ -154,11 +154,16 @@ namespace Opsiamethystos::Graphics {
 
 	void Renderer::draw_texture(const Graphics::Texture &texture, const Math::Geometry::Position &position) {
 		// White here means that the default tint should be preserved.
-		// TODO: Add an overload that accepts a configurable tint (using KShared::Core::Color).
 		DrawTexture(texture.impl->texture, position.x, position.y, WHITE);
 	}
 
 	void Renderer::draw_texture(const Graphics::Texture &texture, float x_pos, float y_pos) {
 		draw_texture(texture, Math::Geometry::Position{x_pos, y_pos});
+	}
+
+	void Renderer::draw_texture(const Graphics::Texture        &texture,
+								const Math::Geometry::Position &position,
+								const KShared::Colors::Color   &tint) {
+		DrawTexture(texture.impl->texture, position.x, position.y, Panel::Colors::translate(tint));
 	}
 } // namespace Opsiamethystos::Graphics
