@@ -111,7 +111,10 @@ namespace {
 		return {static_cast<float>(text.size()) * 10.0F, 20.0F};
 	}
 
-	LowLevel::TextInput make_input(ScriptedKeyboard &keyboard, ScriptedMouse &mouse, Measure measure = ten_per_byte) {
+	LowLevel::TextInput make_input(ScriptedKeyboard     &keyboard,
+								   ScriptedMouse        &mouse,
+								   Measure               measure               = ten_per_byte,
+								   std::function<void()> text_changed_callback = {}) {
 		return LowLevel::TextInput{
 			Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{30}},
 			White,
@@ -119,7 +122,10 @@ namespace {
 			KShared::Math::LV::CT::GreaterThanZeroValue<int>{20},
 			keyboard.source(),
 			mouse.source(),
-			std::move(measure)};
+			std::move(measure),
+			std::nullopt,
+			{},
+			std::move(text_changed_callback)};
 	}
 
 	// One frame in which the left button goes down at `position`.
@@ -500,6 +506,58 @@ TEST_F(GuiTextInput, SetTextRejectsMalformedUtf8AndKeepsThePreviousText) {
 
 	input.set_text("n\xC3\xA3o");
 	EXPECT_EQ(input.get_text(), "n\xC3\xA3o");
+}
+
+TEST_F(GuiTextInput, TextChangedCallbackRunsOnceForEachEffectiveKeyboardChange) {
+	std::vector<std::string> changed_texts;
+	LowLevel::TextInput*     observed_input = nullptr;
+	auto callback_input = make_input(keyboard, mouse, ten_per_byte, [&changed_texts, &observed_input] {
+		changed_texts.push_back(observed_input->get_text());
+	});
+	observed_input      = &callback_input;
+	click(callback_input, mouse, right_edge_of_the_box);
+
+	keyboard.typed.push_back(U'a');
+	keyboard.typed.push_back(U'b');
+	callback_input.handle_input(no_origin);
+
+	EXPECT_EQ(changed_texts, (std::vector<std::string>{"a", "ab"}));
+	EXPECT_EQ(callback_input.get_text(), "ab");
+}
+
+TEST_F(GuiTextInput, ProgrammaticTextChangesNotifyOnlyWhenTheValueChanges) {
+	std::vector<std::string> changed_texts;
+	LowLevel::TextInput*     observed_input = nullptr;
+	auto callback_input = make_input(keyboard, mouse, ten_per_byte, [&changed_texts, &observed_input] {
+		changed_texts.push_back(observed_input->get_text());
+	});
+	observed_input      = &callback_input;
+
+	callback_input.set_text("creature");
+	callback_input.set_text("creature");
+	callback_input.clear();
+	callback_input.clear();
+	callback_input.set_text("submitted");
+	EXPECT_EQ(callback_input.extract_input(), "submitted");
+
+	EXPECT_EQ(changed_texts, (std::vector<std::string>{"creature", "", "submitted", ""}));
+}
+
+TEST_F(GuiTextInput, TextChangedCallbackRunsWhenKeyboardDeletionChangesText) {
+	std::vector<std::string> changed_texts;
+	LowLevel::TextInput*     observed_input = nullptr;
+	auto callback_input = make_input(keyboard, mouse, ten_per_byte, [&changed_texts, &observed_input] {
+		changed_texts.push_back(observed_input->get_text());
+	});
+	observed_input      = &callback_input;
+	callback_input.set_text("text");
+	click(callback_input, mouse, right_edge_of_the_box);
+
+	keyboard.pressed = {Keyboard::Key::BACKSPACE};
+	callback_input.handle_input(no_origin);
+
+	EXPECT_EQ(changed_texts, (std::vector<std::string>{"text", "tex"}));
+	EXPECT_EQ(callback_input.get_text(), "tex");
 }
 
 // The box keeps the size the layout gives it, whatever the text.

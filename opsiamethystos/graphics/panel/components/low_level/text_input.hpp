@@ -113,7 +113,10 @@ namespace Opsiamethystos {
 							KShared::Colors::Color                                                   selection_color_;
 							GreaterThanZeroValue<int>                                                font_size_;
 							std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure_;
-							bool                                                                     focused_ = false;
+							// This callback belongs to external consumers; the class must not use it for internal
+							// behavior.
+							std::function<void()> text_changed_callback_;
+							bool                  focused_ = false;
 							// Whether a drag that started with a press inside the box is going on.
 							bool dragging_ = false;
 
@@ -139,6 +142,9 @@ namespace Opsiamethystos {
 
 							// Removes the selected text and puts the cursor and the anchor where it was.
 							void delete_selection();
+
+							// Notifies external consumers only when a complete text operation changed the value.
+							void notify_text_changed_if_changed(const std::string &previous_text);
 
 							// Replaces the selection, if there is one, with `text`, and puts the cursor
 							// after it. `text` must be valid UTF-8 and made only of characters the box
@@ -194,13 +200,19 @@ namespace Opsiamethystos {
 									  std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure =
 										  Drivers::Font::measure_text,
 									  std::optional<KShared::Colors::Color> selection_color = std::nullopt,
-									  std::string                           placeholder     = {});
+									  std::string                           placeholder     = {},
+									  // Lets external consumers attach logic to textual changes; it is optional and
+									  // must not be used for internal class behavior. Consumers can read the current
+									  // value with get_text().
+									  std::function<void()> text_changed_callback = {});
 
 							[[nodiscard]]
 							Math::Geometry::Rectangle get_bounds() const {
 								return background_.get_bounds();
 							}
 
+							// Returns current user-entered text by reference without clearing or transferring it. The
+							// placeholder is presentation-only and is never returned.
 							[[nodiscard]]
 							const std::string &get_text() const noexcept {
 								return text_;

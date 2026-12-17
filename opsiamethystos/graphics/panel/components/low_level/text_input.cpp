@@ -107,7 +107,8 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 								   Drivers::Mouse::Source           mouse,
 								   std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)> measure,
 								   std::optional<KShared::Colors::Color> selection_color,
-								   std::string                           placeholder)
+								   std::string                           placeholder,
+								   std::function<void()>                 text_changed_callback)
 		: background_(bounds, background_color)
 		, placeholder_(std::move(placeholder))
 		, keyboard_(std::move(keyboard))
@@ -117,7 +118,8 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		, selection_color_(
 			  selection_color.value_or(text_color.with_alpha(KShared::Colors::Components::Alpha{selection_opacity})))
 		, font_size_(font_size)
-		, measure_(std::move(measure)) {
+		, measure_(std::move(measure))
+		, text_changed_callback_(std::move(text_changed_callback)) {
 		if (!keyboard_.typed_character) {
 			throw std::invalid_argument("TextInput needs Keyboard::Source::typed_character");
 		}
@@ -183,12 +185,20 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		move_cursor(start, false);
 	}
 
+	void LowLevel::TextInput::notify_text_changed_if_changed(const std::string &previous_text) {
+		if (text_ != previous_text && text_changed_callback_) {
+			text_changed_callback_();
+		}
+	}
+
 	void LowLevel::TextInput::insert_text(const std::string_view text) {
+		const std::string previous_text = text_;
 		if (has_selection()) {
 			delete_selection();
 		}
 		text_.insert(cursor_, text);
 		move_cursor(cursor_ + text.size(), false);
+		notify_text_changed_if_changed(previous_text);
 	}
 
 	void LowLevel::TextInput::paste() {
@@ -331,22 +341,35 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		if (!Utf8::is_valid(text)) {
 			throw std::invalid_argument("TextInput text must be well-formed UTF-8");
 		}
-		text_ = std::move(text);
+		const bool changed = text_ != text;
+		text_              = std::move(text);
 		move_cursor(text_.size(), false);
+		if (changed && text_changed_callback_) {
+			text_changed_callback_();
+		}
 	}
 
 	void LowLevel::TextInput::clear() {
+		const bool changed = !text_.empty();
 		text_.clear();
 		cursor_            = 0;
 		anchor_            = 0;
 		horizontal_scroll_ = 0.0F;
 		dragging_          = false;
+		if (changed && text_changed_callback_) {
+			text_changed_callback_();
+		}
 	}
 
 	std::string LowLevel::TextInput::extract_input() {
+		const bool  changed   = !text_.empty();
 		std::string extracted = std::move(text_);
+		text_.clear();
 		clear();
 		focused_ = false;
+		if (changed && text_changed_callback_) {
+			text_changed_callback_();
+		}
 		return extracted;
 	}
 
@@ -421,7 +444,9 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 				keyboard_.set_clipboard_text(
 					std::string_view{text_}.substr(selection_start(), selection_end() - selection_start()));
 				if (cut) {
+					const std::string previous_text = text_;
 					delete_selection();
+					notify_text_changed_if_changed(previous_text);
 				}
 			}
 		}
@@ -437,22 +462,30 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		// separated group while preserving UTF-8 boundaries.
 		if (keyboard_.key_pressed(Key::BACKSPACE)) {
 			if (has_selection()) {
+				const std::string previous_text = text_;
 				delete_selection();
+				notify_text_changed_if_changed(previous_text);
 			} else if (cursor_ > 0) {
+				const std::string previous_text = text_;
 				const std::size_t start =
 					control ? previous_word_boundary(text_, cursor_) : Utf8::previous_boundary(text_, cursor_);
 				text_.erase(start, cursor_ - start);
 				move_cursor(start, false);
+				notify_text_changed_if_changed(previous_text);
 			}
 		}
 		if (keyboard_.key_pressed(Key::DELETE_FORWARD)) {
 			if (has_selection()) {
+				const std::string previous_text = text_;
 				delete_selection();
+				notify_text_changed_if_changed(previous_text);
 			} else if (cursor_ < text_.size()) {
+				const std::string previous_text = text_;
 				const std::size_t end =
 					control ? next_word_deletion_boundary(text_, cursor_) : Utf8::next_boundary(text_, cursor_);
 				text_.erase(cursor_, end - cursor_);
 				keep_cursor_visible();
+				notify_text_changed_if_changed(previous_text);
 			}
 		}
 	}
