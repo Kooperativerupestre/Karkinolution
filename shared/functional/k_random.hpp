@@ -4,6 +4,7 @@
 #include "shared/math/stats/compile_values.hpp"
 
 #include <array>
+#include <cstdint>
 #include <format>
 #include <optional>
 #include <random>
@@ -42,10 +43,16 @@ namespace KShared {
 
 						std::seed_seq seed_sequence{rd(), rd(), rd(), rd(), rd(), rd(), rd(), rd(), rd(), rd()};
 
-						std::array<Seed, 1> result;
+
+						// We explicitly use uint32_t here to avoid internal type conversion warnings caused by MSVC.
+						// The
+						// size is 2 so that the result can be converted to uint64_t.
+						std::array<uint32_t, 2> result;
 
 						seed_sequence.generate(result.begin(), result.end());
-						return result[0];
+
+						std::uint64_t converted_seed = (static_cast<std::uint64_t>(result[0]) << 32) | result[1];
+						return converted_seed;
 					}
 
 				public:
