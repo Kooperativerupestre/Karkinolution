@@ -83,6 +83,21 @@ namespace Opsiamethystos::Graphics {
 			static void draw_texture(const Graphics::Texture        &texture,
 									 const Math::Geometry::Position &position,
 									 const KShared::Colors::Color   &tint);
+
+			// Draws the texture with a configurable scale multiplier for its dimensions,
+			// rotation (measured in degrees), and tint.
+			static void draw_texture(const Graphics::Texture                 &texture,
+									 const Math::Geometry::Position          &position,
+									 GenericLimitedValue<float, 360.0f, 0.1f> rotation,
+									 GreaterThanZeroValue<float>              scale,
+									 const KShared::Colors::Color            &tint);
+
+			// Draws the texture with a configurable scale multiplier for its dimensions
+			// and rotation (measured in degrees), preserving the texture's original tint.
+			static void draw_texture(const Graphics::Texture                 &texture,
+									 const Math::Geometry::Position          &position,
+									 GenericLimitedValue<float, 360.0f, 0.1f> rotation,
+									 GreaterThanZeroValue<float>              scale);
 	};
 
 } // namespace Opsiamethystos::Graphics
