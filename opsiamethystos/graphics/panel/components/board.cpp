@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <opsiamethystos/graphics/render/render.hpp>
+#include <opsiamethystos/graphics/renderer/renderer.hpp>
 #include <utility>
 
 namespace Opsiamethystos::Graphics::Panel::Components {
@@ -94,19 +94,19 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 					if constexpr (requires { drawable.draw(origin); }) {
 						drawable.draw(origin);
 					} else if constexpr (std::is_same_v<std::remove_cvref_t<decltype(drawable)>, TrianglePrimitive>) {
-						Render::draw_triangle(
+						Renderer::draw_triangle(
 							Math::Geometry::Triangle{
 								{drawable.triangle.a.x + origin.x, drawable.triangle.a.y + origin.y},
 								{drawable.triangle.b.x + origin.x, drawable.triangle.b.y + origin.y},
 								{drawable.triangle.c.x + origin.x, drawable.triangle.c.y + origin.y}},
 							drawable.color);
 					} else if constexpr (std::is_same_v<std::remove_cvref_t<decltype(drawable)>, ArrowPrimitive>) {
-						Render::draw_arrow(drawable.begin + origin,
-										   drawable.end + origin,
-										   drawable.head_length,
-										   drawable.head_half_width,
-										   drawable.thickness,
-										   drawable.color);
+						Renderer::draw_arrow(drawable.begin + origin,
+											 drawable.end + origin,
+											 drawable.head_length,
+											 drawable.head_half_width,
+											 drawable.thickness,
+											 drawable.color);
 					}
 				},
 				primitive);

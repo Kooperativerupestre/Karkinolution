@@ -12,8 +12,10 @@ namespace Opsiamethystos {
 	Render needs to be a friend of the Texture class so it can access its underlying implementation in order to
 	render the texture.
 	This would be impossible with a namespace.
+
 */
-	class Render {
+
+	class Renderer {
 		public:
 
 			class Scissor {
@@ -72,4 +74,5 @@ namespace Opsiamethystos {
 										 const KShared::Colors::Color    &color);
 			static void draw_simple_text(const Graphics::Models::SimpleText &simple_text);
 	};
+
 } // namespace Opsiamethystos

@@ -1,6 +1,6 @@
 #include "opsiamethystos/graphics/panel/components/low_level/drop_box.hpp"
 
-#include "opsiamethystos/graphics/render/render.hpp"
+#include "opsiamethystos/graphics/renderer/renderer.hpp"
 
 #include <stdexcept>
 #include <utility>
@@ -109,9 +109,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::LowLevel {
 	void DropBox::draw(const Math::Geometry::Position &origin) const {
 		const auto field        = field_bounds();
 		const auto screen_field = screen_field_bounds(origin);
-		Render::draw_rectangle(screen_field, background_color_);
-		const Render::Scissor clip{screen_field};
-		Render::draw_simple_text(
+		Renderer::draw_rectangle(screen_field, background_color_);
+		const Renderer::Scissor clip{screen_field};
+		Renderer::draw_simple_text(
 			list_box_.get_selected(),
 			Math::Geometry::Position{field.left().value + origin.x + text_padding,
 									 field.position.y + origin.y - static_cast<float>(font_size_.value()) / 2.0F},

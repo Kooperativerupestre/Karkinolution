@@ -1,7 +1,7 @@
 #include "opsiamethystos/graphics/panel/components/utf8.hpp"
 
 #include <opsiamethystos/graphics/panel/components/low_level/text_input.hpp>
-#include <opsiamethystos/graphics/render/render.hpp>
+#include <opsiamethystos/graphics/renderer/renderer.hpp>
 #include <stdexcept>
 #include <utility>
 
@@ -494,11 +494,11 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		background_.draw(origin);
 
 		{
-			const Render::Scissor clip{screen_bounds(origin)};
+			const Renderer::Scissor clip{screen_bounds(origin)};
 
 			// The highlight goes after the background and before the text, so the text stays on top.
 			if (const auto selection = selection_bounds(origin)) {
-				Render::draw_rectangle(*selection, selection_color_);
+				Renderer::draw_rectangle(*selection, selection_color_);
 			}
 
 			// The default Raylib font is as tall as its font size, so the font size is used to
@@ -510,26 +510,27 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 			// text_, so editing and get_text() cannot observe presentation state.
 			const bool         show_placeholder = text_.empty() && !focused_ && !placeholder_.empty();
 			const std::string &displayed_text   = show_placeholder ? placeholder_ : text_;
-			Render::draw_simple_text(displayed_text,
-									 Math::Geometry::Position{x, y},
-									 font_size_,
-									 show_placeholder ? placeholder_color_ : text_color_);
+			Renderer::draw_simple_text(displayed_text,
+									   Math::Geometry::Position{x, y},
+									   font_size_,
+									   show_placeholder ? placeholder_color_ : text_color_);
 
 			if (focused_) {
 				// The cursor is always visible while focused. Blinking needs an injected time source
 				// so tests can control when it is hidden and shown.
 				const float cursor_screen_x = cursor_x() + origin.x;
-				Render::draw_line(Math::Geometry::Position{cursor_screen_x, y},
-								  Math::Geometry::Position{cursor_screen_x, y + static_cast<float>(font_size_.value())},
-								  Math::Geometry::Thickness{cursor_thickness},
-								  text_color_);
+				Renderer::draw_line(
+					Math::Geometry::Position{cursor_screen_x, y},
+					Math::Geometry::Position{cursor_screen_x, y + static_cast<float>(font_size_.value())},
+					Math::Geometry::Thickness{cursor_thickness},
+					text_color_);
 			}
 		}
 
 		if (focused_) {
-			Render::draw_rectangle_lines(screen_bounds(origin),
-										 Math::Geometry::Thickness{border_thickness},
-										 text_color_);
+			Renderer::draw_rectangle_lines(screen_bounds(origin),
+										   Math::Geometry::Thickness{border_thickness},
+										   text_color_);
 		}
 	}
 

@@ -1,7 +1,7 @@
 #include "opsiamethystos/graphics/panel/components/medium_level/table.hpp"
 
 #include "opsiamethystos/drivers/mouse.hpp"
-#include "opsiamethystos/graphics/render/render.hpp"
+#include "opsiamethystos/graphics/renderer/renderer.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -706,20 +706,20 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
             Math::Geometry::Top{std::max(screen_bounds.top().value, clip_bounds.top().value + origin.y)},
             Math::Geometry::Right{std::min(screen_bounds.right().value, clip_bounds.right().value + origin.x)},
             Math::Geometry::Floor{std::min(screen_bounds.floor().value, clip_bounds.floor().value + origin.y)});
-		Render::Scissor clip{screen_clip};
-		Render::draw_rectangle(screen_bounds, fill);
+		Renderer::Scissor clip{screen_clip};
+		Renderer::draw_rectangle(screen_bounds, fill);
 		if (selected) {
-			Render::draw_rectangle(screen_bounds,
-								   selection_color.with_alpha(KShared::Colors::Components::Alpha{0.45F}));
+			Renderer::draw_rectangle(screen_bounds,
+									 selection_color.with_alpha(KShared::Colors::Components::Alpha{0.45F}));
 		}
-		Render::draw_simple_text(
+		Renderer::draw_simple_text(
 			text,
 			{screen_bounds.left().value + 8.0F,
 			 screen_bounds.top().value
 				 + (static_cast<float>(row_height_.value()) - static_cast<float>(font_size_.value())) / 2.0F},
 			font_size_,
 			cell_text_color);
-		Render::draw_rectangle_lines(screen_bounds, Math::Geometry::Thickness{1.0}, border_color);
+		Renderer::draw_rectangle_lines(screen_bounds, Math::Geometry::Thickness{1.0}, border_color);
 	}
 
 	void Table::draw() const {
@@ -780,18 +780,18 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		if (scrollbar_visibility().vertical) {
 			const auto track = scrollbar_track();
 			const auto thumb = scrollbar_thumb();
-			Render::draw_rectangle(Math::Geometry::Rectangle{track.position + origin, track.width, track.height},
-								   scrollbar_color.with_alpha(KShared::Colors::Components::Alpha{0.25F}));
-			Render::draw_rectangle(Math::Geometry::Rectangle{thumb.position + origin, thumb.width, thumb.height},
-								   scrollbar_color);
+			Renderer::draw_rectangle(Math::Geometry::Rectangle{track.position + origin, track.width, track.height},
+									 scrollbar_color.with_alpha(KShared::Colors::Components::Alpha{0.25F}));
+			Renderer::draw_rectangle(Math::Geometry::Rectangle{thumb.position + origin, thumb.width, thumb.height},
+									 scrollbar_color);
 		}
 		if (scrollbar_visibility().horizontal) {
 			const auto track = horizontal_scrollbar_track();
 			const auto thumb = horizontal_scrollbar_thumb();
-			Render::draw_rectangle(Math::Geometry::Rectangle{track.position + origin, track.width, track.height},
-								   scrollbar_color.with_alpha(KShared::Colors::Components::Alpha{0.25F}));
-			Render::draw_rectangle(Math::Geometry::Rectangle{thumb.position + origin, thumb.width, thumb.height},
-								   scrollbar_color);
+			Renderer::draw_rectangle(Math::Geometry::Rectangle{track.position + origin, track.width, track.height},
+									 scrollbar_color.with_alpha(KShared::Colors::Components::Alpha{0.25F}));
+			Renderer::draw_rectangle(Math::Geometry::Rectangle{thumb.position + origin, thumb.width, thumb.height},
+									 scrollbar_color);
 		}
 	}
 

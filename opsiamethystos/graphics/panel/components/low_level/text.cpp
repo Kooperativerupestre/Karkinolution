@@ -1,4 +1,4 @@
-#include "opsiamethystos/graphics/render/render.hpp"
+#include "opsiamethystos/graphics/renderer/renderer.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 
 #include <opsiamethystos/drivers/font.hpp>
@@ -50,18 +50,18 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 	}
 
 	void LowLevel::Text::draw(const Math::Geometry::Position &origin) const {
-		Render::draw_simple_text(text_,
-								 Math::Geometry::Position{static_cast<float>(current_bound_.left().value + origin.x),
-														  static_cast<float>(current_bound_.top().value + origin.y)},
-								 font_size,
-								 color);
+		Renderer::draw_simple_text(text_,
+								   Math::Geometry::Position{static_cast<float>(current_bound_.left().value + origin.x),
+															static_cast<float>(current_bound_.top().value + origin.y)},
+								   font_size,
+								   color);
 	}
 
 	void LowLevel::Text::draw_centered_in(const Math::Geometry::Rectangle &container,
 										  const Math::Geometry::Position  &origin) const {
 		const auto measured = measure_(text_, font_size.value());
 
-		Render::draw_simple_text(
+		Renderer::draw_simple_text(
 			text_,
 			Math::Geometry::Position{static_cast<float>(container.position.x - measured.width / 2.0 + origin.x),
 									 static_cast<float>(container.position.y - measured.height / 2.0 + origin.y)},

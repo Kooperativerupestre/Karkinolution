@@ -1,4 +1,4 @@
-#include "opsiamethystos/graphics/render/render.hpp"
+#include "opsiamethystos/graphics/renderer/renderer.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 
 #include <cmath>
@@ -31,10 +31,10 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 
 	void LowLevel::Line::draw(const Math::Geometry::Position &origin) const {
 
-		Render::draw_line(Math::Geometry::Position{begin_.x + origin.x, begin_.y + origin.y},
-						  Math::Geometry::Position{end_.x + origin.x, end_.y + origin.y},
-						  thickness_,
-						  color);
+		Renderer::draw_line(Math::Geometry::Position{begin_.x + origin.x, begin_.y + origin.y},
+							Math::Geometry::Position{end_.x + origin.x, end_.y + origin.y},
+							thickness_,
+							color);
 	}
 
 } // namespace Opsiamethystos::Graphics::Panel::Components

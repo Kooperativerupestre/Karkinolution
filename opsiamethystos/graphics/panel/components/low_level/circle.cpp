@@ -3,7 +3,7 @@
 #include "opsiamethystos/math/geometry/geometry.hpp"
 
 #include <algorithm>
-#include <opsiamethystos/graphics/render/render.hpp>
+#include <opsiamethystos/graphics/renderer/renderer.hpp>
 
 namespace Opsiamethystos::Graphics::Panel::Components {
 
@@ -30,14 +30,14 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 	}
 
 	void LowLevel::Circle::draw(const Math::Geometry::Position &origin) const {
-		Render::draw_circle(Math::Geometry::Circle{Math::Geometry::Position{bounds_.position.x + origin.x,
-																			bounds_.position.y + origin.y},
-												   bounds_.radius},
-							color);
+		Renderer::draw_circle(Math::Geometry::Circle{Math::Geometry::Position{bounds_.position.x + origin.x,
+																			  bounds_.position.y + origin.y},
+													 bounds_.radius},
+							  color);
 	}
 
 	void LowLevel::Circle::draw_bounds(Opsiamethystos::Math::Geometry::Thickness thickness) const {
-		Render::draw_ring(bounds_, thickness, color);
+		Renderer::draw_ring(bounds_, thickness, color);
 	}
 
 } // namespace Opsiamethystos::Graphics::Panel::Components

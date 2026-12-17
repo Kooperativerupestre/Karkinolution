@@ -2,7 +2,7 @@
 
 #include <opsiamethystos/graphics/panel/colors.hpp>
 #include <opsiamethystos/graphics/panel/components/low_level/rectangle.hpp>
-#include <opsiamethystos/graphics/render/render.hpp>
+#include <opsiamethystos/graphics/renderer/renderer.hpp>
 
 namespace Opsiamethystos::Graphics::Panel::Components {
 
@@ -17,12 +17,12 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 
 	void LowLevel::Rectangle::draw(const Math::Geometry::Position &origin) const {
 
-		Render::draw_rectangle(Math::Geometry::Rectangle{bounds_.position + origin, bounds_.width, bounds_.height},
-							   color);
+		Renderer::draw_rectangle(Math::Geometry::Rectangle{bounds_.position + origin, bounds_.width, bounds_.height},
+								 color);
 	}
 
 	void LowLevel::Rectangle::draw_bounds(Opsiamethystos::Math::Geometry::Thickness thickness) const {
-		Render::draw_rectangle_lines(bounds_, thickness, color);
+		Renderer::draw_rectangle_lines(bounds_, thickness, color);
 	}
 
 } // namespace Opsiamethystos::Graphics::Panel::Components

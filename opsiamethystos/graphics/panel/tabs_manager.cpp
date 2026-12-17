@@ -1,7 +1,7 @@
 #include "opsiamethystos/graphics/panel/tabs_manager.hpp"
 
 #include "opsiamethystos/error.hpp"
-#include "opsiamethystos/graphics/render/render.hpp"
+#include "opsiamethystos/graphics/renderer/renderer.hpp"
 
 #include <format>
 #include <utility>
@@ -114,9 +114,9 @@ namespace Opsiamethystos::Graphics::Panel {
 		// translating them to parent coordinates before sending them to Render.
 		auto outline_bounds = active_button.get_bounds();
 		outline_bounds.position += tabs_panel_.origin();
-		Render::draw_rectangle_lines(outline_bounds,
-									 selected_tab_outline_thickness_,
-									 tab_style_.get(Components::LowLevel::Button::ButtonStates::PRESSED));
+		Renderer::draw_rectangle_lines(outline_bounds,
+									   selected_tab_outline_thickness_,
+									   tab_style_.get(Components::LowLevel::Button::ButtonStates::PRESSED));
 		get_current_panel().draw();
 	}
 

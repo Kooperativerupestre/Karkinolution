@@ -1,4 +1,4 @@
-#include "opsiamethystos/graphics/render/render.hpp"
+#include "opsiamethystos/graphics/renderer/renderer.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 
 #include <opsiamethystos/drivers/mouse.hpp>
@@ -10,8 +10,8 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 												 const Math::Geometry::Position &origin) const {
 		const auto bounds = rectangle_component_.get_bounds();
 
-		Render::draw_rectangle(Math::Geometry::Rectangle{bounds.position + origin, bounds.width, bounds.height},
-							   style_.get(state));
+		Renderer::draw_rectangle(Math::Geometry::Rectangle{bounds.position + origin, bounds.width, bounds.height},
+								 style_.get(state));
 
 
 		label.draw_centered_in(bounds, origin);
