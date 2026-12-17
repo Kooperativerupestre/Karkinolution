@@ -9,6 +9,16 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
+if (WIN32)
+    # Pin minimum supported Windows version to Windows 10 22H2 (build 19045).
+    # _WIN32_WINNT / WINVER = 0x0A00 (Windows 10); NTDDI_VERSION = 0x0A00000A (NTDDI_WIN10_FE, 1904x servicing branch).
+    add_compile_definitions(
+        _WIN32_WINNT=0x0A00
+        WINVER=0x0A00
+        NTDDI_VERSION=0x0A00000A
+    )
+endif ()
+
 set(SANITIZER "" CACHE STRING "Sanitizer to enable: address | thread | (empty = none)")
 set_property(CACHE SANITIZER PROPERTY STRINGS "" address thread)
 
