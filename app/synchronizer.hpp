@@ -19,6 +19,7 @@
 
 #include <app/commanders/creature.hpp>
 #include <app/commanders/world.hpp>
+#include <app/creature_details.hpp>
 #include <app/world_environment.hpp>
 #include <cassert>
 #include <cstddef>
@@ -333,38 +334,96 @@ namespace KApp {
 
 			using Table = Opsiamethystos::Graphics::Panel::Components::MediumLevel::Table;
 
-			std::shared_ptr<Component> table_component;
+			std::shared_ptr<Component> table_component_;
+			std::shared_ptr<Component> details_table_component_;
+			std::shared_ptr<Component> id_input_component_;
+			std::vector<Creature>      current_world_creatures_;
+
+			void update_details(const std::string &entered_id) {
+				auto  rows  = make_creature_details_rows(current_world_creatures_, entered_id);
+				auto &table = std::get<Table>(details_table_component_->get_data());
+				if (table.rows() != rows) {
+					table.set_rows(std::move(rows));
+				}
+			}
 
 		public:
 
 			CreaturesTabViewer()
-				: table_component(
+				: table_component_(
 					  std::make_shared<Component>(Table{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
-																				  Math::Geometry::Width{900},
+																				  Math::Geometry::Width{850},
 																				  Math::Geometry::Height{700}},
 														{"id", "gender", "species", "position", "name"},
 														{},
 														Math::Geometry::Height{36},
-														GreaterThanZeroValue<int>{24}})) {}
+														GreaterThanZeroValue<int>{24}}))
+				, details_table_component_(
+					  std::make_shared<Component>(Table{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
+																				  Math::Geometry::Width{530},
+																				  Math::Geometry::Height{620}},
+														{"Field", "Value"},
+														{},
+														Math::Geometry::Height{36},
+														GreaterThanZeroValue<int>{24},
+														KShared::Colors::Presets::Navy,
+														KShared::Colors::Presets::White,
+														KShared::Colors::Presets::Gray,
+														KShared::Colors::Presets::Black,
+														KShared::Colors::Presets::DarkGray,
+														Opsiamethystos::Drivers::Mouse::raylib_source(),
+														KShared::Colors::Presets::Blue,
+														Opsiamethystos::Drivers::Keyboard::raylib_source(),
+														{Math::Geometry::Width{190}, Math::Geometry::Width{340}}}))
+				, id_input_component_(std::make_shared<Component>(
+					  TextInput{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
+														  Math::Geometry::Width{400},
+														  Math::Geometry::Height{40}},
+								KShared::Colors::Presets::White,
+								KShared::Colors::Presets::Black,
+								GreaterThanZeroValue<int>{24},
+								Opsiamethystos::Drivers::Keyboard::raylib_source(),
+								Opsiamethystos::Drivers::Mouse::raylib_source(),
+								Opsiamethystos::Drivers::Font::measure_text,
+								std::nullopt,
+								"Creature's id",
+								[this] {
+									const auto &input = std::get<TextInput>(id_input_component_->get_data());
+									update_details(input.get_text());
+								}})) {}
 
 			[[nodiscard]] Panel create_panel() const {
 				Panel panel{Math::Geometry::Rectangle{Math::Geometry::Position{700, 500},
 													  Math::Geometry::Width{1400},
 													  Math::Geometry::Height{800}}};
-				if (!panel.add(table_component)) {
+				if (!panel.add(table_component_)) {
 					throw std::runtime_error("Failed to add creatures table to its panel");
+				}
+				if (!panel.add(details_table_component_)) {
+					throw std::runtime_error("Failed to add creature details table to its panel");
+				}
+				if (!panel.add(id_input_component_)) {
+					throw std::runtime_error("Failed to add creature ID input to its panel");
 				}
 
 				namespace Layout = Opsiamethystos::Graphics::Panel::Layout;
-				panel.set_layout(Layout::row({Layout::content(table_component, {.width = 900, .height = 700})},
-											 {.cross_align = Layout::CrossAlign::START}));
+				const auto lookup_panel =
+					Layout::column({Layout::content(id_input_component_, {.width = 400, .height = 40}),
+									Layout::content(details_table_component_, {.width = 530, .height = 620})},
+								   {.spacing = 10, .cross_align = Layout::CrossAlign::START});
+				panel.set_layout(Layout::row({Layout::content(lookup_panel, {.width = 530, .height = 700}),
+											  Layout::content(table_component_, {.width = 850, .height = 700})},
+											 {.spacing = 10, .cross_align = Layout::CrossAlign::START}));
 				return panel;
 			}
 
 			void run(const std::vector<Creature> &creatures) {
+				current_world_creatures_ = creatures;
+				const auto &input        = std::get<TextInput>(id_input_component_->get_data());
+				update_details(input.get_text());
 				std::vector<std::vector<std::string>> rows;
-				rows.reserve(creatures.size());
-				for (const auto &creature : creatures) {
+				rows.reserve(current_world_creatures_.size());
+				for (const auto &creature : current_world_creatures_) {
 					rows.push_back({std::to_string(creature.id),
 									std::string{magic_enum::enum_name(creature.gender)},
 									std::string{magic_enum::enum_name(creature.specie)},
@@ -372,7 +431,7 @@ namespace KApp {
 									creature.name});
 				}
 
-				auto &table = std::get<Table>(table_component->get_data());
+				auto &table = std::get<Table>(table_component_->get_data());
 				if (table.rows() != rows) {
 					table.set_rows(std::move(rows));
 				}

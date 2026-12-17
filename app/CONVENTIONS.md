@@ -38,6 +38,9 @@ limited to the application's Latin UI text and accented names. Add codepoints
 here when KApp introduces text outside this set so measurement and drawing
 continue to use the same managed font.
 
+The Creatures tab also requests the bundled font's supported ID and field symbols
+so its detail labels can pair compact icons with readable text.
+
 ## Threading & Synchronization
 
 - **Main Thread Invariant**: The UI rendering loop executes on the main thread (targeting 60 FPS) and must **never block** on network I/O or pending request waits.
@@ -51,4 +54,9 @@ tab-specific view state declare their fixed tab index and run only when it match
 The `Main` tab is index `0` and owns the existing connection controls, world map, and actions. The `Creatures` tab is
 index `1` and displays a read-only table of the selected world's creatures. Keeping the active index at the dispatch
 boundary prevents hidden tabs from refreshing or drawing their view state.
+
+The Creatures tab's ID lookup searches only the creature models exposed by the selected `CurrentWorld`. The app is a
+presentation client: it must not query the server to fill in missing creature data for this view. This keeps lookup
+behavior bounded by the world snapshot already available to the app and prevents a text edit from starting network
+requests.
 
