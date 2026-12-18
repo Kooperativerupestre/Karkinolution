@@ -4,6 +4,8 @@
 #include "karkinolution/organism/entities/entities.hpp"
 #include "karkinolution/organism/entities/identity.hpp"
 #include "karkinolution/terrain/natures_map.hpp"
+#include "karkinolution/world/events/event.hpp"
+#include "karkinolution/world/events/queue.hpp"
 #include "shared/math/physic/vec/model.hpp"
 #include "shared/math/units.hpp"
 
@@ -39,9 +41,13 @@ namespace Karkinolution {
 				Karkinolution::Terrain::NaturesMap                   natures;
 				Karkinolution::Terrain::Territory                    territory;
 				int                                                  time = 0;
-
+				Events::EventsQueue                                  events_queue;
 				// Identity stays globally generated so equal simulation seeds still produce distinct worlds.
 				WorldId id;
+
+				Events::DeathEvent::Death make_death_event(Organisms::Entities::EntityId id) const {
+					return {id, time};
+				}
 
 			public:
 
@@ -109,6 +115,10 @@ namespace Karkinolution {
 				const Karkinolution::Organisms::Entities::Creature::Creature &
 				at_creature(Karkinolution::Organisms::Entities::EntityId id) const {
 					return entities_registry.at_creature(id);
+				}
+
+				void push_death_event(Organisms::Entities::EntityId creature_id) {
+					events_queue.push_back(make_death_event(creature_id));
 				}
 		};
 

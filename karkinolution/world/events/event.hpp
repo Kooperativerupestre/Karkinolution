@@ -44,6 +44,8 @@ namespace Karkinolution::World::Events {
 
 		public:
 
+			Event(DeathEvent::Death &&event);
+			Event(const DeathEvent::Death &event);
 			Event(GenericEvent &&event);
 			Event(const GenericEvent &event);
 

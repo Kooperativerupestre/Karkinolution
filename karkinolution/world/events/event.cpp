@@ -24,6 +24,12 @@ namespace Karkinolution::World::Events {
 	Event::Event(const GenericEvent &event)
 		: value_(event) {}
 
+	Event::Event(DeathEvent::Death &&event)
+		: value_(std::move(event)) {}
+
+	Event::Event(const DeathEvent::Death &event)
+		: value_(event) {}
+
 	const GenericEvent &Event::value() const {
 		return value_;
 	}
