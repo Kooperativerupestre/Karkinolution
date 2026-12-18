@@ -71,6 +71,8 @@ jobs:
         uses: ./.github/actions/docker-run
         with:
           run: |
+            conan export conan/recipes/fastnoise2 --version=1.1.1
+            conan export conan/recipes/raylib --version=6.2
             conan profile detect --force
             conan install . --build=missing -s build_type=Debug
             cmake --preset clang-ci-tidy

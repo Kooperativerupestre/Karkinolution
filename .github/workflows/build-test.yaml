@@ -69,6 +69,8 @@ jobs:
         uses: ./.github/actions/docker-run
         with:
           run: |
+            conan export conan/recipes/fastnoise2 --version=1.1.1
+            conan export conan/recipes/raylib --version=6.2
             conan profile detect --force
             conan install . --build=missing -s build_type=${{ matrix.build_type }} -pr:h conan/profiles/${{ matrix.profile }}
             cmake --preset ${{ matrix.preset }}
@@ -179,7 +181,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.conan2
-          key: conan-${{ runner.os }}-${{ matrix.build_type }}-${{ hashFiles('conanfile.py', 'conan/profiles/**') }}
+          key: conan-${{ runner.os }}-${{ matrix.build_type }}-${{ hashFiles('conanfile.py', 'conan/profiles/**', 'conan/recipes/**') }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -199,6 +201,8 @@ jobs:
 
       - name: Install dependencies
         run: |
+          conan export conan/recipes/fastnoise2 --version=1.1.1
+          conan export conan/recipes/raylib --version=6.2
           conan profile detect --force
           conan install . --build=missing -s build_type=${{ matrix.build_type }}
 

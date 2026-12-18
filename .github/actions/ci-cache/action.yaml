@@ -24,4 +24,4 @@ runs:
       uses: actions/cache@v6
       with:
         path: ${{ runner.temp }}/conan-cache
-        key: conan-${{ runner.os }}-${{ inputs.conan-key }}-${{ hashFiles('conanfile.py', 'conan/profiles/**') }}
+        key: conan-${{ runner.os }}-${{ inputs.conan-key }}-${{ hashFiles('conanfile.py', 'conan/profiles/**', 'conan/recipes/**') }}
