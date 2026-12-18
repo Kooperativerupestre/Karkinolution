@@ -26,17 +26,17 @@ namespace Karkinolution::Lifecycle {
 
 	void run(Karkinolution::World::World &world) {
 		world.pass_time();
-		for (auto &entry : world.see_territory().registry()) {
+		for (auto &entry : world.territory().registry()) {
 			Karkinolution::Terrain::Soil::Motor::SoilPieceMotor::run(entry.second);
 		}
 
 		std::vector<Karkinolution::Organisms::Entities::EntityId> entity_ids;
-		for (const auto id : world.see_entities_registry().keys()) {
+		for (const auto id : world.entities_registry().keys()) {
 			entity_ids.push_back(id);
 		}
 
 		for (const auto id : entity_ids) {
-			if (world.see_entities_registry().exists(id)) {
+			if (world.entities_registry().exists(id)) {
 				run(world.at_entity(id), world);
 			}
 		}

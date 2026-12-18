@@ -12,7 +12,7 @@ namespace Karkinolution::API::Creature {
 	CreatureReference see_creature(const Karkinolution::World::World &world, KShared::Core::Id::BaseIdType id) {
 		const auto entity_id = Karkinolution::Organisms::Entities::create_creature_id(id);
 
-		if (!world.see_entities_registry().exists(entity_id)) {
+		if (!world.entities_registry().exists(entity_id)) {
 			return nullptr;
 		}
 		return world.at_creature(entity_id);
@@ -20,7 +20,7 @@ namespace Karkinolution::API::Creature {
 
 	std::vector<KShared::Core::Id::BaseIdType> see_all_creature_ids(const Karkinolution::World::World &world) {
 		std::vector<KShared::Core::Id::BaseIdType> ids;
-		for (const auto &id : world.see_entities_registry().keys()) {
+		for (const auto &id : world.entities_registry().keys()) {
 			if (id.type == Karkinolution::Organisms::Entities::EntityTypes::CREATURE) {
 				ids.push_back(id.value);
 			}
@@ -53,7 +53,7 @@ namespace Karkinolution::API::Creature {
 	CreatureReference tick(Karkinolution::World::World &world, KShared::Core::Id::BaseIdType id) {
 		const auto entity_id = Karkinolution::Organisms::Entities::create_creature_id(id);
 
-		if (!world.see_entities_registry().exists(entity_id)) {
+		if (!world.entities_registry().exists(entity_id)) {
 			return nullptr;
 		}
 

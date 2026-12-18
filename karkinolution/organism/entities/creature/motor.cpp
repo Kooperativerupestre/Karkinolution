@@ -81,7 +81,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 	void CreatureMotor::run(Creature &creature, Karkinolution::World::World &world) {
 		// aliases
 
-		const auto &organisms = world.see_entities_registry();
+		const auto &organisms = world.entities_registry();
 		creature.body.age.value++;
 
 		// code

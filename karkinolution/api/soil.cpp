@@ -8,7 +8,7 @@
 Karkinolution::API::Soil::SoilReference Karkinolution::API::Soil::see_soil(const Karkinolution::World::World &world,
 																		   KShared::Core::Id::BaseIdType      id) {
 	const auto soil =
-		KShared::Functional::try_at(world.see_territory().registry(), Karkinolution::Terrain::Soil::SoilPieceId{id});
+		KShared::Functional::try_at(world.territory().registry(), Karkinolution::Terrain::Soil::SoilPieceId{id});
 
 	if (soil == nullptr) {
 		return nullptr;
@@ -19,8 +19,8 @@ Karkinolution::API::Soil::SoilReference Karkinolution::API::Soil::see_soil(const
 std::vector<KShared::Core::Id::BaseIdType>
 Karkinolution::API::Soil::see_all_soil_ids(const Karkinolution::World::World &world) {
 	std::vector<KShared::Core::Id::BaseIdType> ids;
-	ids.reserve(world.see_territory().registry().size());
-	for (const auto &[id, soil] : world.see_territory().registry()) {
+	ids.reserve(world.territory().registry().size());
+	for (const auto &[id, soil] : world.territory().registry()) {
 		static_cast<void>(soil);
 		ids.push_back(id);
 	}
@@ -30,7 +30,7 @@ Karkinolution::API::Soil::see_all_soil_ids(const Karkinolution::World::World &wo
 Karkinolution::API::Soil::SoilReference Karkinolution::API::Soil::tick(Karkinolution::World::World  &world,
 																	   KShared::Core::Id::BaseIdType id) {
 	auto* soil =
-		KShared::Functional::try_at(world.see_territory().registry(), Karkinolution::Terrain::Soil::SoilPieceId{id});
+		KShared::Functional::try_at(world.territory().registry(), Karkinolution::Terrain::Soil::SoilPieceId{id});
 
 	if (soil == nullptr) {
 		return nullptr;
@@ -41,5 +41,5 @@ Karkinolution::API::Soil::SoilReference Karkinolution::API::Soil::tick(Karkinolu
 }
 
 bool Karkinolution::API::Soil::erase(Karkinolution::World::World &world, KShared::Core::Id::BaseIdType id) {
-	return world.see_territory().remove(Karkinolution::Terrain::Soil::SoilPieceId{id});
+	return world.territory().remove(Karkinolution::Terrain::Soil::SoilPieceId{id});
 }

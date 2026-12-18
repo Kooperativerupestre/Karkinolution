@@ -18,7 +18,7 @@ TEST(SoilAPI, ReturnsEmptyReferencesForUnknownSoils) {
 
 TEST(SoilAPI, TicksAndReturnsUpdatedSoilThroughOptionalReference) {
 	World      world   = Karkinolution::Testing::World::make_small_world();
-	const auto soil_id = world.see_territory().registry().begin()->first;
+	const auto soil_id = world.territory().registry().begin()->first;
 
 	const auto output = tick(world, soil_id);
 
@@ -28,7 +28,7 @@ TEST(SoilAPI, TicksAndReturnsUpdatedSoilThroughOptionalReference) {
 
 TEST(SoilAPI, EraseReturnsWhetherSoilWasRemoved) {
 	World      world   = Karkinolution::Testing::World::make_small_world();
-	const auto soil_id = world.see_territory().registry().begin()->first;
+	const auto soil_id = world.territory().registry().begin()->first;
 
 	EXPECT_TRUE(erase(world, soil_id));
 	EXPECT_FALSE(erase(world, soil_id));

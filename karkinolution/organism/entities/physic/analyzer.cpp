@@ -9,11 +9,11 @@ PhysicAnalyzer::CanBeOutput PhysicAnalyzer::can_be(const Entity &entity, const K
 	auto position = EntityGetters::get_position(entity);
 
 
-	if (!world.see_entity_map().can_contain(size, position)) {
+	if (!world.entity_map().can_contain(size, position)) {
 		return CanBeOutput::OUTSIDE_MAP;
 	}
 
-	const auto has_entity = world.see_entity_map().if_find_one_stop(size, position);
+	const auto has_entity = world.entity_map().if_find_one_stop(size, position);
 
 	if (has_entity) {
 		return CanBeOutput::OVERLAP;

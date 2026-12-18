@@ -9,31 +9,71 @@
 using namespace Karkinolution::World;
 
 namespace Karkinolution::World {
+	Events::DeathEvent::Death World::make_death_event(Organisms::Entities::EntityId id) const {
+		return {id, time_};
+	}
+
+	const Karkinolution::Terrain::EntityMap &World::entity_map() const {
+		return entity_map_;
+	}
+
+	const Karkinolution::Organisms::Entities::EntitiesRegistry &World::entities_registry() const {
+		return entities_registry_;
+	}
+
+	const Karkinolution::Terrain::NaturesMap &World::natures() const {
+		return natures_;
+	}
+
+	const Karkinolution::Terrain::Territory &World::territory() const {
+		return territory_;
+	}
+
+	Karkinolution::Terrain::Territory &World::territory() {
+		return territory_;
+	}
+
+	KShared::Core::Id::BaseIdType World::get_id() const {
+		return id_;
+	}
+
+	std::mt19937_64 &World::random_engine_ref() noexcept {
+		return random_engine_.engine();
+	}
+
+	KShared::Functional::KRandom::RandomEngineGenerator::Seed World::random_seed() const noexcept {
+		return random_engine_.seed();
+	}
+
+	void World::pass_time() {
+		++time_;
+	}
+
 	bool World::remove(Karkinolution::Organisms::Entities::EntityId id) {
 		if (!exists_entity(id)) {
 			return false;
 		}
-		entities_registry.remove(id);
-		entity_map.remove(id);
+		entities_registry_.remove(id);
+		entity_map_.remove(id);
 		return true;
 	}
 
-	bool Karkinolution::World::World::add(Organisms::Entities::Entity &&entity) {
+	bool World::add(Organisms::Entities::Entity &&entity) {
 		const auto id                  = Organisms::Entities::EntityGetters::get_id(entity);
-		const auto was_inserted_on_map = entity_map.add(id,
-														Organisms::Entities::EntityGetters::get_position(entity),
-														Organisms::Entities::EntityGetters::get_size(entity),
-														territory);
+		const auto was_inserted_on_map = entity_map_.add(id,
+														 Organisms::Entities::EntityGetters::get_position(entity),
+														 Organisms::Entities::EntityGetters::get_size(entity),
+														 territory_);
 
 
 		if (!was_inserted_on_map) {
 			return false;
 		}
-		const auto was_insrted_on_registry = entities_registry.add(std::move(entity));
+		const auto was_insrted_on_registry = entities_registry_.add(std::move(entity));
 
 		if (!was_insrted_on_registry) {
 			for (size_t i = 0; i < 5; i++) {
-				if (!entity_map.remove(id)) {
+				if (!entity_map_.remove(id)) {
 					continue;
 				}
 				return false;
@@ -46,38 +86,64 @@ namespace Karkinolution::World {
 		return true;
 	}
 
-	bool Karkinolution::World::World::update(Karkinolution::Organisms::Entities::EntityId id,
-											 const KShared::Math::Vec::Vec2              &new_position) {
+	bool World::update(Karkinolution::Organisms::Entities::EntityId id, const KShared::Math::Vec::Vec2 &new_position) {
 		if (!exists_entity(id)) {
 			return false;
 		}
 
-		auto &entity   = entities_registry.at(id);
+		auto &entity   = entities_registry_.at(id);
 		auto &position = Organisms::Entities::EntityGetters::get_position(entity);
-		if (!entity_map.update_coord(id,
-									 Organisms::Entities::EntityGetters::get_size(entity),
-									 position,
-									 new_position,
-									 territory)) {
+		if (!entity_map_.update_coord(id,
+									  Organisms::Entities::EntityGetters::get_size(entity),
+									  position,
+									  new_position,
+									  territory_)) {
 			return false;
 		}
 		position = new_position;
 		return true;
 	}
 
+	bool World::exists_entity(Karkinolution::Organisms::Entities::EntityId id) const {
+		return entities_registry_.exists(id) && entity_map_.has_entity(id);
+	}
+
+	Karkinolution::Organisms::Entities::Entity &World::at_entity(Karkinolution::Organisms::Entities::EntityId id) {
+		return entities_registry_.at(id);
+	}
+
+	const Karkinolution::Organisms::Entities::Entity &
+	World::at_entity(Karkinolution::Organisms::Entities::EntityId id) const {
+		return entities_registry_.at(id);
+	}
+
+	Karkinolution::Organisms::Entities::Creature::Creature &
+	World::at_creature(Karkinolution::Organisms::Entities::EntityId id) {
+		return entities_registry_.at_creature(id);
+	}
+
+	const Karkinolution::Organisms::Entities::Creature::Creature &
+	World::at_creature(Karkinolution::Organisms::Entities::EntityId id) const {
+		return entities_registry_.at_creature(id);
+	}
+
+	void World::push_death_event(Organisms::Entities::EntityId creature_id) {
+		events_queue_.push_back(make_death_event(creature_id));
+	}
+
 	World::World(const WorldPreset &preset)
-		: random_engine(preset.seed
-							? std::optional<KShared::Functional::KRandom::RandomEngineGenerator::Seed>{static_cast<
-								  KShared::Functional::KRandom::RandomEngineGenerator::Seed>(*preset.seed)}
-							: std::nullopt)
-		, entity_map(preset.size)
-		, natures(preset.size)
-		, territory(Terrain::TerrainFactory::gen_terrain(preset.size,
-														 static_cast<int>(random_engine.seed()),
-														 Terrain::TerrainFactory::TerrainScale::NORMAL,
-														 preset.epsilon,
-														 0.55,
-														 0.65,
-														 random_engine.engine()))
-		, id(KShared::Core::Id::gen_id()) {}
+		: random_engine_(preset.seed
+							 ? std::optional<KShared::Functional::KRandom::RandomEngineGenerator::Seed>{static_cast<
+								   KShared::Functional::KRandom::RandomEngineGenerator::Seed>(*preset.seed)}
+							 : std::nullopt)
+		, entity_map_(preset.size)
+		, natures_(preset.size)
+		, territory_(Terrain::TerrainFactory::gen_terrain(preset.size,
+														  static_cast<int>(random_engine_.seed()),
+														  Terrain::TerrainFactory::TerrainScale::NORMAL,
+														  preset.epsilon,
+														  0.55,
+														  0.65,
+														  random_engine_.engine()))
+		, id_(KShared::Core::Id::gen_id()) {}
 } // namespace Karkinolution::World

@@ -194,7 +194,7 @@ TEST_F(ClientTest, SoilTickReturnsUpdatedSoilAndUpdatesLocalWorld) {
 	IoContext server_io;
 
 	World      server_world = Karkinolution::Testing::World::make_small_world();
-	const auto soil_id      = server_world.see_territory().registry().begin()->first;
+	const auto soil_id      = server_world.territory().registry().begin()->first;
 
 	WorldStorage storage;
 	const auto   world_id = server_world.get_id();
@@ -245,7 +245,7 @@ TEST_F(ClientTest, SelectingPopulatedWorldLoadsExistingCreaturesAndSoils) {
 	ASSERT_TRUE(created);
 
 	const auto world_id           = server_world.get_id();
-	const auto expected_soils     = server_world.see_territory().registry().size();
+	const auto expected_soils     = server_world.territory().registry().size();
 	const auto expected_creatures = std::size_t{1};
 
 	WorldStorage storage;
@@ -341,7 +341,7 @@ TEST_F(ClientTest, ClientReceivesLargeSoilListResponse) {
 	WorldStorage storage;
 	World        world               = Karkinolution::Testing::World::make_small_world();
 	const auto   world_id            = world.get_id();
-	const auto   expected_soil_count = world.see_territory().registry().size();
+	const auto   expected_soil_count = world.territory().registry().size();
 	ASSERT_TRUE(storage.add(std::move(world)));
 	ServerType application_server{server_io, PORT, storage};
 

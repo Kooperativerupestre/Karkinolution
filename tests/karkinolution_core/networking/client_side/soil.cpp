@@ -51,7 +51,7 @@ TEST(SoilInterpreter, ReturnsAllSoils) {
 
 	std::unordered_set<BaseIdType> expected_soil_ids;
 
-	for (const auto &[id, soil] : world.see_territory().registry()) {
+	for (const auto &[id, soil] : world.territory().registry()) {
 		static_cast<void>(soil);
 		expected_soil_ids.insert(id);
 	}

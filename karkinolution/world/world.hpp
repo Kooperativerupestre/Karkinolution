@@ -34,58 +34,30 @@ namespace Karkinolution {
 
 				// World ownership enables explicit pseudo-random engine injection and keeps simulation randomness out
 				// of mutable global state.
-				KShared::Functional::KRandom::RandomEngineGenerator random_engine;
+				KShared::Functional::KRandom::RandomEngineGenerator random_engine_;
 
-				Karkinolution::Terrain::EntityMap                    entity_map;
-				Karkinolution::Organisms::Entities::EntitiesRegistry entities_registry;
-				Karkinolution::Terrain::NaturesMap                   natures;
-				Karkinolution::Terrain::Territory                    territory;
-				int                                                  time = 0;
-				Events::EventsQueue                                  events_queue;
+				Karkinolution::Terrain::EntityMap                    entity_map_;
+				Karkinolution::Organisms::Entities::EntitiesRegistry entities_registry_;
+				Karkinolution::Terrain::NaturesMap                   natures_;
+				Karkinolution::Terrain::Territory                    territory_;
+				int                                                  time_ = 0;
+				Events::EventsQueue                                  events_queue_;
 				// Identity stays globally generated so equal simulation seeds still produce distinct worlds.
-				WorldId id;
+				WorldId id_;
 
-				Events::DeathEvent::Death make_death_event(Organisms::Entities::EntityId id) const {
-					return {id, time};
-				}
+				Events::DeathEvent::Death make_death_event(Organisms::Entities::EntityId id) const;
 
 			public:
 
-				const Karkinolution::Terrain::EntityMap &see_entity_map() const {
-					return entity_map;
-				}
-
-				const Karkinolution::Organisms::Entities::EntitiesRegistry &see_entities_registry() const {
-					return entities_registry;
-				}
-
-				const Karkinolution::Terrain::NaturesMap &see_natures() const {
-					return natures;
-				}
-
-				const Karkinolution::Terrain::Territory &see_territory() const {
-					return territory;
-				}
-
-				Karkinolution::Terrain::Territory &see_territory() {
-					return territory;
-				}
-
-				KShared::Core::Id::BaseIdType get_id() const {
-					return id;
-				}
-
-				std::mt19937_64 &random_engine_ref() noexcept {
-					return random_engine.engine();
-				}
-
-				KShared::Functional::KRandom::RandomEngineGenerator::Seed random_seed() const noexcept {
-					return random_engine.seed();
-				}
-
-				void pass_time() {
-					++time;
-				}
+				const Karkinolution::Terrain::EntityMap                    &entity_map() const;
+				const Karkinolution::Organisms::Entities::EntitiesRegistry &entities_registry() const;
+				const Karkinolution::Terrain::NaturesMap                   &natures() const;
+				const Karkinolution::Terrain::Territory                    &territory() const;
+				Karkinolution::Terrain::Territory                          &territory();
+				KShared::Core::Id::BaseIdType                               get_id() const;
+				std::mt19937_64                                            &random_engine_ref() noexcept;
+				KShared::Functional::KRandom::RandomEngineGenerator::Seed   random_seed() const noexcept;
+				void                                                        pass_time();
 
 				World(const WorldPreset &preset);
 
@@ -94,32 +66,18 @@ namespace Karkinolution {
 				bool update(Karkinolution::Organisms::Entities::EntityId id,
 							const KShared::Math::Vec::Vec2              &new_position);
 
-				bool exists_entity(Karkinolution::Organisms::Entities::EntityId id) const {
-					return entities_registry.exists(id) && entity_map.has_entity(id);
-				}
+				bool exists_entity(Karkinolution::Organisms::Entities::EntityId id) const;
 
-				Karkinolution::Organisms::Entities::Entity &at_entity(Karkinolution::Organisms::Entities::EntityId id) {
-					return entities_registry.at(id);
-				}
-
+				Karkinolution::Organisms::Entities::Entity &at_entity(Karkinolution::Organisms::Entities::EntityId id);
 				const Karkinolution::Organisms::Entities::Entity &
-				at_entity(Karkinolution::Organisms::Entities::EntityId id) const {
-					return entities_registry.at(id);
-				}
+				at_entity(Karkinolution::Organisms::Entities::EntityId id) const;
 
 				Karkinolution::Organisms::Entities::Creature::Creature &
-				at_creature(Karkinolution::Organisms::Entities::EntityId id) {
-					return entities_registry.at_creature(id);
-				}
-
+				at_creature(Karkinolution::Organisms::Entities::EntityId id);
 				const Karkinolution::Organisms::Entities::Creature::Creature &
-				at_creature(Karkinolution::Organisms::Entities::EntityId id) const {
-					return entities_registry.at_creature(id);
-				}
+				at_creature(Karkinolution::Organisms::Entities::EntityId id) const;
 
-				void push_death_event(Organisms::Entities::EntityId creature_id) {
-					events_queue.push_back(make_death_event(creature_id));
-				}
+				void push_death_event(Organisms::Entities::EntityId creature_id);
 		};
 
 	} // namespace World

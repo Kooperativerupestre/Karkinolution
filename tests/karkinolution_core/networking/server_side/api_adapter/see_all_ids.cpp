@@ -78,7 +78,7 @@ TEST(SeeAllIds, CorpseResponseContainsOnlyCorpseIds) {
 TEST(SeeAllIds, SoilResponseContainsOnlySoilIds) {
 	World                          world = Karkinolution::Testing::World::make_small_world();
 	std::unordered_set<BaseIdType> expected_ids;
-	for (const auto &[id, soil] : world.see_territory().registry()) {
+	for (const auto &[id, soil] : world.territory().registry()) {
 		static_cast<void>(soil);
 		expected_ids.insert(id);
 	}

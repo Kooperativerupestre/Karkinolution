@@ -18,11 +18,11 @@ TEST(WorldRandomSeed, ExplicitSeedReproducesTerritoryAndRandomEngineSeed) {
 	EXPECT_EQ(first.random_seed(), 42);
 	EXPECT_EQ(second.random_seed(), 42);
 	EXPECT_NE(first.get_id(), second.get_id());
-	ASSERT_EQ(first.see_territory().registry().size(), second.see_territory().registry().size());
+	ASSERT_EQ(first.territory().registry().size(), second.territory().registry().size());
 
-	for (const auto &[id, piece] : first.see_territory().registry()) {
-		const auto found = second.see_territory().registry().find(id);
-		ASSERT_NE(found, second.see_territory().registry().end());
+	for (const auto &[id, piece] : first.territory().registry()) {
+		const auto found = second.territory().registry().find(id);
+		ASSERT_NE(found, second.territory().registry().end());
 		EXPECT_DOUBLE_EQ(piece.position.x, found->second.position.x);
 		EXPECT_DOUBLE_EQ(piece.position.y, found->second.position.y);
 		EXPECT_DOUBLE_EQ(piece.radius.value, found->second.radius.value);
