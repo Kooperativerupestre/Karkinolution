@@ -130,7 +130,9 @@ jobs:
 
       - name: Export local Conan recipes
         shell: pwsh
-        run: conan export conan/recipes/fastnoise2 --version=1.1.1
+        run: |
+          conan export conan/recipes/fastnoise2 --version=1.1.1
+          conan export conan/recipes/raylib --version=6.2
 
       - name: Install dependencies
         shell: pwsh

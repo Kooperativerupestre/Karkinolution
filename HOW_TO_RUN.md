@@ -175,7 +175,7 @@ External dependencies are managed through [Conan 2](conanfile.py):
 | asio | `1.38.2` | Networking and asynchronous I/O |
 | GoogleTest | `1.18.0` | Unit and integration testing |
 | magic_enum | `0.9.8` | Enum reflection utilities |
-| raylib | `6.0` | Graphical view / windowing |
+| raylib | `6.2` | Graphical view / windowing |
 
 Running `conan install . --build=missing -s build_type=Debug` generates the toolchain files in `build/Debug/generators/` required before running `cmake --preset ...` (on Windows the toolchain is `build/generators/conan_toolchain.cmake`).
 

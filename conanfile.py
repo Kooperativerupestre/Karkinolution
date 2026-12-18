@@ -13,7 +13,7 @@ class Karkinolution(ConanFile):
         "asio/1.38.2",
         "gtest/1.18.0",
         "magic_enum/0.9.8",
-        "raylib/6.0",
+        "raylib/6.2",
     )
 
     default_options = {
