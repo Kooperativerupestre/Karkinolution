@@ -54,25 +54,6 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 		return PhysiologyGrowTrade{.gain = gain, .cost = GrowCost{.reserved_energy = reserved_energy_cost}};
 	}
 
-	PhysiologyGrowTrade Growing::get_new_max_life_increment(const Creature &creature) {
-		const auto &vital_genome = creature.genome.creature_genome.vital;
-		const auto &body         = creature.body;
-
-		const float max_life = vital_genome.max_life;
-
-		const NormalizedValue<float> remaining = 1.0f - body.vital.life.max() / max_life;
-
-		const GrowthRate growth = vital_genome.growth_rates.life.value;
-
-		const NormalizedValue<float> nutrition = 0.2f + body.metabolism.reserved.ratio().value();
-
-		const float gain = remaining.value() * max_life * growth.value * nutrition.value();
-
-		const float reserved_energy_cost = gain;
-
-		return PhysiologyGrowTrade{.gain = gain, .cost = GrowCost{.reserved_energy = reserved_energy_cost}};
-	}
-
 	float Growing::get_new_width_increment(const Creature &creature) {
 		if (creature.body.age.value > 4) {
 			return 0; // Avoids infinite growing
@@ -101,10 +82,6 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 		const auto muscle_factor = body.vital.life.ratio().value();
 
 		return remaining.value() * muscle_factor;
-	}
-
-	CreatureFunction get_diseases_effect() {
-		return {};
 	}
 
 	bool is_dead(const Creature &creature) {

@@ -135,11 +135,6 @@ TEST(CreatureGrowingPhysiology, Idempotency) {
 	const auto max_reserved_2 = CreatureGrowingPhysiology::get_new_max_energy_reserved_increment(creature);
 	ASSERT_FLOAT_EQ(max_reserved_1.gain, max_reserved_2.gain);
 	ASSERT_FLOAT_EQ(max_reserved_1.cost.reserved_energy, max_reserved_2.cost.reserved_energy);
-
-	const auto max_life_1 = CreatureGrowingPhysiology::get_new_max_life_increment(creature);
-	const auto max_life_2 = CreatureGrowingPhysiology::get_new_max_life_increment(creature);
-	ASSERT_FLOAT_EQ(max_life_1.gain, max_life_2.gain);
-	ASSERT_FLOAT_EQ(max_life_1.cost.reserved_energy, max_life_2.cost.reserved_energy);
 }
 
 // --- CorpsePhysiology ---

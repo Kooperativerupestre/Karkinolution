@@ -29,16 +29,13 @@ namespace Karkinolution {
 
 						PhysiologyGrowTrade get_new_max_energy_reserved_increment(const Creature &creature);
 
-						PhysiologyGrowTrade get_new_max_life_increment(const Creature &creature);
-
 						float get_new_width_increment(const Creature &creature);
 
 						float get_new_height_increment(const Creature &creature);
 
 					} // namespace Growing
 
-					CreatureFunction get_diseases_effect();
-					bool             is_dead(const Creature &creature);
+					bool is_dead(const Creature &creature);
 
 					// Hatches a mature embryo into a fully-initialised Creature.
 					// Maps the embryo's current energy, life, health, area, genome and
