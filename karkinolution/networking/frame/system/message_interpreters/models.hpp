@@ -1,6 +1,6 @@
 #pragma once
 
-#include "karkinolution/world/world.hpp"
+#include "karkinolution/world/id.hpp"
 
 #include <optional>
 

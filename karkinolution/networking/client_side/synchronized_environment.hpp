@@ -7,7 +7,8 @@
 #include "karkinolution/networking/client_side/interpreters/system.hpp"
 #include "karkinolution/networking/client_side/world/world.hpp"
 #include "karkinolution/networking/client_side/world/worlds_storage.hpp"
-#include "karkinolution/world/world.hpp"
+#include "karkinolution/world/id.hpp"
+#include "karkinolution/world/preset.hpp"
 #include "shared/ownership/unique_gift.hpp"
 
 #include <memory>

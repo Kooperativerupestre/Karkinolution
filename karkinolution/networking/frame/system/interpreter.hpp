@@ -2,7 +2,8 @@
 
 #include "karkinolution/networking/config_output.hpp"
 #include "karkinolution/networking/world_state.hpp"
-#include "karkinolution/world/world.hpp"
+#include "karkinolution/world/id.hpp"
+#include "karkinolution/world/preset.hpp"
 #include "shared/binary/fields.hpp"
 #include "shared/binary/interpreters/unit.hpp"
 
