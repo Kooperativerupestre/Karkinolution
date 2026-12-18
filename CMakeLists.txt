@@ -212,7 +212,6 @@ if (KARKINOLUTION_BUILD_APP)
         PUBLIC
             karkinolution_core
             opsiamethystos
-            raylib
     )
 
     add_executable(karkinolution_app app/main.cpp)
