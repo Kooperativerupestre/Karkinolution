@@ -118,34 +118,26 @@ TEST(CreatureGrowingPhysiology, Idempotency) {
 	registry.entities_registry.add(std::move(creat));
 	const auto &creature = registry.entities_registry.at_creature(EntityIDF::create_creature_id(id));
 
-	const auto lateral_increment_1 =
-		CreatureGrowingPhysiology::get_new_width_increment(creature, registry.entities_registry);
-	const auto lateral_increment_2 =
-		CreatureGrowingPhysiology::get_new_width_increment(creature, registry.entities_registry);
+	const auto lateral_increment_1 = CreatureGrowingPhysiology::get_new_width_increment(creature);
+	const auto lateral_increment_2 = CreatureGrowingPhysiology::get_new_width_increment(creature);
 	ASSERT_FLOAT_EQ(lateral_increment_1, lateral_increment_2);
 
-	const auto height_increment_1 =
-		CreatureGrowingPhysiology::get_new_height_increment(creature, registry.entities_registry);
-	const auto height_increment_2 =
-		CreatureGrowingPhysiology::get_new_height_increment(creature, registry.entities_registry);
+	const auto height_increment_1 = CreatureGrowingPhysiology::get_new_height_increment(creature);
+	const auto height_increment_2 = CreatureGrowingPhysiology::get_new_height_increment(creature);
 	ASSERT_FLOAT_EQ(height_increment_1, height_increment_2);
 
-	const auto max_energy_1 =
-		CreatureGrowingPhysiology::get_new_max_energy_increment(creature, registry.entities_registry);
-	const auto max_energy_2 =
-		CreatureGrowingPhysiology::get_new_max_energy_increment(creature, registry.entities_registry);
+	const auto max_energy_1 = CreatureGrowingPhysiology::get_new_max_energy_increment(creature);
+	const auto max_energy_2 = CreatureGrowingPhysiology::get_new_max_energy_increment(creature);
 	ASSERT_FLOAT_EQ(max_energy_1.gain, max_energy_2.gain);
 	ASSERT_FLOAT_EQ(max_energy_1.cost.reserved_energy, max_energy_2.cost.reserved_energy);
 
-	const auto max_reserved_1 =
-		CreatureGrowingPhysiology::get_new_max_energy_reserved_increment(creature, registry.entities_registry);
-	const auto max_reserved_2 =
-		CreatureGrowingPhysiology::get_new_max_energy_reserved_increment(creature, registry.entities_registry);
+	const auto max_reserved_1 = CreatureGrowingPhysiology::get_new_max_energy_reserved_increment(creature);
+	const auto max_reserved_2 = CreatureGrowingPhysiology::get_new_max_energy_reserved_increment(creature);
 	ASSERT_FLOAT_EQ(max_reserved_1.gain, max_reserved_2.gain);
 	ASSERT_FLOAT_EQ(max_reserved_1.cost.reserved_energy, max_reserved_2.cost.reserved_energy);
 
-	const auto max_life_1 = CreatureGrowingPhysiology::get_new_max_life_increment(creature, registry.entities_registry);
-	const auto max_life_2 = CreatureGrowingPhysiology::get_new_max_life_increment(creature, registry.entities_registry);
+	const auto max_life_1 = CreatureGrowingPhysiology::get_new_max_life_increment(creature);
+	const auto max_life_2 = CreatureGrowingPhysiology::get_new_max_life_increment(creature);
 	ASSERT_FLOAT_EQ(max_life_1.gain, max_life_2.gain);
 	ASSERT_FLOAT_EQ(max_life_1.cost.reserved_energy, max_life_2.cost.reserved_energy);
 }

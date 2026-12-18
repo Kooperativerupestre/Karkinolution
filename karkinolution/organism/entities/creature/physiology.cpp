@@ -20,9 +20,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 	// CreatureGrowingPhysiology
 	// ============================================================================
 
-	PhysiologyGrowTrade
-	Growing::get_new_max_energy_increment(const Creature                                             &creature,
-										  const Karkinolution::Organisms::Entities::EntitiesRegistry &organism) {
+	PhysiologyGrowTrade Growing::get_new_max_energy_increment(const Creature &creature) {
 		const auto &metabolism_genome = creature.genome.creature_genome.metabolism;
 		const auto &metabolism        = creature.body.metabolism;
 
@@ -39,9 +37,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 		return PhysiologyGrowTrade{.gain = gain, .cost = GrowCost{.reserved_energy = reserved_energy_cost}};
 	}
 
-	PhysiologyGrowTrade Growing::get_new_max_energy_reserved_increment(
-		const Creature                                             &creature,
-		const Karkinolution::Organisms::Entities::EntitiesRegistry &organisms) {
+	PhysiologyGrowTrade Growing::get_new_max_energy_reserved_increment(const Creature &creature) {
 		const auto &metabolism_genome = creature.genome.creature_genome.metabolism;
 		const auto &metabolism        = creature.body.metabolism;
 
@@ -58,9 +54,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 		return PhysiologyGrowTrade{.gain = gain, .cost = GrowCost{.reserved_energy = reserved_energy_cost}};
 	}
 
-	PhysiologyGrowTrade
-	Growing::get_new_max_life_increment(const Creature                                             &creature,
-										const Karkinolution::Organisms::Entities::EntitiesRegistry &organisms) {
+	PhysiologyGrowTrade Growing::get_new_max_life_increment(const Creature &creature) {
 		const auto &vital_genome = creature.genome.creature_genome.vital;
 		const auto &body         = creature.body;
 
@@ -79,8 +73,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 		return PhysiologyGrowTrade{.gain = gain, .cost = GrowCost{.reserved_energy = reserved_energy_cost}};
 	}
 
-	float Growing::get_new_width_increment(const Creature                                             &creature,
-										   const Karkinolution::Organisms::Entities::EntitiesRegistry &organisms) {
+	float Growing::get_new_width_increment(const Creature &creature) {
 		if (creature.body.age.value > 4) {
 			return 0; // Avoids infinite growing
 		}
@@ -95,8 +88,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 		return remaining.value() * muscle_factor;
 	}
 
-	float Growing::get_new_height_increment(const Creature                                             &creature,
-											const Karkinolution::Organisms::Entities::EntitiesRegistry &organisms) {
+	float Growing::get_new_height_increment(const Creature &creature) {
 		if (creature.body.age.value > 4) {
 			return 0; // Avoids infinite growing
 		}
@@ -111,7 +103,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 		return remaining.value() * muscle_factor;
 	}
 
-	CreatureFunction get_diseases_effect(const Creature &creature, const EntitiesRegistry &entities) {
+	CreatureFunction get_diseases_effect() {
 		return {};
 	}
 

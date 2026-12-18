@@ -33,17 +33,17 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 	void CreatureMotor::grow(Creature                                                   &creature,
 							 const Karkinolution::Organisms::Entities::EntitiesRegistry &organisms) {
 		auto &body        = creature.body;
-		auto  width_grow  = Physiology::Growing::get_new_width_increment(creature, organisms);
-		auto  height_grow = Physiology::Growing::get_new_height_increment(creature, organisms);
+		auto  width_grow  = Physiology::Growing::get_new_width_increment(creature);
+		auto  height_grow = Physiology::Growing::get_new_height_increment(creature);
 
 		body.morphology.size.height.value += height_grow;
 		body.morphology.size.width.value += width_grow;
 
-		auto max_energy_grow = Physiology::Growing::get_new_max_energy_increment(creature, organisms);
+		auto max_energy_grow = Physiology::Growing::get_new_max_energy_increment(creature);
 		body.metabolism.energy.set_max(body.metabolism.energy.max() + max_energy_grow.gain);
 		body.metabolism.reserved -= max_energy_grow.cost.reserved_energy;
 
-		auto max_reserved_grow = Physiology::Growing::get_new_max_energy_reserved_increment(creature, organisms);
+		auto max_reserved_grow = Physiology::Growing::get_new_max_energy_reserved_increment(creature);
 		body.metabolism.reserved.set_max(body.metabolism.reserved.max() + max_reserved_grow.gain);
 		body.metabolism.reserved -= max_reserved_grow.cost.reserved_energy;
 	}
