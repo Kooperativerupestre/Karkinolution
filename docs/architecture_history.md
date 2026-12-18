@@ -572,3 +572,29 @@ The Docker image supplied the compiler and libc++ build environment, but local e
 This boundary made the failure unsuitable for a deterministic local regression test. The observed behavior depended on libc++ lifecycle details, process-exit timing, ThreadSanitizer shadow-memory placement, and host/container security settings. Although ThreadSanitizer could report the lifecycle race when the binary reached execution in a compatible environment, a local test would still depend on remote CI to run at all. A test that passed or failed according to those external conditions would not protect a stable project invariant and would add disproportionate maintenance complexity.
 
 The project therefore documents the limitation instead of retaining an environment-dependent regression binary. The README records the limitation at a high level, while [`HOW_TO_RUN.md`](../HOW_TO_RUN.md) explains the ASLR, shadow-memory, Docker, and CI interaction in detail. The CI ThreadSanitizer jobs remain the authoritative environment for this investigation.
+
+# 2.0 - World Interfaces
+
+## When Was This First Considered?
+
+When I first thought about integrating the event system into `World` in Karkinolution, I was already considering how this integration would work while writing the integration code. My initial idea was to make `erase` log a death whenever the ID of the entity requested for removal belonged to a creature.
+
+However, this introduced a problem when I started thinking about integrating this with the Karkinolution API, which is primarily used by the client. The reason is that a creature's death resulting from a client's `erase` request is different from a creature's death resulting from one of its ticks.
+
+## Multiple Interpretations of the Same Action
+
+It makes sense that `erase` should be a pure function. Therefore, it shouldn't even have a parameter like "log however you want". It should simply perform an erase, and *whoever calls it should add an event to the event queue based on its result*.
+
+And this sparked an idea: we need *multiple* ways of consuming the World API, and each one of them needs its own policy for registering events in the event queue.
+
+## The Interface
+
+From this, I came up with the concept of *World Interfaces*.
+
+A World Interface is a way of adapting, modifying, or restricting the World API to meet the specific needs of a given domain.
+
+For example, what I have in mind is something like *make dead & make killed*. In the creature engine, you shouldn't have to deal with the result of `erase` or with the event queue. You should literally just call the `make_dead` API, which takes care of all of that.
+
+The same applies to the Karkinolution API: we create another World Interface specifically for it.
+
+What I also realized is that this architecture can scale alongside the project as it grows. If, one day, *Corpse, Creature, and Embryo* become particularly different from one another, we could introduce a base Organism interface and then create a separate interface for each entity kind on top of it.
