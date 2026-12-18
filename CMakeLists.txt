@@ -131,6 +131,7 @@ target_include_directories(opsiamethystos PUBLIC
 target_link_libraries(opsiamethystos
     PUBLIC
         kshared
+    PRIVATE
         raylib
 )
 
