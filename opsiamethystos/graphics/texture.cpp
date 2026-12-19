@@ -14,6 +14,7 @@ namespace Opsiamethystos {
 			if (!IsTextureValid(texture)) {
 				throw OpsiamethystosError{"Failed to load texture"};
 			}
+			SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
 		}
 
 		Texture::Texture(const std::string &path, std::string name)
@@ -32,6 +33,14 @@ namespace Opsiamethystos {
 
 		[[nodiscard]] const std::string &Texture::get_name() const noexcept {
 			return name;
+		}
+
+		[[nodiscard]] int Texture::get_width() const noexcept {
+			return impl->texture.width;
+		}
+
+		[[nodiscard]] int Texture::get_height() const noexcept {
+			return impl->texture.height;
 		}
 
 	} // namespace Graphics

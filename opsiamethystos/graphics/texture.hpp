@@ -33,6 +33,8 @@ namespace Opsiamethystos {
 				Texture &operator=(Texture &&) noexcept;
 
 				[[nodiscard]] const std::string &get_name() const noexcept;
+				[[nodiscard]] int                get_width() const noexcept;
+				[[nodiscard]] int                get_height() const noexcept;
 
 			private:
 
