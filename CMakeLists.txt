@@ -219,6 +219,12 @@ if (KARKINOLUTION_BUILD_APP)
     target_link_libraries(karkinolution_app PRIVATE
         karkinolution_app_lib
     )
+
+    add_executable(karkinolution_standalone app/standalone/main.cpp)
+
+    target_link_libraries(karkinolution_standalone PRIVATE
+        karkinolution_app_lib
+    )
 endif ()
 
 # ---------------- Tests ----------------

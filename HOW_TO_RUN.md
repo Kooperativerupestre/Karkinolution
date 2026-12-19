@@ -137,12 +137,28 @@ cmake --build --preset clang-app-debug
 ./build-app/karkinolution_app
 ```
 
-When building with the `clang-release` preset, the server, client, core library, shared library, and app are built:
+Or, if you want to run it in standalone mode, with the client and server in the same executable:
+
+```bash
+cmake --preset clang-app-debug
+cmake --build --preset clang-app-debug
+./build-app/karkinolution_standalone
+```
+
+When building with the `clang-release` preset, the server, client, core library, shared library, app and standalone are built:
 
 ```bash
 cmake --preset clang-release
 cmake --build --preset clang-release
 ./build-release/karkinolution_app
+```
+
+Or, if you want standalone
+
+```bash
+cmake --preset clang-rlease
+cmake --build --preset clang-release
+./build-release/karkinolution_standalone
 ```
 
 ## 6. Run the tests
@@ -193,3 +209,7 @@ karkinolution tidy check karkinolution app --build-dir build --changed-since ori
 ```
 
 `tidy check` needs `build/compile_commands.json`, which is regenerated on every configure.
+
+## About CLI and Running
+
+The CLI can be used to run the server and client (`karkinolution run --preset clang-debug` and `karkinolution run --preset clang-app-debug`). However, if you need more control over which executables are built and run, avoid using `run` directly. Instead, select the specific target you want to build and execute.
