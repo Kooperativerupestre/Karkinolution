@@ -20,5 +20,11 @@ namespace KShared {
 					: std::runtime_error(message) {}
 		};
 
+		class InvariantError : public SimulationError {
+			public:
+
+				explicit InvariantError(const std::string &message)
+					: SimulationError(message) {}
+		};
 	} // namespace Errors
 } // namespace KShared
