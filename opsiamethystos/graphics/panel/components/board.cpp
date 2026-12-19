@@ -87,6 +87,22 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 		return add(LowLevel::Text{maximum_bounds, std::move(text), color, font_size}, maximum_bounds);
 	}
 
+	bool Board::draw_texture(std::shared_ptr<const Graphics::Texture> texture,
+							 const Math::Geometry::Position          &center,
+							 const GreaterThanZeroValue<float>        scale) {
+		if (!texture || texture->get_width() <= 0 || texture->get_height() <= 0) {
+			return false;
+		}
+
+		const float                     scaled_width  = static_cast<float>(texture->get_width()) * scale.value();
+		const float                     scaled_height = static_cast<float>(texture->get_height()) * scale.value();
+		const Math::Geometry::Position  top_left{center.x - scaled_width / 2.0F, center.y - scaled_height / 2.0F};
+		const Math::Geometry::Rectangle bounds{center,
+											   Math::Geometry::Width{static_cast<double>(scaled_width)},
+											   Math::Geometry::Height{static_cast<double>(scaled_height)}};
+		return add(TexturePrimitive{std::move(texture), top_left, scale}, bounds);
+	}
+
 	void Board::draw(const Math::Geometry::Position &origin) const {
 		for (const auto &primitive : primitives_) {
 			std::visit(
@@ -107,6 +123,11 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 											 drawable.head_half_width,
 											 drawable.thickness,
 											 drawable.color);
+					} else if constexpr (std::is_same_v<std::remove_cvref_t<decltype(drawable)>, TexturePrimitive>) {
+						Renderer::draw_texture(*drawable.texture,
+											   {drawable.top_left.x + origin.x, drawable.top_left.y + origin.y},
+											   RotationMeasure{0.0F},
+											   drawable.scale);
 					}
 				},
 				primitive);

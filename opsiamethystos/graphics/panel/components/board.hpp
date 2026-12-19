@@ -5,9 +5,11 @@
 #include "opsiamethystos/graphics/panel/components/low_level/line.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/rectangle.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/text.hpp"
+#include "opsiamethystos/graphics/texture.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 #include "shared/core/color.hpp"
 
+#include <memory>
 #include <string>
 #include <type_traits>
 #include <variant>
@@ -35,11 +37,18 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 					KShared::Colors::Color    color;
 			};
 
+			struct TexturePrimitive {
+					std::shared_ptr<const Graphics::Texture> texture;
+					Math::Geometry::Position                 top_left;
+					GreaterThanZeroValue<float>              scale;
+			};
+
 			using Primitive = std::variant<ArrowPrimitive,
 										   LowLevel::Circle,
 										   LowLevel::Line,
 										   LowLevel::Rectangle,
 										   LowLevel::Text,
+										   TexturePrimitive,
 										   TrianglePrimitive>;
 
 			Math::Geometry::Rectangle bounds_;
@@ -83,6 +92,9 @@ namespace Opsiamethystos::Graphics::Panel::Components {
 						   std::string                      text,
 						   const KShared::Colors::Color    &color,
 						   GreaterThanZeroValue<int>        font_size);
+			bool draw_texture(std::shared_ptr<const Graphics::Texture> texture,
+							  const Math::Geometry::Position          &center,
+							  GreaterThanZeroValue<float>              scale);
 
 			[[nodiscard]] std::size_t size() const noexcept {
 				return primitives_.size();
