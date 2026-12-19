@@ -2,7 +2,7 @@
 
 #include "karkinolution/organism/entities/creature/actions/presets.hpp"
 #include "karkinolution/organism/entities/creature/metabolism/resolver.hpp"
-#include "karkinolution/organism/entities/creature/movement/motor.hpp"
+#include "karkinolution/organism/entities/physic/motor.hpp"
 
 #include <karkinolution/organism/entities/creature/brain/instincts/instincts.hpp>
 #include <karkinolution/organism/entities/creature/brain/perception/perceiver.hpp>
@@ -63,10 +63,9 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 		const auto &preset = preset_.value();
 
 		if (std::holds_alternative<Actions::MovePreset>(preset)) {
-			Karkinolution::Organisms::Entities::Creature::Movement::Motor::MovementMotor::move(
-				creature,
-				world,
-				std::get<Actions::MovePreset>(preset).new_coord);
+			Karkinolution::Organisms::Entities::Physic::Motor::move(creature.build_id(),
+																	std::get<Actions::MovePreset>(preset).new_coord,
+																	world);
 		} else if (std::holds_alternative<Actions::EatPreset>(preset)) {
 			Karkinolution::Organisms::Entities::Creature::Metabolism::Motor::MetabolismMotor::eat(
 				creature,
