@@ -598,3 +598,9 @@ For example, what I have in mind is something like *make dead & make killed*. In
 The same applies to the Karkinolution API: we create another World Interface specifically for it.
 
 What I also realized is that this architecture can scale alongside the project as it grows. If, one day, *Corpse, Creature, and Embryo* become particularly different from one another, we could introduce a base Organism interface and then create a separate interface for each entity kind on top of it.
+
+# 2.1 - Client-Side Event Ownership in SimulationSessions
+
+When integrating world events into the client-side networking layer, I initially planned to remove `AbstractSession` so that `WorldSession` could handle event-specific state separately from `SystemSession`.
+
+However, after rereading the code, I realized it is cleaner for `WorldSession` (and `SystemSession`) to remain focused strictly on buffering and framing raw bytes/requests, while `SimulationSessions` — which already owns the synchronization cycle (`sync_world_requests`) — handles event frame dispatch and owns the `EventsQueue`. Since `WorldSession` and `SystemSession` still share the exact same underlying structure and behavior, `AbstractSession` was restored for both.
