@@ -1,12 +1,11 @@
 #pragma once
 #include <cstdint>
 #include <karkinolution/organism/entities/identity.hpp>
+#include <karkinolution/world/events/kind.hpp>
 #include <variant>
 
 namespace Karkinolution::World::Events {
-	enum class Kind : uint8_t {
-		DEATH = 0,
-	};
+
 
 	class BaseEvent {
 		private:
