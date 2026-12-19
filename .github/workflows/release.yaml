@@ -30,7 +30,7 @@ jobs:
           docker rm karkinolution-release
 
       - name: Upload Linux package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-release
           path: karkinolution-linux-x64.tar.gz
@@ -94,7 +94,7 @@ jobs:
           Compress-Archive -Path release/windows/* -DestinationPath karkinolution-windows-x64.zip
 
       - name: Upload Windows package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-release
           path: karkinolution-windows-x64.zip
@@ -145,7 +145,7 @@ jobs:
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
 
       - name: Upload macOS package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: macos-release
           path: ${{ steps.package.outputs.archive }}
