@@ -918,13 +918,17 @@
       ]
     },
     {
-      "name": "msvc-release",
+      "name": "msvc-release-tests",
       "configurePreset": "msvc-release",
       "targets": [
         "opsiamethystos_tests",
         "karkinolution_core_tests",
         "kshared_tests"
       ]
+    },
+    {
+      "name": "msvc-release",
+      "configurePreset": "msvc-release"
     },
     {
       "name": "msvc-sanitizers",
@@ -945,13 +949,17 @@
       ]
     },
     {
-      "name": "appleclang-release",
+      "name": "appleclang-release-tests",
       "configurePreset": "appleclang-release",
       "targets": [
         "opsiamethystos_tests",
         "karkinolution_core_tests",
         "kshared_tests"
       ]
+    },
+    {
+      "name": "appleclang-release",
+      "configurePreset": "appleclang-release"
     },
     {
       "name": "appleclang-tsan",
@@ -1358,7 +1366,7 @@
       "configurePreset": "msvc-debug"
     },
     {
-      "name": "msvc-release",
+      "name": "msvc-release-tests",
       "inherits": "test-base",
       "configurePreset": "msvc-release"
     },
@@ -1373,7 +1381,7 @@
       "configurePreset": "appleclang-debug"
     },
     {
-      "name": "appleclang-release",
+      "name": "appleclang-release-tests",
       "inherits": "test-base",
       "configurePreset": "appleclang-release"
     },

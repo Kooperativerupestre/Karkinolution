@@ -98,10 +98,19 @@
     },
     {
       "name": "MSVC / Release Unit",
-      "preset": "msvc-release",
+      "preset": "msvc-release-tests",
+      "configure_preset": "msvc-release",
       "profile": "msvc",
       "build_type": "Release",
       "suites": ["nightly"]
+    },
+    {
+      "name": "MSVC / Release Build",
+      "preset": "msvc-release",
+      "profile": "msvc",
+      "build_type": "Release",
+      "build_only": true,
+      "suites": ["push"]
     }
   ],
   "macos": [
@@ -119,9 +128,17 @@
     },
     {
       "name": "Apple Clang / Release Unit",
-      "preset": "appleclang-release",
+      "preset": "appleclang-release-tests",
+      "configure_preset": "appleclang-release",
       "build_type": "Release",
       "suites": ["nightly"]
+    },
+    {
+      "name": "Apple Clang / Release Build",
+      "preset": "appleclang-release",
+      "build_type": "Release",
+      "build_only": true,
+      "suites": ["push"]
     },
     {
       "name": "Apple Clang / Release TSan",

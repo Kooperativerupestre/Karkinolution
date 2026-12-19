@@ -152,13 +152,14 @@ jobs:
 
       - name: Configure
         shell: pwsh
-        run: cmake --preset ${{ matrix.preset }} "-DCMAKE_MAKE_PROGRAM=$env:NINJA_PATH"
+        run: cmake --preset ${{ matrix.configure_preset || matrix.preset }} "-DCMAKE_MAKE_PROGRAM=$env:NINJA_PATH"
 
       - name: Build
         shell: pwsh
         run: cmake --build --preset ${{ matrix.preset }} --parallel 2
 
       - name: Test
+        if: matrix.build_only != true
         shell: pwsh
         run: ctest --preset ${{ matrix.preset }}
 
@@ -207,10 +208,11 @@ jobs:
           conan install . --build=missing -s build_type=${{ matrix.build_type }}
 
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        run: cmake --preset ${{ matrix.configure_preset || matrix.preset }}
 
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }} --parallel "$(sysctl -n hw.ncpu)"
 
       - name: Test
+        if: matrix.build_only != true
         run: ctest --preset ${{ matrix.preset }}
