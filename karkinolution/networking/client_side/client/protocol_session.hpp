@@ -124,12 +124,48 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			std::optional<Frames::EndOfFrame>     get_end_of_frame(std::span<const std::byte> new_bytes);
 	};
 
-	class SystemSession : public AbstractSession<Frames::System::Models::Response::Response, Scope::Scope::SERVER> {
+	class SystemSession {
 		public:
+
+			using RequestId           = Frames::Base::RequestId;
+			using SelfPendingRequests = PendingRequests<Frames::System::Models::Response::Response, RequestId>;
+			using ResponseResult      = SelfPendingRequests::ResponseResult;
+
+		private:
+
+			SelfPendingRequests pendings;
+
+			/*
+			The ProtocolSession frame state does not account for the frame scope. Therefore, depending on the rule of
+			the SessionManager, a scope may be set but it may not yet have been considered incomplete here.
+
+			*/
+			Frames::FrameAccumulator<Scope::Scope::SERVER> incoming_responses;
+			RequestQueue                                   requests;
+
+		public:
+
+			SystemSession() {}
 
 			BufferExistence                       has_frame() const;
 			std::optional<std::vector<std::byte>> pop_complete_raw_frame();
 			std::optional<Frames::EndOfFrame>     get_end_of_frame(std::span<const std::byte> new_bytes);
+
+			void register_request(RequestId id);
+			void enqueue_request(std::span<const std::byte> request);
+			void add_response(std::span<const std::byte> bytes);
+
+			std::optional<std::vector<std::byte>> pop_raw_request();
+			std::optional<std::vector<std::byte>> pop_request_front();
+
+			ResponseResult pop_response(RequestId id);
+			ResponseResult await_response(RequestId id);
+
+			void fail_pending_requests();
+
+			bool deliver_response(const Frames::System::Models::Response::Response &response, RequestId request_id);
+
+			void receive(std::span<const std::byte> new_bytes);
 	};
 
 	class SendingFrameState {

@@ -25,15 +25,56 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 	}
 
 	BufferExistence SystemSession::has_frame() const {
-		return has_frame_();
+		return incoming_responses.has_frame();
 	}
 
 	std::optional<std::vector<std::byte>> SystemSession::pop_complete_raw_frame() {
-		return pop_complete_raw_frame_();
+		return incoming_responses.pop_frame();
 	}
 
 	std::optional<Frames::EndOfFrame> SystemSession::get_end_of_frame(std::span<const std::byte> new_bytes) {
-		return get_end_of_frame_(new_bytes);
+		return incoming_responses.get_end_of_frame(new_bytes);
+	}
+
+	void SystemSession::register_request(RequestId id) {
+		if (!pendings.add_request(id)) {
+			throw ClientError(std::format("Request ID {} is already pending", id));
+		}
+	}
+
+	void SystemSession::enqueue_request(std::span<const std::byte> request) {
+		requests.add(request);
+	}
+
+	std::optional<std::vector<std::byte>> SystemSession::pop_raw_request() {
+		return requests.pop_front();
+	}
+
+	std::optional<std::vector<std::byte>> SystemSession::pop_request_front() {
+		return requests.pop_front();
+	}
+
+	SystemSession::ResponseResult SystemSession::pop_response(RequestId id) {
+		return pendings.pop_response(id);
+	}
+
+	SystemSession::ResponseResult SystemSession::await_response(RequestId id) {
+		return pendings.await_response(id);
+	}
+
+	void SystemSession::fail_pending_requests() {
+		pendings.fail_all_by_disconnection();
+	}
+
+	bool SystemSession::deliver_response(const Frames::System::Models::Response::Response &response,
+										 RequestId                                         request_id) {
+		return pendings.add_response(response, request_id);
+	}
+
+	void SystemSession::receive(std::span<const std::byte> new_bytes) {
+		if (!incoming_responses.add(new_bytes)) {
+			throw ClientError("Client response frame buffer overflow");
+		}
 	}
 
 	std::optional<Scope::Scope> SendingFrameState::current_scope() const {
