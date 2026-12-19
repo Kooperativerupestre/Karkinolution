@@ -32,6 +32,15 @@ namespace Karkinolution::Testing::Brokers::World {
 			get_entities_registry(const Karkinolution::World::World &world) {
 				return world.entities_registry_;
 			}
+
+			static Karkinolution::World::Events::EventsQueue &get_events_queue(Karkinolution::World::World &world) {
+				return world.events_queue_;
+			}
+
+			static const Karkinolution::World::Events::EventsQueue &
+			get_events_queue(const Karkinolution::World::World &world) {
+				return world.events_queue_;
+			}
 	};
 
 } // namespace Karkinolution::Testing::Brokers::World
