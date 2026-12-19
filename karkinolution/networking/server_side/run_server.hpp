@@ -1,0 +1,11 @@
+#pragma once
+
+#include <stop_token>
+
+namespace Karkinolution {
+	namespace Networking {
+		namespace ServerSide {
+			void run_server(std::stop_token stop_token);
+		} // namespace ServerSide
+	} // namespace Networking
+} // namespace Karkinolution
