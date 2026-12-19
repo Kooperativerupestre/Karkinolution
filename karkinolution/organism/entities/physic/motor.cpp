@@ -1,12 +1,11 @@
 #include "karkinolution/organism/entities/entities.hpp"
 #include "karkinolution/organism/entities/physic/analyzer.hpp"
+#include "karkinolution/organism/world_interface.hpp"
 #include "karkinolution/terrain/terrain.hpp"
-#include "karkinolution/world/world.hpp"
 
 #include <karkinolution/organism/entities/physic/motor.hpp>
 
-PhysicAnalyzer::CanBeOutput
-PhysicMotor::move(EntityId id, const Vec2 &new_position, Karkinolution::World::World &world) {
+PhysicAnalyzer::CanBeOutput PhysicMotor::move(EntityId id, const Vec2 &new_position, WorldInterface &world) {
 	auto &entity = world.at_entity(id);
 
 	const auto can_be = Analyzer::can_be(entity, world);
@@ -16,6 +15,6 @@ PhysicMotor::move(EntityId id, const Vec2 &new_position, Karkinolution::World::W
 	}
 
 
-	world.update(EntityGetters::get_id(entity), new_position);
+	world.move(EntityGetters::get_id(entity), new_position);
 	return Analyzer::CanBeOutput::OK;
 }

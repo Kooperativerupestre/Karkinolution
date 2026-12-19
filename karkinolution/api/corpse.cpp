@@ -34,7 +34,8 @@ Karkinolution::API::Corpse::CorpseReference Karkinolution::API::Corpse::tick(Kar
 	}
 
 	auto &corpse = std::get<Karkinolution::Organisms::Entities::Corpse::Corpse>(world.at_entity(entity_id));
-	Karkinolution::Organisms::Entities::Corpse::Motor::run(corpse, world);
+	Karkinolution::Organisms::WorldInterface world_interface{world};
+	Karkinolution::Organisms::Entities::Corpse::Motor::run(corpse, world_interface);
 
 	return see_corpse(world, id);
 }

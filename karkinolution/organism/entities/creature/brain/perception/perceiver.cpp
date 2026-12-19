@@ -10,8 +10,8 @@
 #include <karkinolution/organism/entities/creature/brain/perception/perceiver.hpp>
 #include <karkinolution/organism/entities/creature/brain/perception/perception.hpp>
 #include <karkinolution/organism/entities/creature/creature.hpp>
+#include <karkinolution/organism/world_interface.hpp>
 #include <karkinolution/terrain/soil/soil.hpp>
-#include <karkinolution/world/world.hpp>
 #include <shared/functional/data_structures.hpp>
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception {
@@ -55,7 +55,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception {
 							 .movement_cost = movement_cost != nullptr ? std::optional{*movement_cost} : std::nullopt};
 	}
 
-	Perception Perceiver::perceive(const Creature &perceiver, const Karkinolution::World::World &world) {
+	Perception Perceiver::perceive(const Creature &perceiver, const WorldInterface &world) {
 		PerceptionEntityRegistry p_entities;
 		PerceptionSoilRegistry   p_soils;
 		PerceptionNatureRegistry p_natures;
@@ -63,17 +63,17 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception {
 
 		const auto &radius = perceiver.genome.core_genome.vision_radius;
 
-		const auto soils_id = world.territory().find(radius, perceiver.position);
+		const auto soils_id = world.find_soils(radius, perceiver.position);
 		const auto entities_id =
-			world.entity_map().find(KShared::Math::Units::Size{radius.value, radius.value}, perceiver.position);
-		const auto natures_id = world.natures().find(radius, perceiver.position);
+			world.find_entities(KShared::Math::Units::Size{radius.value, radius.value}, perceiver.position);
+		const auto natures_id = world.find_natures(radius, perceiver.position);
 
 		p_entities.reserve(entities_id.size());
 		p_soils.reserve(soils_id.size());
 		p_natures.reserve(natures_id.size());
 
 		for (auto id : soils_id) {
-			const auto &soil = world.territory().registry().at(id);
+			const auto &soil = world.at_soil(id);
 			(void)KShared::Functional::try_add(p_soils, id, perceive(soil, perceiver));
 			data.insert(id, Karkinolution::Terrain::Trees::RTree::BoxConversion::to_box(soil));
 		}
@@ -84,7 +84,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception {
 			} else if (id.type == EntityTypes::EMBRYO) {
 				throw SimulationError("It was not implemented the perceive of embryo");
 			}
-			const auto &entity = world.entities_registry().at(id);
+			const auto &entity = world.at_entity(id);
 			if (id.type == EntityTypes::CREATURE) {
 
 				(void)KShared::Functional::try_add(p_entities,
@@ -104,7 +104,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception {
 		}
 
 		for (auto id : natures_id) {
-			const auto &nature = world.natures().registry().at(id);
+			const auto &nature = world.at_nature(id);
 
 			if (id.type == Karkinolution::Organisms::Nature::NatureTypes::GRASS) {
 				(void)KShared::Functional::try_add(
@@ -121,8 +121,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception {
 
 		Vec2 farthest;
 
-		farthest.x = std::min(radius.value + perceiver.position.x, world.territory().size().width.value);
-		farthest.y = std::min(radius.value + perceiver.position.y, world.territory().size().height.value);
+		farthest.x = std::min(radius.value + perceiver.position.x, world.territory_size().width.value);
+		farthest.y = std::min(radius.value + perceiver.position.y, world.territory_size().height.value);
 		return Perception{data, radius, p_entities, p_soils, p_natures, perceiver.position, farthest};
 	}
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception

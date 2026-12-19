@@ -86,8 +86,10 @@ TEST(WorldRandomSeed, ExplicitSeedReproducesGeneticsReproductionAndBrainChoices)
 					second_embryo.genome.embryo_genome.body.average_health.value());
 	EXPECT_EQ(first_embryo.genome.core_genome.temperament, second_embryo.genome.core_genome.temperament);
 
-	Motor::CreatureMotor::run(first.at_creature(first_female_id), first);
-	Motor::CreatureMotor::run(second.at_creature(second_female_id), second);
+	Karkinolution::Organisms::WorldInterface first_interface{first};
+	Karkinolution::Organisms::WorldInterface second_interface{second};
+	Motor::CreatureMotor::run(first.at_creature(first_female_id), first_interface);
+	Motor::CreatureMotor::run(second.at_creature(second_female_id), second_interface);
 	EXPECT_DOUBLE_EQ(first.at_creature(first_female_id).position.x, second.at_creature(second_female_id).position.x);
 	EXPECT_DOUBLE_EQ(first.at_creature(first_female_id).position.y, second.at_creature(second_female_id).position.y);
 	EXPECT_EQ(first.at_creature(first_female_id).body.age.value, second.at_creature(second_female_id).body.age.value);

@@ -1,16 +1,15 @@
 #pragma once
 
 #include "karkinolution/organism/entities/physic/analyzer.hpp"
+#include "karkinolution/organism/world_interface.hpp"
 #include "karkinolution/terrain/terrain.hpp"
-#include "karkinolution/world/world.hpp"
 
 namespace Karkinolution {
 	namespace Organisms {
 		namespace Entities {
 			namespace Physic {
 				namespace Motor {
-					Analyzer::CanBeOutput
-					move(EntityId id, const Vec2 &new_position, Karkinolution::World::World &world);
+					Analyzer::CanBeOutput move(EntityId id, const Vec2 &new_position, WorldInterface &world);
 				} // namespace Motor
 			} // namespace Physic
 		} // namespace Entities

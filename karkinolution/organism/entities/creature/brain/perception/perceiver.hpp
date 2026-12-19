@@ -3,8 +3,8 @@
 #include <karkinolution/organism/entities/corpse/corpse.hpp>
 #include <karkinolution/organism/entities/creature/brain/perception/perception.hpp>
 #include <karkinolution/organism/entities/creature/creature.hpp>
+#include <karkinolution/organism/world_interface.hpp>
 #include <karkinolution/terrain/soil/soil.hpp>
-#include <karkinolution/world/world.hpp>
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception {
 	namespace Perceiver {
@@ -14,6 +14,6 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception {
 		PerceivedSoil     perceive(const Karkinolution::Terrain::Soil::SoilPiece &soil, const Creature &perceiver);
 		PerceivedGrass perceive(const Karkinolution::Organisms::Nature::Grass::Grass &grass, const Creature &creature);
 
-		Perception perceive(const Creature &perceiver, const Karkinolution::World::World &world);
+		Perception perceive(const Creature &perceiver, const WorldInterface &world);
 	} // namespace Perceiver
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception

@@ -2,12 +2,12 @@
 
 #include <iostream>
 #include <karkinolution/organism/entities/creature/metabolism/resolver.hpp>
-#include <karkinolution/world/world.hpp>
+#include <karkinolution/organism/world_interface.hpp>
 
 namespace Karkinolution::Organisms::Entities::Creature::Metabolism::Resolver {
 	std::variant<std::reference_wrapper<Karkinolution::Organisms::RawMeat>,
 				 std::reference_wrapper<Karkinolution::Organisms::Nature::Grass::GrassMatter>>
-	MetabolismResolver::resolve_preset(const Actions::EatPreset &preset, Karkinolution::World::World &world) {
+	MetabolismResolver::resolve_preset(const Actions::EatPreset &preset, WorldInterface &world) {
 		if (preset.hint == FoodHint::GRASS_MATTER) {
 			std::cout << "Grass does not exist currently" << "\n";
 		}

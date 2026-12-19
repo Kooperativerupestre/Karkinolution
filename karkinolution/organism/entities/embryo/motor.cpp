@@ -1,5 +1,5 @@
 #include "embryo.hpp"
-#include "karkinolution/world/world.hpp"
+#include "karkinolution/organism/world_interface.hpp"
 #include "physiology.hpp"
 
 #include <karkinolution/organism/entities/embryo/motor.hpp>
@@ -41,9 +41,9 @@ namespace Karkinolution::Organisms::Entities::Embryo::Motor {
 		embryo.health += health_trade.gain;
 	}
 
-	void EmbryoMotor::run(Embryo &embryo, Karkinolution::World::World &world) {
+	void EmbryoMotor::run(Embryo &embryo, WorldInterface &world) {
 		if (Karkinolution::Organisms::Entities::Embryo::Physiology::EmbryoPhysiology::is_dead(embryo)) {
-			world.remove(embryo.build_id());
+			world.on_embryo_death(embryo.build_id());
 		}
 
 		grow(embryo);

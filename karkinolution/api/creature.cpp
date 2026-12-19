@@ -57,7 +57,9 @@ namespace Karkinolution::API::Creature {
 			return nullptr;
 		}
 
-		Karkinolution::Organisms::Entities::Creature::Motor::CreatureMotor::run(world.at_creature(entity_id), world);
+		Karkinolution::Organisms::WorldInterface world_interface{world};
+		Karkinolution::Organisms::Entities::Creature::Motor::CreatureMotor::run(world.at_creature(entity_id),
+																				world_interface);
 		return see_creature(world, id);
 	}
 

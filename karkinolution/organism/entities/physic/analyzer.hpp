@@ -3,7 +3,7 @@
 #include "karkinolution/terrain/entity_map.hpp"
 #include "karkinolution/terrain/terrain.hpp"
 
-#include <karkinolution/world/world.hpp>
+#include <karkinolution/organism/world_interface.hpp>
 
 namespace Karkinolution {
 	namespace Organisms {
@@ -16,7 +16,7 @@ namespace Karkinolution {
 						OK          = 3
 					};
 
-					CanBeOutput can_be(const Entity &entity, const Karkinolution::World::World &world);
+					CanBeOutput can_be(const Entity &entity, const WorldInterface &world);
 				} // namespace Analyzer
 			} // namespace Physic
 		} // namespace Entities

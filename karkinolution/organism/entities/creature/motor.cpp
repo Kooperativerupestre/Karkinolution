@@ -10,7 +10,7 @@
 #include <karkinolution/organism/entities/creature/metabolism/motor.hpp>
 #include <karkinolution/organism/entities/creature/motor.hpp>
 #include <karkinolution/organism/entities/creature/physiology.hpp>
-#include <karkinolution/world/world.hpp>
+#include <karkinolution/organism/world_interface.hpp>
 #include <variant>
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor {
@@ -26,12 +26,11 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor {
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor
 
 namespace Karkinolution::Organisms::Entities::Creature::Motor {
-	void CreatureMotor::update_map(const Creature &creature, Karkinolution::World::World &world) {
-		world.update(creature.build_id(), creature.position);
+	void CreatureMotor::update_map(const Creature &creature, WorldInterface &world) {
+		world.move(creature.build_id(), creature.position);
 	}
 
-	void CreatureMotor::grow(Creature                                                   &creature,
-							 const Karkinolution::Organisms::Entities::EntitiesRegistry &organisms) {
+	void CreatureMotor::grow(Creature &creature) {
 		auto &body        = creature.body;
 		auto  width_grow  = Physiology::Growing::get_new_width_increment(creature);
 		auto  height_grow = Physiology::Growing::get_new_height_increment(creature);
@@ -51,7 +50,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 	std::optional<Actions::AllPresets> CreatureMotor::resolve_presets(
 		Creature                                                                          &creature,
 		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception,
-		Karkinolution::World::World                                                       &world) {
+		WorldInterface                                                                    &world) {
 		const auto preset_ =
 			Karkinolution::Organisms::Entities::Creature::Brain::Instincts::Planner::plan(world.random_engine_ref(),
 																						  creature,
@@ -77,19 +76,16 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 		return preset_;
 	}
 
-	void CreatureMotor::run(Creature &creature, Karkinolution::World::World &world) {
-		// aliases
-
-		const auto &organisms = world.entities_registry();
+	void CreatureMotor::run(Creature &creature, WorldInterface &world) {
 		creature.body.age.value++;
 
 		// code
 		if (Physiology::is_dead(creature)) {
-			world.remove(creature.build_id());
+			world.on_creature_death(creature.build_id());
 			return;
 		}
 
-		grow(creature, organisms);
+		grow(creature);
 
 		if (creature.body.reproduction.state.is_pregnant()) {
 			Reproduction::State::Motor::run(creature);
