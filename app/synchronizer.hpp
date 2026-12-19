@@ -312,7 +312,7 @@ namespace KApp {
 			CreaturesTabViewer()
 				: table_component_(
 					  std::make_shared<Component>(Table{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
-																				  Math::Geometry::Width{850},
+																				  Math::Geometry::Width{820},
 																				  Math::Geometry::Height{700}},
 														{"id", "gender", "species", "position", "name"},
 														{},
@@ -324,11 +324,17 @@ namespace KApp {
 														Theme::text_primary,
 														Theme::scrollbar,
 														Opsiamethystos::Drivers::Mouse::raylib_source(),
-														Theme::selection_bg}))
+														Theme::selection_bg,
+														Opsiamethystos::Drivers::Keyboard::raylib_source(),
+														{Math::Geometry::Width{80},
+														 Math::Geometry::Width{120},
+														 Math::Geometry::Width{170},
+														 Math::Geometry::Width{180},
+														 Math::Geometry::Width{250}}}))
 				, details_table_component_(
 					  std::make_shared<Component>(Table{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
 																				  Math::Geometry::Width{530},
-																				  Math::Geometry::Height{620}},
+																				  Math::Geometry::Height{480}},
 														{"Field", "Value"},
 														{},
 														Math::Geometry::Height{36},
@@ -376,11 +382,12 @@ namespace KApp {
 				namespace Layout = Opsiamethystos::Graphics::Panel::Layout;
 				const auto lookup_panel =
 					Layout::column({Layout::content(id_input_component_, {.width = 400, .height = 40}),
-									Layout::content(details_table_component_, {.width = 530, .height = 620})},
+									Layout::content(details_table_component_, {.width = 530, .height = 480})},
 								   {.spacing = 10, .cross_align = Layout::CrossAlign::START});
-				panel.set_layout(Layout::row({Layout::content(lookup_panel, {.width = 530, .height = 700}),
-											  Layout::content(table_component_, {.width = 850, .height = 700})},
-											 {.spacing = 10, .cross_align = Layout::CrossAlign::START}));
+				panel.set_layout(Layout::row(
+					{Layout::content(lookup_panel, {.width = 530, .height = 700}),
+					 Layout::content(table_component_, {.width = 820, .height = 700})},
+					{.padding = {.left = 20, .right = 20}, .spacing = 10, .cross_align = Layout::CrossAlign::START}));
 				return panel;
 			}
 
