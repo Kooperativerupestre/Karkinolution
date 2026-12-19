@@ -14,6 +14,7 @@
 #include <karkinolution/terrain/terrain.hpp>
 #include <karkinolution/world/id.hpp>
 #include <karkinolution/world/preset.hpp>
+#include <optional>
 #include <shared/core/id.hpp>
 #include <shared/functional/k_random.hpp>
 
@@ -78,6 +79,10 @@ namespace Karkinolution {
 				at_creature(Karkinolution::Organisms::Entities::EntityId id) const;
 
 				void push_death_event(Organisms::Entities::EntityId creature_id);
+
+				std::optional<Events::Entry> pop_event() {
+					return events_queue_.pop_front();
+				}
 		};
 
 	} // namespace World
