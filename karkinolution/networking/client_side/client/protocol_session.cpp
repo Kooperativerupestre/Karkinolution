@@ -13,15 +13,55 @@
 namespace Karkinolution::Networking::ClientSide::Protocol {
 
 	BufferExistence WorldSession::has_frame() const {
-		return has_frame_();
+		return incoming_responses.has_frame();
 	}
 
 	std::optional<std::vector<std::byte>> WorldSession::pop_complete_raw_frame() {
-		return pop_complete_raw_frame_();
+		return incoming_responses.pop_frame();
 	}
 
 	std::optional<Frames::EndOfFrame> WorldSession::get_end_of_frame(std::span<const std::byte> new_bytes) {
-		return get_end_of_frame_(new_bytes);
+		return incoming_responses.get_end_of_frame(new_bytes);
+	}
+
+	void WorldSession::register_request(RequestId id) {
+		if (!pendings.add_request(id)) {
+			throw ClientError(std::format("Request ID {} is already pending", id));
+		}
+	}
+
+	void WorldSession::enqueue_request(std::span<const std::byte> request) {
+		requests.add(request);
+	}
+
+	std::optional<std::vector<std::byte>> WorldSession::pop_raw_request() {
+		return requests.pop_front();
+	}
+
+	std::optional<std::vector<std::byte>> WorldSession::pop_request_front() {
+		return requests.pop_front();
+	}
+
+	WorldSession::ResponseResult WorldSession::pop_response(RequestId id) {
+		return pendings.pop_response(id);
+	}
+
+	WorldSession::ResponseResult WorldSession::await_response(RequestId id) {
+		return pendings.await_response(id);
+	}
+
+	void WorldSession::fail_pending_requests() {
+		pendings.fail_all_by_disconnection();
+	}
+
+	bool WorldSession::deliver_response(const Frames::World::Models::ResponseVariant &response, RequestId request_id) {
+		return pendings.add_response(response, request_id);
+	}
+
+	void WorldSession::receive(std::span<const std::byte> new_bytes) {
+		if (!incoming_responses.add(new_bytes)) {
+			throw ClientError("Client response frame buffer overflow");
+		}
 	}
 
 	BufferExistence SystemSession::has_frame() const {
