@@ -62,7 +62,7 @@ namespace KApp {
 
 				components.emplace(1,
 								   Component{Opsiamethystos::Graphics::Panel::Components::Board{
-									   Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 300, 300}}});
+									   Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 480, 480}}});
 
 				// Tick world button
 				components.emplace(
@@ -131,18 +131,15 @@ namespace KApp {
 				const auto controls =
 					Layout::column({status_label}, {.padding = {.right = 30}, .cross_align = Layout::CrossAlign::END});
 
-				// The symmetric padding gives the map a full-width row whose child is centered
-				// without changing the board's own 300 by 300 size.
-				const auto centered_map =
-					Layout::row({Layout::content(components.share(1).value(), {.width = 300, .height = 300})},
-								{.padding = {.left = 450, .right = 450}, .cross_align = Layout::CrossAlign::START});
+				// Keep the 480x480 map centered horizontally (left edge at 460 in 1400px) while placing
+				// Tick world vertically centered on the left with 40px left padding.
+				const auto main_area =
+					Layout::row({Layout::content(components.share(2).value()),
+								 Layout::content(components.share(1).value(), {.width = 480, .height = 480})},
+								{.padding = {.left = 40}, .spacing = 260, .cross_align = Layout::CrossAlign::CENTER});
 
-				const auto action_buttons = Layout::row({Layout::content(components.share(2).value())},
-														{.spacing = 10, .cross_align = Layout::CrossAlign::START});
-
-				panel.set_layout(Layout::column(
-					{Layout::content(controls), Layout::content(centered_map), Layout::content(action_buttons)},
-					{.spacing = 10, .cross_align = Layout::CrossAlign::STRETCH}));
+				panel.set_layout(Layout::column({Layout::content(controls), Layout::content(main_area)},
+												{.spacing = 10, .cross_align = Layout::CrossAlign::STRETCH}));
 			}
 
 			void run() {
@@ -437,7 +434,7 @@ namespace KApp {
 			Synchronizer()
 				: main_tab_viewer(environment, tabs_manager.get_current_panel())
 				, creating_tab_viewer(environment)
-				, drawer(300, 300, main_tab_viewer.get_board()) {
+				, drawer(480, 480, main_tab_viewer.get_board()) {
 				tabs_manager.add(creatures_tab_viewer.create_panel(), "Creatures");
 				tabs_manager.add(creating_tab_viewer.create_panel(), "Creating");
 			}
