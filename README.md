@@ -6,7 +6,7 @@ It is **not** a world-sandbox project: it does not aim to simulate realistic ter
 
 ## Platform Support
 
-The project is currently developed by Koöperative Rüpestrën on Kubuntu, so Linux is the most reliably supported platform: every change is tested there directly. Windows 10 22H2 (build 19045) or newer (MSVC) and macOS (AppleClang) are also supported. The test suite runs across all three, combining tools where available (sanitizers, ThreadSanitizer, Valgrind).
+The project is currently developed by Koöperative Rüpestrën on Kubuntu, so Linux is the most reliably supported platform: every change is tested there directly. Windows 10 22H2 (build 19045) or newer (MSVC) and macOS (AppleClang; released binaries target macOS 14 or newer) are also supported. The test suite runs across all three, combining tools where available (sanitizers, ThreadSanitizer, Valgrind).
 
 Known limitations:
 
@@ -73,22 +73,20 @@ Responses are correlated with requests via request IDs. Because the client and s
 
 ## Getting Started
 
-Minimal build:
+Want to try the application without compiling the source?
 
-```bash
-conan install . --build=missing -s build_type=Debug
-cmake --preset clang-debug
-cmake --build --preset clang-debug --parallel 2
-ctest --preset clang-debug
-```
+1. Download the archive for your operating system from [GitHub Releases](https://github.com/Kooperativerupestre/Karkinolution/releases).
+   The [latest stable release](https://github.com/Kooperativerupestre/Karkinolution/releases/latest) is also available directly.
+2. Extract the complete archive.
+3. Run `karkinolution_standalone` (`karkinolution_standalone.exe` on Windows).
 
-Run the standalone server (default port: `9000`):
+The standalone executable opens the graphical application and starts its local server automatically; you do not need
+to run a separate server. The archive includes the required assets, so keep its `assets` folder beside the executable.
+For platform-specific download, installation, and troubleshooting steps, see [`HOW_TO_RUN.md`](HOW_TO_RUN.md).
 
-```bash
-./build/karkinolution_server
-```
-
-The starter client and the graphical application have their own build and run instructions. For the complete setup (server, client, application, sanitizers, Docker, CI), see [`HOW_TO_RUN.md`](HOW_TO_RUN.md).
+Developers: [`HOW_TO_RUN.md`](HOW_TO_RUN.md) has the detailed Linux, Windows, and macOS toolchains, dependency setup,
+build, test, and run instructions. [`docs/commands.md`](docs/commands.md) is the quick reference for presets and
+development commands.
 
 ## Documentation
 

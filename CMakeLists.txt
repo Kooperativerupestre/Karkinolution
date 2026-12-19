@@ -241,6 +241,15 @@ if (KARKINOLUTION_BUILD_APP)
                         "${CMAKE_SOURCE_DIR}/assets"
                         "$<TARGET_FILE_DIR:karkinolution_standalone>/assets"
                         )
+
+    option(KARKINOLUTION_STATIC_RUNTIME "Link the C++ runtime statically (for distribution)" OFF)
+
+    if (KARKINOLUTION_STATIC_RUNTIME AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        foreach (target karkinolution_app karkinolution_standalone)
+            target_link_options(${target} PRIVATE -static-libstdc++ -static-libgcc)
+        endforeach()
+    endif()
+
 endif ()
 
 # ---------------- Tests ----------------

@@ -1,0 +1,173 @@
+name: Release
+
+on:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Linux release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build release image
+        run: docker build --build-arg JOBS=3 --file Dockerfile.release --tag karkinolution-release .
+
+      - name: Package executable
+        run: |
+          docker create --name karkinolution-release karkinolution-release
+          mkdir -p release/linux
+          docker cp karkinolution-release:/workspace/build-gcc-release/karkinolution_standalone release/linux/
+          docker cp karkinolution-release:/workspace/build-gcc-release/assets release/linux/
+          tar -czf karkinolution-linux-x64.tar.gz -C release/linux .
+          docker rm karkinolution-release
+
+      - name: Upload Linux package
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: karkinolution-linux-x64.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Windows release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install Conan and Ninja
+        shell: pwsh
+        run: |
+          python -m pip install conan
+          choco install ninja --yes --no-progress
+          $ninja = (Get-Command ninja).Source
+          if (-not $ninja) {
+            throw "Ninja was not found after installation."
+          }
+
+          "NINJA_PATH=$ninja" >> $env:GITHUB_ENV
+
+      - name: Export local Conan recipes
+        shell: pwsh
+        run: |
+          conan export conan/recipes/fastnoise2 --version=1.1.1
+          conan export conan/recipes/raylib --version=6.2
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          conan profile detect --force
+          conan install . --build=missing -s build_type=Release -pr:h conan/profiles/msvc-release
+
+      - name: Configure
+        shell: pwsh
+        run: cmake --preset msvc-release "-DCMAKE_MAKE_PROGRAM=$env:NINJA_PATH"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build --preset msvc-release --parallel 2
+
+      - name: Package executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release/windows | Out-Null
+          New-Item -ItemType Directory -Force -Path release/windows/assets | Out-Null
+          Copy-Item build-msvc-release/karkinolution_standalone.exe release/windows/
+          Copy-Item build-msvc-release/assets/* release/windows/assets -Recurse
+          Compress-Archive -Path release/windows/* -DestinationPath karkinolution-windows-x64.zip
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: karkinolution-windows-x64.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS release
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install tools
+        run: |
+          brew install ninja
+          python -m pip install conan
+
+      - name: Export local Conan recipes
+        run: |
+          conan export conan/recipes/fastnoise2 --version=1.1.1
+          conan export conan/recipes/raylib --version=6.2
+
+      - name: Install dependencies
+        run: |
+          conan profile detect --force
+          conan install . --build=missing -s build_type=Release -c tools.apple:deployment_target=14.0
+
+      - name: Configure
+        run: cmake --preset appleclang-release
+
+      - name: Build
+        run: cmake --build --preset appleclang-release --parallel "$(sysctl -n hw.ncpu)"
+
+      - name: Package executable
+        id: package
+        run: |
+          mkdir -p release/macos
+          cp build-appleclang-release/karkinolution_standalone release/macos/
+          cp -R build-appleclang-release/assets release/macos/assets
+          archive="karkinolution-macos-$(uname -m).tar.gz"
+          tar -czf "$archive" -C release/macos .
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+
+      - name: Upload macOS package
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-release
+          path: ${{ steps.package.outputs.archive }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    runs-on: ubuntu-latest
+    needs:
+      - linux
+      - windows
+      - macos
+
+    steps:
+      - name: Download platform packages
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Upload packages to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG_NAME" release-assets/* --clobber

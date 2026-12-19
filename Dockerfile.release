@@ -1,0 +1,86 @@
+FROM ubuntu:24.04 AS release
+
+ARG JOBS=3
+
+RUN apt-get update && apt-get install -y software-properties-common \
+    && add-apt-repository -y ppa:ubuntu-toolchain-r/test \
+    && apt-get update && apt-get install -y \
+        gcc-16 \
+        g++-16 \
+        cmake \
+        ninja-build \
+        git \
+            ca-certificates \
+    libc6-dbg \
+    libx11-dev \
+    libx11-xcb-dev \
+    libfontenc-dev \
+    libice-dev \
+    libsm-dev \
+    libxau-dev \
+    libxaw7-dev \
+    libxcomposite-dev \
+    libxdamage-dev \
+    libxkbfile-dev \
+    libxmu-dev \
+    libxmuu-dev \
+    libxpm-dev \
+    libxres-dev \
+    libxss-dev \
+    libxt-dev \
+    libxtst-dev \
+    libxv-dev \
+    libxxf86vm-dev \
+    libxcb-glx0-dev \
+    libxcb-util-dev \
+    libxcb-util0-dev \
+    libxcb-render-util0-dev \
+    libxcb-xkb-dev \
+    libxcb-icccm4-dev \
+    libxcb-image0-dev \
+    libxcb-keysyms1-dev \
+    libxcb-randr0-dev \
+    libxcb-shape0-dev \
+    libxcb-sync-dev \
+    libxcb-xfixes0-dev \
+    libxcb-xinerama0-dev \
+    libxcb-dri3-dev \
+    uuid-dev \
+    libxcb-cursor-dev \
+    libxcb-dri2-0-dev \
+    libxcb-present-dev \
+    libxcb-composite0-dev \
+    libxcb-ewmh-dev \
+    libxcb-res0-dev \
+    libxrandr-dev \
+    libxinerama-dev \
+    libxcursor-dev \
+    libxi-dev \
+    libgl-dev \
+        scons \
+            pkg-config \
+            python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --break-system-packages conan
+
+ENV CC=gcc-16
+ENV CXX=g++-16
+WORKDIR /workspace
+
+COPY conanfile.py ./
+COPY conan/recipes ./conan/recipes
+COPY conan/profiles/gcc ./conan/profiles/gcc
+
+RUN conan profile detect --force \
+    && conan export conan/recipes/fastnoise2 --version=1.1.1 \
+    && conan export conan/recipes/raylib --version=6.2 \
+    && conan install . --build=missing -s build_type=Release -pr:h conan/profiles/gcc \
+        -c tools.build:jobs=${JOBS}
+
+COPY . /workspace
+
+RUN cmake --preset gcc-release \
+    && cmake --build --preset gcc-release --parallel ${JOBS}
+
+WORKDIR /workspace

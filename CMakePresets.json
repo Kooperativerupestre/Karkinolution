@@ -447,7 +447,9 @@
       ],
       "binaryDir": "${sourceDir}/build-${presetName}",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "KARKINOLUTION_STATIC_RUNTIME": true,
+        "KARKINOLUTION_BUILD_APP": true
       }
     },
     {
@@ -598,7 +600,8 @@
       ],
       "binaryDir": "${sourceDir}/build-${presetName}",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "KARKINOLUTION_BUILD_APP": true
       }
     },
     {
@@ -641,7 +644,9 @@
       ],
       "binaryDir": "${sourceDir}/build-${presetName}",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "KARKINOLUTION_BUILD_APP": true,
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "14.0"
       }
     },
     {
@@ -839,7 +844,10 @@
     },
     {
       "name": "gcc-release",
-      "configurePreset": "gcc-release"
+      "configurePreset": "gcc-release",
+      "targets": [
+        "karkinolution_standalone"
+      ]
     },
     {
       "name": "gcc-sanitizers",
@@ -928,7 +936,10 @@
     },
     {
       "name": "msvc-release",
-      "configurePreset": "msvc-release"
+      "configurePreset": "msvc-release",
+      "targets": [
+        "karkinolution_standalone"
+      ]
     },
     {
       "name": "msvc-sanitizers",
@@ -959,7 +970,10 @@
     },
     {
       "name": "appleclang-release",
-      "configurePreset": "appleclang-release"
+      "configurePreset": "appleclang-release",
+      "targets": [
+        "karkinolution_standalone"
+      ]
     },
     {
       "name": "appleclang-tsan",
