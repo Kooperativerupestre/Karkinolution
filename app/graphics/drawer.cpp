@@ -21,15 +21,14 @@ namespace KApp::Graphics {
 		inline constexpr float ARROW_THICKNESS_RATIO        = 0.01F;
 		inline constexpr float LINE_THICKNESS_MULTIPLIER    = 14.0F;
 		inline constexpr float LINE_EDGE_INSET_RATIO        = 1.0F;
-		inline constexpr float LABEL_FONT_SIZE_RATIO        = 1.0F / 15.0F;
-		// Keep map coordinates readable when the board is small.
-		inline constexpr int   MIN_LABEL_FONT_SIZE = 21;
-		inline constexpr float LABEL_WIDTH_RATIO   = 1.8F;
-		inline constexpr float LABEL_HEIGHT_RATIO  = 1.4F;
-		inline constexpr float LABEL_GAP_RATIO     = 0.0625F;
-		inline constexpr float LABEL_EDGE_INSET    = 1.0F;
-		inline constexpr float TWO                 = 2.0F;
-		inline constexpr float HALF                = 0.5F;
+		// Match the 24px font atlas loaded by KApp so coordinate labels render 1:1 without upscaling.
+		inline constexpr int   LABEL_FONT_SIZE    = 24;
+		inline constexpr float LABEL_WIDTH_RATIO  = 1.8F;
+		inline constexpr float LABEL_HEIGHT_RATIO = 1.4F;
+		inline constexpr float LABEL_GAP_RATIO    = 0.0625F;
+		inline constexpr float LABEL_EDGE_INSET   = 1.0F;
+		inline constexpr float TWO                = 2.0F;
+		inline constexpr float HALF               = 0.5F;
 
 		std::string format_coordinate(const double value) {
 			std::ostringstream output;
@@ -41,8 +40,8 @@ namespace KApp::Graphics {
 			return std::min(bounds.width.value(), bounds.height.value()) * MAP_MARGIN_RATIO;
 		}
 
-		int coordinate_label_font_size(const float board_extent) {
-			return std::max(MIN_LABEL_FONT_SIZE, static_cast<int>(std::round(board_extent * LABEL_FONT_SIZE_RATIO)));
+		int coordinate_label_font_size(const float /*board_extent*/) {
+			return LABEL_FONT_SIZE;
 		}
 
 		float coordinate_arrow_extent(const float margin) {
