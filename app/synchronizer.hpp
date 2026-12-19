@@ -64,18 +64,6 @@ namespace KApp {
 									Theme::status_disconnected,
 									24}});
 
-				// Connect/Disconnect button -> RectangleButton
-				components.emplace(
-					1,
-					Component{Button{Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 160, 100},
-									 [this]() {
-										 environment.connect();
-									 },
-									 Theme::button_styles(),
-									 "Connect",
-									 Theme::status_connected,
-									 24}});
-
 				// Create creature button
 				components.emplace(
 					2,
@@ -218,34 +206,11 @@ namespace KApp {
 				{
 					auto &status = get_component<Label>(0);
 					if (environment.is_connected()) {
-
 						status.set_text("Connected");
 						status.set_text_color(Theme::status_connected);
-					}
-
-					else {
+					} else {
 						status.set_text("Disconnected");
 						status.set_text_color(Theme::status_disconnected);
-					}
-				}
-
-				// slot 1 -> connect/disconnect button
-
-				{
-					auto &button = get_component<Button>(1);
-
-					if (environment.is_connected()) {
-						button.set_text("Disconnect");
-						button.set_text_color(Theme::status_disconnected);
-						button.set_callback([this] {
-							environment.disconnect();
-						});
-					} else {
-						button.set_text("Connect");
-						button.set_text_color(Theme::status_connected);
-						button.set_callback([this] {
-							environment.connect();
-						});
 					}
 				}
 			}
@@ -259,7 +224,6 @@ namespace KApp {
 				reserve_components();
 
 				panel.add(components.share(0).value());
-				panel.add(components.share(1).value());
 				panel.add(components.share(2).value());
 				panel.add(components.share(3).value());
 				panel.add(components.share(4).value());
@@ -290,15 +254,14 @@ namespace KApp {
 						 {.spacing = 10, .cross_align = Layout::CrossAlign::START}))},
 					{.spacing = 10, .cross_align = Layout::CrossAlign::START});
 
-				const auto connection_controls =
-					Layout::row({Layout::content(components.share(0).value(), {.width = status_width, .height = 100}),
-								 Layout::content(components.share(1).value())},
-								{.spacing = 10, .cross_align = Layout::CrossAlign::START});
+				const auto status_label =
+					Layout::content(components.share(0).value(), {.width = status_width, .height = 100});
 
-				// Reserving the left control width keeps connection state and its button on the right.
-				const auto controls = Layout::row(
-					{Layout::content(identity_controls, {.width = 850}), Layout::content(connection_controls)},
-					{.spacing = 10, .cross_align = Layout::CrossAlign::START});
+				// Filling the left control area keeps the connection status label in the top-right corner
+				// with right padding so it is not flush against the window edge.
+				const auto controls =
+					Layout::row({Layout::fill(identity_controls), status_label},
+								{.padding = {.right = 30}, .spacing = 10, .cross_align = Layout::CrossAlign::START});
 
 				// The symmetric padding gives the map a full-width row whose child is centered
 				// without changing the board's own 300 by 300 size.
@@ -312,7 +275,7 @@ namespace KApp {
 
 				panel.set_layout(Layout::column(
 					{Layout::content(controls), Layout::content(centered_map), Layout::content(action_buttons)},
-					{.spacing = 10, .cross_align = Layout::CrossAlign::START}));
+					{.spacing = 10, .cross_align = Layout::CrossAlign::STRETCH}));
 			}
 
 			void run() {
