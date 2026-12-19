@@ -5,6 +5,7 @@
 #include "app/graphics/drawer.hpp"
 #include "app/input_dispatcher.hpp"
 #include "app/logger.hpp"
+#include "app/theme.hpp"
 #include "opsiamethystos/graphics/panel/components/board.hpp"
 #include "opsiamethystos/graphics/panel/components/component.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/button.hpp"
@@ -59,8 +60,8 @@ namespace KApp {
 					0,
 					Component{Label{Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 160, 160},
 									"Disconnected",
-									KShared::Colors::Presets::White,
-									KShared::Colors::Presets::Green,
+									Theme::surface,
+									Theme::status_disconnected,
 									24}});
 
 				// Connect/Disconnect button -> RectangleButton
@@ -70,11 +71,9 @@ namespace KApp {
 									 [this]() {
 										 environment.connect();
 									 },
-									 ButtonStyles{KShared::Colors::Presets::White,
-												  KShared::Colors::Presets::DarkGray,
-												  KShared::Colors::Presets::Gray},
+									 Theme::button_styles(),
 									 "Connect",
-									 KShared::Colors::Presets::Green,
+									 Theme::status_connected,
 									 24}});
 
 				// Create creature button
@@ -122,11 +121,9 @@ namespace KApp {
 									   app_logger.log<LogLevel::Info>("Could not create creature");
 								   }
 							   },
-							   ButtonStyles{KShared::Colors::Presets::White,
-											KShared::Colors::Presets::Gray,
-											KShared::Colors::Presets::Purple},
+							   Theme::button_styles(),
 							   "Make creature",
-							   KShared::Colors::Presets::Gold,
+							   Theme::text_primary,
 							   24}});
 
 				components.emplace(3,
@@ -147,16 +144,14 @@ namespace KApp {
 										 }
 										 Commanders::World::tick_world(environment, current_world->get());
 									 },
-									 ButtonStyles{KShared::Colors::Presets::White,
-												  KShared::Colors::Presets::Gray,
-												  KShared::Colors::Presets::Purple},
+									 Theme::button_styles(),
 									 "Tick world",
-									 KShared::Colors::Presets::Gold,
+									 Theme::text_primary,
 									 24}});
 
 				TextInput name_input{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 40},
-									 KShared::Colors::Presets::White,
-									 KShared::Colors::Presets::Black,
+									 Theme::surface_recessed,
+									 Theme::text_primary,
 									 24,
 									 Opsiamethystos::Drivers::Keyboard::raylib_source(),
 									 Opsiamethystos::Drivers::Mouse::raylib_source()};
@@ -164,8 +159,8 @@ namespace KApp {
 				components.emplace(4, Component{std::move(name_input)});
 
 				TextInput x_input{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 40},
-								  KShared::Colors::Presets::White,
-								  KShared::Colors::Presets::Black,
+								  Theme::surface_recessed,
+								  Theme::text_primary,
 								  24,
 								  Opsiamethystos::Drivers::Keyboard::raylib_source(),
 								  Opsiamethystos::Drivers::Mouse::raylib_source()};
@@ -173,8 +168,8 @@ namespace KApp {
 				components.emplace(8, Component{std::move(x_input)});
 
 				TextInput y_input{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 40},
-								  KShared::Colors::Presets::White,
-								  KShared::Colors::Presets::Black,
+								  Theme::surface_recessed,
+								  Theme::text_primary,
 								  24,
 								  Opsiamethystos::Drivers::Keyboard::raylib_source(),
 								  Opsiamethystos::Drivers::Mouse::raylib_source()};
@@ -189,11 +184,11 @@ namespace KApp {
 									   0,
 									   40,
 									   24,
-									   KShared::Colors::Presets::White,
-									   KShared::Colors::Presets::Black,
-									   KShared::Colors::Presets::Blue,
-									   KShared::Colors::Presets::Red,
-									   KShared::Colors::Presets::Green,
+									   Theme::surface_recessed,
+									   Theme::text_primary,
+									   Theme::selection_bg,
+									   Theme::surface_hover,
+									   Theme::scrollbar,
 									   Opsiamethystos::Drivers::Mouse::raylib_source(),
 									   Opsiamethystos::Drivers::Keyboard::raylib_source()}});
 
@@ -205,11 +200,11 @@ namespace KApp {
 									   0,
 									   40,
 									   24,
-									   KShared::Colors::Presets::White,
-									   KShared::Colors::Presets::Black,
-									   KShared::Colors::Presets::Blue,
-									   KShared::Colors::Presets::Red,
-									   KShared::Colors::Presets::Green,
+									   Theme::surface_recessed,
+									   Theme::text_primary,
+									   Theme::selection_bg,
+									   Theme::surface_hover,
+									   Theme::scrollbar,
 									   Opsiamethystos::Drivers::Mouse::raylib_source(),
 									   Opsiamethystos::Drivers::Keyboard::raylib_source()}});
 			}
@@ -225,12 +220,12 @@ namespace KApp {
 					if (environment.is_connected()) {
 
 						status.set_text("Connected");
-						status.set_text_color(KShared::Colors::Presets::Green);
+						status.set_text_color(Theme::status_connected);
 					}
 
 					else {
 						status.set_text("Disconnected");
-						status.set_text_color(KShared::Colors::Presets::Red);
+						status.set_text_color(Theme::status_disconnected);
 					}
 				}
 
@@ -241,13 +236,13 @@ namespace KApp {
 
 					if (environment.is_connected()) {
 						button.set_text("Disconnect");
-						button.set_text_color(KShared::Colors::Presets::Red);
+						button.set_text_color(Theme::status_disconnected);
 						button.set_callback([this] {
 							environment.disconnect();
 						});
 					} else {
 						button.set_text("Connect");
-						button.set_text_color(KShared::Colors::Presets::Green);
+						button.set_text_color(Theme::status_connected);
 						button.set_callback([this] {
 							environment.connect();
 						});
@@ -357,7 +352,14 @@ namespace KApp {
 														{"id", "gender", "species", "position", "name"},
 														{},
 														Math::Geometry::Height{36},
-														GreaterThanZeroValue<int>{24}}))
+														GreaterThanZeroValue<int>{24},
+														Theme::table_header,
+														Theme::surface_recessed,
+														Theme::border,
+														Theme::text_primary,
+														Theme::scrollbar,
+														Opsiamethystos::Drivers::Mouse::raylib_source(),
+														Theme::selection_bg}))
 				, details_table_component_(
 					  std::make_shared<Component>(Table{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
 																				  Math::Geometry::Width{530},
@@ -366,21 +368,21 @@ namespace KApp {
 														{},
 														Math::Geometry::Height{36},
 														GreaterThanZeroValue<int>{24},
-														KShared::Colors::Presets::Navy,
-														KShared::Colors::Presets::White,
-														KShared::Colors::Presets::Gray,
-														KShared::Colors::Presets::Black,
-														KShared::Colors::Presets::DarkGray,
+														Theme::table_header,
+														Theme::surface_recessed,
+														Theme::border,
+														Theme::text_primary,
+														Theme::scrollbar,
 														Opsiamethystos::Drivers::Mouse::raylib_source(),
-														KShared::Colors::Presets::Blue,
+														Theme::selection_bg,
 														Opsiamethystos::Drivers::Keyboard::raylib_source(),
 														{Math::Geometry::Width{190}, Math::Geometry::Width{340}}}))
 				, id_input_component_(std::make_shared<Component>(
 					  TextInput{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
 														  Math::Geometry::Width{400},
 														  Math::Geometry::Height{40}},
-								KShared::Colors::Presets::White,
-								KShared::Colors::Presets::Black,
+								Theme::surface_recessed,
+								Theme::text_primary,
 								GreaterThanZeroValue<int>{24},
 								Opsiamethystos::Drivers::Keyboard::raylib_source(),
 								Opsiamethystos::Drivers::Mouse::raylib_source(),
@@ -451,10 +453,8 @@ namespace KApp {
 										  Math::Geometry::Width{1400},
 										  Math::Geometry::Height{80}},
 				"Main",
-				ButtonStyles{KShared::Colors::Presets::White,
-							 KShared::Colors::Presets::Blue,
-							 KShared::Colors::Presets::Green},
-				KShared::Colors::Presets::Black,
+				Theme::tab_styles(),
+				Theme::text_primary,
 				GreaterThanZeroValue<int>{24},
 				Math::Geometry::Thickness{2}};
 			WorldEnvironment   environment;

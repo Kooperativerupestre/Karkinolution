@@ -1,6 +1,7 @@
 #include "app/aliases.hpp"
 #include "app/logger.hpp"
 #include "app/synchronizer.hpp"
+#include "app/theme.hpp"
 #include "opsiamethystos/drivers/font.hpp"
 #include "opsiamethystos/drivers/font_manager.hpp"
 #include "opsiamethystos/window/window.hpp"
@@ -73,7 +74,7 @@ int main() {
 	uint64_t window_width  = 1400;
 	uint64_t window_height = 900;
 
-	Opsiamethystos::Window::Window window{window_width, window_height, "Karkinolution", KShared::Colors::Presets::Cyan};
+	Opsiamethystos::Window::Window window{window_width, window_height, "Karkinolution", KApp::Theme::window_background};
 
 	KApp::app_logger.log<LogLevel::Info>(std::format("The width of the screen is {}", window_width));
 	KApp::app_logger.log<LogLevel::Info>(std::format("The height of the screen is {}", window_height));

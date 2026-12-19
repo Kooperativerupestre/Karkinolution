@@ -1,3 +1,4 @@
+#include "app/theme.hpp"
 #include "karkinolution/terrain/soil/soil.hpp"
 #include "shared/core/color.hpp"
 
@@ -83,16 +84,16 @@ namespace KApp::Graphics {
 
 		switch (type) {
 			case SoilTypes::DIRT:
-				return KShared::Colors::Presets::Brown;
+				return KApp::Theme::soil_dirt;
 			case SoilTypes::SAND:
-				return KShared::Colors::Presets::Tan;
+				return KApp::Theme::soil_sand;
 			case SoilTypes::ROCK:
-				return KShared::Colors::Presets::Gray;
+				return KApp::Theme::soil_rock;
 			case SoilTypes::WATER:
-				return KShared::Colors::Presets::Blue;
+				return KApp::Theme::soil_water;
 		}
 
-		return KShared::Colors::Presets::Gray;
+		return KApp::Theme::soil_default;
 	}
 
 	KShared::Colors::Color
@@ -101,16 +102,16 @@ namespace KApp::Graphics {
 
 		switch (specie) {
 			case CreatureSpecies::CRAB:
-				return KShared::Colors::Presets::Red;
+				return KApp::Theme::creature_crab;
 			case CreatureSpecies::FISH:
-				return KShared::Colors::Presets::Cyan;
+				return KApp::Theme::creature_fish;
 			case CreatureSpecies::CROCODILE:
-				return KShared::Colors::Presets::Green;
+				return KApp::Theme::creature_crocodile;
 			case CreatureSpecies::HIPPOPOTAMUS:
-				return KShared::Colors::Presets::Orange;
+				return KApp::Theme::creature_hippopotamus;
 		}
 
-		return KShared::Colors::Presets::Gray;
+		return KApp::Theme::creature_default;
 	}
 
 	Opsiamethystos::Math::Geometry::Rectangle Drawer::map_bounds() const {
@@ -128,7 +129,7 @@ namespace KApp::Graphics {
 	void Drawer::draw_background() const {
 		const auto map = map_bounds();
 
-		board.draw_rectangle(map, KShared::Colors::Presets::Silver);
+		board.draw_rectangle(map, KApp::Theme::map_background);
 	}
 
 	void Drawer::draw_coordinate_arrows(const World &world) const {
@@ -160,7 +161,7 @@ namespace KApp::Graphics {
 		const float horizontal_line_right = horizontal_right - line_edge_inset;
 		const float vertical_line_top     = vertical_top + line_edge_inset;
 		const float vertical_line_bottom  = vertical_bottom - line_edge_inset;
-		const auto  arrow_color           = KShared::Colors::Presets::Black;
+		const auto  arrow_color           = KApp::Theme::map_axes;
 
 		const float half_width  = static_cast<float>(world.get_size().width.value) / TWO;
 		const float half_height = static_cast<float>(world.get_size().height.value) / TWO;
