@@ -13,6 +13,26 @@
 
 namespace KApp {
 	// The view searches only the selected CurrentWorld snapshot; it never requests creature data from the server.
+	inline const Creature* find_creature_by_id(const std::vector<Creature> &creatures,
+											   const std::string_view       entered_id) {
+		if (entered_id.empty()) {
+			return nullptr;
+		}
+
+		OrganismId creature_id{};
+		const auto [end, error] =
+			std::from_chars(entered_id.data(), entered_id.data() + entered_id.size(), creature_id);
+		if (error != std::errc{} || end != entered_id.data() + entered_id.size() || creature_id <= 1) {
+			return nullptr;
+		}
+
+		const auto found = std::find_if(creatures.begin(), creatures.end(), [creature_id](const Creature &creature) {
+			return creature.id == creature_id;
+		});
+		return found != creatures.end() ? &*found : nullptr;
+	}
+
+	// The view searches only the selected CurrentWorld snapshot; it never requests creature data from the server.
 	inline std::vector<std::vector<std::string>> make_creature_details_rows(const std::vector<Creature> &creatures,
 																			const std::string_view       entered_id) {
 		if (entered_id.empty()) {
@@ -26,10 +46,8 @@ namespace KApp {
 			return {{"⚠ ID", "Enter a valid creature ID."}};
 		}
 
-		const auto found = std::find_if(creatures.begin(), creatures.end(), [creature_id](const Creature &creature) {
-			return creature.id == creature_id;
-		});
-		if (found == creatures.end()) {
+		const auto* found = find_creature_by_id(creatures, entered_id);
+		if (found == nullptr) {
 			return {{"ID", "Not found in the current world."}};
 		}
 

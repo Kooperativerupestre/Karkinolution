@@ -77,11 +77,11 @@ namespace KApp::Graphics {
 		}
 	} // namespace
 
-	Drawer::Drawer(uint64_t, uint64_t, Opsiamethystos::Graphics::Panel::Components::Board &board)
-		: board(board) {
+	CreatureSpriteMap load_creature_sprites() {
 		using CreatureSpecies = Karkinolution::Organisms::Entities::Creature::CreatureSpecies;
 
-		const auto sprites_directory = Opsiamethystos::Drivers::application_directory() / "assets" / "sprites";
+		CreatureSpriteMap sprites;
+		const auto        sprites_directory = Opsiamethystos::Drivers::application_directory() / "assets" / "sprites";
 		constexpr std::array<std::pair<CreatureSpecies, const char*>, 4> species_files{{
 			{CreatureSpecies::CRAB, "crab-large.png"},
 			{CreatureSpecies::FISH, "fish_large.png"},
@@ -91,10 +91,27 @@ namespace KApp::Graphics {
 
 		for (const auto &[specie, filename] : species_files) {
 			const auto path = sprites_directory / filename;
-			creature_sprites.emplace(specie,
-									 std::make_shared<Opsiamethystos::Graphics::Texture>(path.string(), filename));
+			sprites.emplace(specie, std::make_shared<Opsiamethystos::Graphics::Texture>(path.string(), filename));
 		}
+		return sprites;
 	}
+
+	float creature_sprite_scale(const Karkinolution::Organisms::Entities::Creature::CreatureSpecies specie,
+								const Opsiamethystos::Graphics::Texture                            &texture,
+								const float                                                         target_width,
+								const float                                                         target_height) {
+		float scale = std::min(target_width / static_cast<float>(texture.get_width()),
+							   target_height / static_cast<float>(texture.get_height()));
+		if (specie == Karkinolution::Organisms::Entities::Creature::CreatureSpecies::CROCODILE) {
+			// Multiplied by 1.49 because the crocodile sprite appeared too small in the visualization.
+			scale *= 1.49F;
+		}
+		return scale;
+	}
+
+	Drawer::Drawer(uint64_t, uint64_t, Opsiamethystos::Graphics::Panel::Components::Board &board)
+		: board(board)
+		, creature_sprites(load_creature_sprites()) {}
 
 	KShared::Colors::Color Drawer::soil_color(Karkinolution::Terrain::Soil::SoilTypes type) {
 		using Karkinolution::Terrain::Soil::SoilTypes;
@@ -306,8 +323,7 @@ namespace KApp::Graphics {
 			if (const auto sprite_it = creature_sprites.find(creature.specie); sprite_it != creature_sprites.end()
 				&& sprite_it->second->get_width() > 0 && sprite_it->second->get_height() > 0) {
 				const float sprite_scale =
-					std::min(target_width / static_cast<float>(sprite_it->second->get_width()),
-							 target_height / static_cast<float>(sprite_it->second->get_height()));
+					creature_sprite_scale(creature.specie, *sprite_it->second, target_width, target_height);
 				board.draw_texture(sprite_it->second, creature_position, GreaterThanZeroValue<float>{sprite_scale});
 				continue;
 			}

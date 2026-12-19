@@ -292,12 +292,15 @@ namespace KApp {
 	class CreaturesTabViewer {
 		private:
 
+			using Board = Opsiamethystos::Graphics::Panel::Components::Board;
 			using Table = Opsiamethystos::Graphics::Panel::Components::MediumLevel::Table;
 
-			std::shared_ptr<Component> table_component_;
-			std::shared_ptr<Component> details_table_component_;
-			std::shared_ptr<Component> id_input_component_;
-			std::vector<Creature>      current_world_creatures_;
+			std::shared_ptr<Component>  sprite_board_component_;
+			std::shared_ptr<Component>  table_component_;
+			std::shared_ptr<Component>  details_table_component_;
+			std::shared_ptr<Component>  id_input_component_;
+			Graphics::CreatureSpriteMap creature_sprites_;
+			std::vector<Creature>       current_world_creatures_;
 
 			void update_details(const std::string &entered_id) {
 				auto  rows  = make_creature_details_rows(current_world_creatures_, entered_id);
@@ -305,12 +308,34 @@ namespace KApp {
 				if (table.rows() != rows) {
 					table.set_rows(std::move(rows));
 				}
+
+				auto &sprite_board = std::get<Board>(sprite_board_component_->get_data());
+				sprite_board.clear();
+				const auto board_bounds = sprite_board.get_bounds();
+				sprite_board.draw_rectangle(board_bounds, Theme::surface_recessed);
+				if (const auto* creature = find_creature_by_id(current_world_creatures_, entered_id)) {
+					if (const auto it = creature_sprites_.find(creature->specie);
+						it != creature_sprites_.end() && it->second->get_width() > 0 && it->second->get_height() > 0) {
+						constexpr float preview_extent = 130.0F;
+						const float     scale          = Graphics::creature_sprite_scale(creature->specie,
+                                                                            *it->second,
+                                                                            preview_extent,
+                                                                            preview_extent);
+						sprite_board.draw_texture(it->second,
+												  board_bounds.position,
+												  GreaterThanZeroValue<float>{scale});
+					}
+				}
 			}
 
 		public:
 
 			CreaturesTabViewer()
-				: table_component_(
+				: sprite_board_component_(
+					  std::make_shared<Component>(Board{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
+																				  Math::Geometry::Width{530},
+																				  Math::Geometry::Height{150}}}))
+				, table_component_(
 					  std::make_shared<Component>(Table{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
 																				  Math::Geometry::Width{820},
 																				  Math::Geometry::Height{700}},
@@ -363,12 +388,16 @@ namespace KApp {
 								[this] {
 									const auto &input = std::get<TextInput>(id_input_component_->get_data());
 									update_details(input.get_text());
-								}})) {}
+								}}))
+				, creature_sprites_(Graphics::load_creature_sprites()) {}
 
 			[[nodiscard]] Panel create_panel() const {
 				Panel panel{Math::Geometry::Rectangle{Math::Geometry::Position{700, 500},
 													  Math::Geometry::Width{1400},
 													  Math::Geometry::Height{800}}};
+				if (!panel.add(sprite_board_component_)) {
+					throw std::runtime_error("Failed to add creature sprite board to its panel");
+				}
 				if (!panel.add(table_component_)) {
 					throw std::runtime_error("Failed to add creatures table to its panel");
 				}
@@ -381,7 +410,8 @@ namespace KApp {
 
 				namespace Layout = Opsiamethystos::Graphics::Panel::Layout;
 				const auto lookup_panel =
-					Layout::column({Layout::content(id_input_component_, {.width = 400, .height = 40}),
+					Layout::column({Layout::content(sprite_board_component_, {.width = 530, .height = 150}),
+									Layout::content(id_input_component_, {.width = 400, .height = 40}),
 									Layout::content(details_table_component_, {.width = 530, .height = 480})},
 								   {.spacing = 10, .cross_align = Layout::CrossAlign::START});
 				panel.set_layout(Layout::row(

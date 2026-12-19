@@ -13,13 +13,20 @@
 
 namespace KApp {
 	namespace Graphics {
+		using CreatureSpriteMap = std::unordered_map<Karkinolution::Organisms::Entities::Creature::CreatureSpecies,
+													 std::shared_ptr<const Opsiamethystos::Graphics::Texture>>;
+
+		CreatureSpriteMap load_creature_sprites();
+		float             creature_sprite_scale(Karkinolution::Organisms::Entities::Creature::CreatureSpecies specie,
+												const Opsiamethystos::Graphics::Texture                      &texture,
+												float                                                         target_width,
+												float                                                         target_height);
+
 		class Drawer {
 			private:
 
 				Opsiamethystos::Graphics::Panel::Components::Board &board;
-				std::unordered_map<Karkinolution::Organisms::Entities::Creature::CreatureSpecies,
-								   std::shared_ptr<const Opsiamethystos::Graphics::Texture>>
-					creature_sprites;
+				CreatureSpriteMap                                   creature_sprites;
 
 				static KShared::Colors::Color soil_color(Karkinolution::Terrain::Soil::SoilTypes type);
 				static KShared::Colors::Color
