@@ -4,9 +4,11 @@
 
 #include <algorithm>
 #include <app/graphics/drawer.hpp>
+#include <array>
 #include <cmath>
 #include <iomanip>
 #include <limits>
+#include <opsiamethystos/drivers/application_directory.hpp>
 #include <opsiamethystos/drivers/font.hpp>
 #include <sstream>
 #include <string>
@@ -76,7 +78,23 @@ namespace KApp::Graphics {
 	} // namespace
 
 	Drawer::Drawer(uint64_t, uint64_t, Opsiamethystos::Graphics::Panel::Components::Board &board)
-		: board(board) {}
+		: board(board) {
+		using CreatureSpecies = Karkinolution::Organisms::Entities::Creature::CreatureSpecies;
+
+		const auto sprites_directory = Opsiamethystos::Drivers::application_directory() / "assets" / "sprites";
+		constexpr std::array<std::pair<CreatureSpecies, const char*>, 4> species_files{{
+			{CreatureSpecies::CRAB, "crab-large.png"},
+			{CreatureSpecies::FISH, "fish_large.png"},
+			{CreatureSpecies::CROCODILE, "crocodile_large.png"},
+			{CreatureSpecies::HIPPOPOTAMUS, "hippopotamus_large.png"},
+		}};
+
+		for (const auto &[specie, filename] : species_files) {
+			const auto path = sprites_directory / filename;
+			creature_sprites.emplace(specie,
+									 std::make_shared<Opsiamethystos::Graphics::Texture>(path.string(), filename));
+		}
+	}
 
 	KShared::Colors::Color Drawer::soil_color(Karkinolution::Terrain::Soil::SoilTypes type) {
 		using Karkinolution::Terrain::Soil::SoilTypes;
@@ -280,12 +298,24 @@ namespace KApp::Graphics {
 				map_left + content_offset_x + (static_cast<float>(creature.position.x) - minimum_x) * scale,
 				map_top + content_offset_y + (static_cast<float>(creature.position.y) - minimum_y) * scale};
 
+			const float target_width =
+				static_cast<float>(creature.morphology.size.width.value) * scale * CREATURE_VISUAL_SCALE_FACTOR;
+			const float target_height =
+				static_cast<float>(creature.morphology.size.height.value) * scale * CREATURE_VISUAL_SCALE_FACTOR;
+
+			if (const auto sprite_it = creature_sprites.find(creature.specie); sprite_it != creature_sprites.end()
+				&& sprite_it->second->get_width() > 0 && sprite_it->second->get_height() > 0) {
+				const float sprite_scale =
+					std::min(target_width / static_cast<float>(sprite_it->second->get_width()),
+							 target_height / static_cast<float>(sprite_it->second->get_height()));
+				board.draw_texture(sprite_it->second, creature_position, GreaterThanZeroValue<float>{sprite_scale});
+				continue;
+			}
+
 			const Opsiamethystos::Math::Geometry::Rectangle creature_rectangle{
 				creature_position,
-				Opsiamethystos::Math::Geometry::Width{static_cast<double>(creature.morphology.size.width.value) * scale
-													  * CREATURE_VISUAL_SCALE_FACTOR},
-				Opsiamethystos::Math::Geometry::Height{static_cast<double>(creature.morphology.size.height.value)
-													   * scale * CREATURE_VISUAL_SCALE_FACTOR}};
+				Opsiamethystos::Math::Geometry::Width{static_cast<double>(target_width)},
+				Opsiamethystos::Math::Geometry::Height{static_cast<double>(target_height)}};
 			board.draw_rectangle(creature_rectangle, creature_color(creature.specie));
 		}
 	}

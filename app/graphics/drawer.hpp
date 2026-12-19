@@ -2,11 +2,14 @@
 #include "karkinolution/organism/entities/creature/ontology.hpp"
 #include "karkinolution/terrain/soil/soil.hpp"
 #include "opsiamethystos/graphics/panel/components/board.hpp"
+#include "opsiamethystos/graphics/texture.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 #include "shared/core/color.hpp"
 
 #include <app/aliases.hpp>
 #include <cstdint>
+#include <memory>
+#include <unordered_map>
 
 namespace KApp {
 	namespace Graphics {
@@ -14,6 +17,9 @@ namespace KApp {
 			private:
 
 				Opsiamethystos::Graphics::Panel::Components::Board &board;
+				std::unordered_map<Karkinolution::Organisms::Entities::Creature::CreatureSpecies,
+								   std::shared_ptr<const Opsiamethystos::Graphics::Texture>>
+					creature_sprites;
 
 				static KShared::Colors::Color soil_color(Karkinolution::Terrain::Soil::SoilTypes type);
 				static KShared::Colors::Color
