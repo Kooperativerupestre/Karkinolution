@@ -5,7 +5,7 @@
 
 namespace Karkinolution::World::Events {
 	enum class Kind : uint8_t {
-		DEATH,
+		DEATH = 0,
 	};
 
 	class BaseEvent {
