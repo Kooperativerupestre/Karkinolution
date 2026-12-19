@@ -9,17 +9,24 @@
 #include "karkinolution/networking/frame/system/models.hpp"
 #include "karkinolution/networking/frame/system/parser/internal.hpp"
 #include "karkinolution/networking/frame/world/core_aliases.hpp"
+#include "karkinolution/networking/frame/world/interpreters/models/event.hpp"
 #include "karkinolution/networking/frame/world/models.hpp"
+#include "karkinolution/networking/frame/world/parser/internal.hpp"
+#include "karkinolution/networking/frame/world/parser/parser.hpp"
 #include "karkinolution/networking/scope/layout.hpp"
 #include "karkinolution/networking/scope/parser.hpp"
 #include "shared/binary/byte_range.hpp"
+#include "shared/core/error.hpp"
 #include "shared/functional/unreachable_or_throw.hpp"
 
+#include <array>
 #include <cassert>
 #include <cstddef>
+#include <deque>
 #include <functional>
 #include <iostream>
 #include <karkinolution/networking/frame/system/parser/parser.hpp>
+#include <karkinolution/networking/frame/world/interpreters/event.hpp>
 #include <memory>
 #include <optional>
 #include <span>
@@ -39,6 +46,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 		private:
 
+
 			SelfPendingRequests pendings;
 
 			/*
@@ -46,7 +54,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			the SessionManager, a scope may be set but it may not yet have been considered incomplete here.
 
 			*/
-			Frames::FrameAccumulator<Scope::Scope::WORLD> incoming_responses;
+			Frames::FrameAccumulator<Scope::Scope::WORLD> frames_accumulator;
 			RequestQueue                                  requests;
 
 		public:
@@ -59,7 +67,6 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 			void register_request(RequestId id);
 			void enqueue_request(std::span<const std::byte> request);
-			void add_response(std::span<const std::byte> bytes);
 
 			std::optional<std::vector<std::byte>> pop_raw_request();
 			std::optional<std::vector<std::byte>> pop_request_front();
@@ -149,12 +156,39 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 		private:
 
+			class EventsQueue {
+				private:
+
+					std::deque<Frames::World::Interpreters::Models::Events::Event> events;
+					inline static std::size_t constexpr MAX_SIZE = 999;
+
+					Frames::World::Interpreters::Models::Events::Event
+					to_model(const std::vector<std::byte> &raw_event_frame);
+
+				public:
+
+					std::size_t size() const;
+
+					constexpr std::size_t max_size() const {
+						return MAX_SIZE;
+					}
+
+					bool empty() const;
+
+					void push(const std::vector<std::byte> &raw_event_frame);
+
+					std::optional<Frames::World::Interpreters::Models::Events::Event> pop();
+			};
+
 			using TargetSessionToSend = std::optional<
 				std::variant<std::reference_wrapper<WorldSession>, std::reference_wrapper<SystemSession>>>;
 
 
 			WorldSession  world_session;
 			SystemSession system_session;
+
+			// Whenever an event becomes ready in WorldSession, it must be moved here
+			EventsQueue events;
 
 			void server_receive(std::span<const std::byte> new_bytes);
 
@@ -239,6 +273,12 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			std::optional<std::vector<std::byte>> pop_world_request_front();
 
 			std::optional<std::vector<std::byte>> pop_system_request_front();
+
+			std::optional<Frames::World::Interpreters::Models::Events::Event> pop_event();
+
+			constexpr std::size_t max_events_size() const {
+				return events.max_size();
+			}
 	};
 
 	class GenericRawFrame {
@@ -330,6 +370,8 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			std::optional<std::vector<std::byte>> pop_system_request_front();
 
 			GenericRawFrame pop_request_front();
+
+			std::optional<Frames::World::Interpreters::Models::Events::Event> pop_event();
 	};
 
 

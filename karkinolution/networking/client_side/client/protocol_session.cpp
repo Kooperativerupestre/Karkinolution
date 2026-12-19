@@ -13,15 +13,15 @@
 namespace Karkinolution::Networking::ClientSide::Protocol {
 
 	BufferExistence WorldSession::has_frame() const {
-		return incoming_responses.has_frame();
+		return frames_accumulator.has_frame();
 	}
 
 	std::optional<std::vector<std::byte>> WorldSession::pop_complete_raw_frame() {
-		return incoming_responses.pop_frame();
+		return frames_accumulator.pop_frame();
 	}
 
 	std::optional<Frames::EndOfFrame> WorldSession::get_end_of_frame(std::span<const std::byte> new_bytes) {
-		return incoming_responses.get_end_of_frame(new_bytes);
+		return frames_accumulator.get_end_of_frame(new_bytes);
 	}
 
 	void WorldSession::register_request(RequestId id) {
@@ -59,7 +59,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 	}
 
 	void WorldSession::receive(std::span<const std::byte> new_bytes) {
-		if (!incoming_responses.add(new_bytes)) {
+		if (!frames_accumulator.add(new_bytes)) {
 			throw ClientError("Client response frame buffer overflow");
 		}
 	}
@@ -161,6 +161,11 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			assert(raw_frame);
 
 			const auto type = Frames::World::Parser::Internal::get_type(raw_frame.value());
+
+			if (type == Frames::World::BinaryTypes::Event) {
+				events.push(raw_frame.value());
+				continue;
+			}
 
 			// This std::optional does not have optional semantics; it only serves
 			// to allow us to decide its type below in the parsing checks
@@ -462,6 +467,55 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		}
 
 		return GenericRawFrame();
+	}
+
+	Frames::World::Interpreters::Models::Events::Event
+	SimulationSessions::EventsQueue::to_model(const std::vector<std::byte> &raw_event_frame) {
+		const auto parsed_event = Frames::World::Parser::parse_event_frame(raw_event_frame);
+
+		const auto sub_type = parsed_event.get_sub_type();
+		if (sub_type == Frames::World::EventSubTypes::DeathEvent) {
+			return Frames::World::Interpreters::DSI::Event::deserialize(
+				Frames::World::Interpreters::Models::Events::Kind::DEATH,
+				parsed_event.get_payload());
+		}
+
+		std::unreachable();
+	}
+
+	std::size_t SimulationSessions::EventsQueue::size() const {
+		return events.size();
+	}
+
+	bool SimulationSessions::EventsQueue::empty() const {
+		return events.empty();
+	}
+
+	void SimulationSessions::EventsQueue::push(const std::vector<std::byte> &raw_event_frame) {
+		if (events.size() >= MAX_SIZE) {
+			throw KShared::Errors::OverflowError{
+				"WorldSession::EventsQueue::push called and exceeded the max size of the que. (Client-side)"};
+		}
+
+		events.push_back(to_model(raw_event_frame));
+	}
+
+	std::optional<Frames::World::Interpreters::Models::Events::Event> SimulationSessions::EventsQueue::pop() {
+		if (events.empty()) {
+			return std::nullopt;
+		}
+
+		auto event = events.front();
+		events.pop_front();
+		return event;
+	}
+
+	std::optional<Frames::World::Interpreters::Models::Events::Event> SimulationSessions::pop_event() {
+		return events.pop();
+	}
+
+	std::optional<Frames::World::Interpreters::Models::Events::Event> SessionManager::pop_event() {
+		return sessions.pop_event();
 	}
 
 } // namespace Karkinolution::Networking::ClientSide::Protocol
