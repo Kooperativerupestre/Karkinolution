@@ -225,6 +225,22 @@ if (KARKINOLUTION_BUILD_APP)
     target_link_libraries(karkinolution_standalone PRIVATE
         karkinolution_app_lib
     )
+
+# We should bundle the font with the executable so that the standalone executable,
+# or any other executable that uses app_lib, can locate it without errors
+# (users won't necessarily download the font into the same directory as the executable).
+
+    add_custom_command(TARGET karkinolution_app POST_BUILD
+                        COMMAND ${CMAKE_COMMAND} -E copy_directory
+                        "${CMAKE_SOURCE_DIR}/assets"
+                        "$<TARGET_FILE_DIR:karkinolution_app>/assets"
+                        )
+
+    add_custom_command(TARGET karkinolution_standalone POST_BUILD
+                        COMMAND ${CMAKE_COMMAND} -E copy_directory
+                        "${CMAKE_SOURCE_DIR}/assets"
+                        "$<TARGET_FILE_DIR:karkinolution_standalone>/assets"
+                        )
 endif ()
 
 # ---------------- Tests ----------------

@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <opsiamethystos/drivers/application_directory.hpp>
 #include <opsiamethystos/drivers/font.hpp>
 #include <opsiamethystos/drivers/font_manager.hpp>
 #include <opsiamethystos/window/window.hpp>
@@ -75,8 +76,8 @@ void KApp::run_app() {
 	KApp::app_logger.log<LogLevel::Info>(std::format("The height of the screen is {}", window_height));
 	Opsiamethystos::Drivers::Font::FontsManager fonts_manager;
 	const auto                                  font_codepoints = get_kapp_font_codepoints();
-	const auto                                  font_id =
-		fonts_manager.load(std::filesystem::path{"assets/fonts/NotoSansCJKsc-Bold.otf"}, font_codepoints, 24);
+	const auto assets_directory = Opsiamethystos::Drivers::application_directory() / "assets";
+	const auto font_id = fonts_manager.load(assets_directory / "fonts" / "NotoSansCJKsc-Bold.otf", font_codepoints, 24);
 	Opsiamethystos::Drivers::Font::DefaultFont default_font{fonts_manager, font_id};
 
 	KApp::Synchronizer synchronizer;
