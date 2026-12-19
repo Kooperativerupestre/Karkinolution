@@ -43,7 +43,7 @@ namespace Opsiamethystos {
 
 						public:
 
-							const KShared::Colors::Color    color;
+							KShared::Colors::Color          color;
 							const GreaterThanZeroValue<int> font_size;
 
 							// The provider must use the same width/height convention as draw().
@@ -77,8 +77,8 @@ namespace Opsiamethystos {
 							// type only keeps Text composable with components that can refuse a slot.
 							bool set_slot(const Math::Geometry::Rectangle &slot);
 
-							void set_color(KShared::Colors::Color color) {
-								color = std::move(color);
+							void set_color(KShared::Colors::Color new_color) {
+								color = std::move(new_color);
 							}
 
 							void draw() const;
