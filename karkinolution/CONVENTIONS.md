@@ -48,6 +48,8 @@ Because there is no loss based on the biggest size of the territory and things. 
 | Non-type template parameters | `PascalCase` | `MaxSize` | |
 | Preprocessor macros | `UPPER_SNAKE_CASE` | `MAX_BUFFER_SIZE` | |
 | File names | `snake_case` | `creature_manager.cpp`, `creature_manager.hpp` | Applies to headers and source files. |
+| Test suites | `PascalCase` | `OrganismWorldInterface` | Applies to GoogleTest suite and fixture names. |
+| Test names | `snake_case` | `on_creature_death_throws_when_remove_returns_false` | Standard for all new tests. Whenever possible during refactors, rename legacy `PascalCase` test names to `snake_case`. |
 
 # What is the ´LV´ on Karkinolution::Math::LV?
 

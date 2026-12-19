@@ -31,6 +31,8 @@ Invariant tests must put the invariant under meaningful pressure rather than che
 
 - Keep tests for different domain levels or concerns in separate files. Follow the existing `tests/` directory structure and place a test alongside the closest matching domain or concern.
 - Give each test suite and case a name that states the behavior or invariant being protected.
+- Use `PascalCase` for test suite names (and fixture names) and `snake_case` for test case names.
+- `snake_case` is the standard for all newly created test names in the project. Whenever possible during refactors, update legacy `PascalCase` test names to `snake_case`.
 - Use the project's GoogleTest conventions and existing test helpers where applicable.
 - Before introducing a new helper or fixture, check whether the shared testing infrastructure under `karkinolution/testing/helpers/` or `karkinolution/testing/fixtures/` already provides the required functionality. Reuse existing support whenever suitable.
 - Avoid introducing local helpers or fixtures indiscriminately across test files. Do not duplicate functionality or create inconsistent testing conventions when shared support already exists or would be appropriate.
