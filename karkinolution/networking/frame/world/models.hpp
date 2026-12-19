@@ -242,14 +242,51 @@ namespace Karkinolution {
 					};
 				} // namespace Error
 
+				namespace Event {
+					struct Event {
+						private:
+
+							FrameDeclaredSize      declared_size_;
+							EventSubTypes          sub_type_;
+							std::vector<std::byte> payload_;
+
+						public:
+
+							Event(FrameDeclaredSize      declared_size,
+								  EventSubTypes          sub_type,
+								  std::vector<std::byte> payload)
+								: declared_size_(declared_size)
+								, sub_type_(sub_type)
+								, payload_(std::move(payload)) {}
+
+							Event(const Event &)            = default;
+							Event(Event &&)                 = default;
+							Event &operator=(const Event &) = delete;
+							Event &operator=(Event &&)      = delete;
+
+							FrameDeclaredSize get_declared_size() const {
+								return declared_size_;
+							}
+
+							EventSubTypes get_sub_type() const {
+								return sub_type_;
+							}
+
+							const std::vector<std::byte> &get_payload() const {
+								return payload_;
+							}
+					};
+				} // namespace Event
+
 				class GenericFrame {
 					private:
 
-						std::variant<Request::Request, Response::Response, Error::Error> data_;
+						std::variant<Request::Request, Response::Response, Error::Error, Event::Event> data_;
 
 					public:
 
-						GenericFrame(const std::variant<Request::Request, Response::Response, Error::Error> &data)
+						GenericFrame(
+							const std::variant<Request::Request, Response::Response, Error::Error, Event::Event> &data)
 							: data_(data) {}
 
 						BinaryTypes constexpr get_type() const {
@@ -259,6 +296,8 @@ namespace Karkinolution {
 								return BinaryTypes::Response;
 							} else if (std::holds_alternative<Error::Error>(data_)) {
 								return BinaryTypes::Error;
+							} else if (std::holds_alternative<Event::Event>(data_)) {
+								return BinaryTypes::Event;
 							}
 							KShared::Functional::unreachable_or_throw();
 						}
@@ -271,6 +310,8 @@ namespace Karkinolution {
 								return std::get<Response::Response>(data_).get_declared_size();
 							} else if (type == BinaryTypes::Error) {
 								return std::get<Error::Error>(data_).get_declared_size();
+							} else if (type == BinaryTypes::Event) {
+								return std::get<Event::Event>(data_).get_declared_size();
 							}
 							KShared::Functional::unreachable_or_throw();
 						}
@@ -283,6 +324,8 @@ namespace Karkinolution {
 								return std::get<Response::Response>(data_).get_sub_type();
 							} else if (type == BinaryTypes::Error) {
 								return std::get<Error::Error>(data_).get_sub_type();
+							} else if (type == BinaryTypes::Event) {
+								return std::get<Event::Event>(data_).get_sub_type();
 							}
 							KShared::Functional::unreachable_or_throw();
 						}

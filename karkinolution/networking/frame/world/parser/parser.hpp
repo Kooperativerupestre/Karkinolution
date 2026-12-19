@@ -5,6 +5,7 @@
 
 #include <karkinolution/networking/frame/world/models.hpp>
 #include <karkinolution/networking/frame/world/parser/error/parser.hpp>
+#include <karkinolution/networking/frame/world/parser/event/parser.hpp>
 #include <karkinolution/networking/frame/world/parser/internal.hpp>
 #include <karkinolution/networking/frame/world/parser/request/parser.hpp>
 #include <karkinolution/networking/frame/world/parser/response/parser.hpp>
@@ -42,6 +43,10 @@ namespace Karkinolution {
 						if (std::holds_alternative<ErrorSubTypes>(sub_type)) {
 							return Error::calculate_declared_size(payload_size);
 						}
+					} else if (type == BinaryTypes::Event) {
+						if (std::holds_alternative<EventSubTypes>(sub_type)) {
+							return Event::calculate_declared_size(payload_size);
+						}
 					}
 					KShared::Functional::unreachable_or_throw("Frame type and sub type do not match");
 				}
@@ -61,6 +66,10 @@ namespace Karkinolution {
 						if (std::holds_alternative<ErrorSubTypes>(sub_type)) {
 							return Error::calculate_payload_size(declared_size);
 						}
+					} else if (type == BinaryTypes::Event) {
+						if (std::holds_alternative<EventSubTypes>(sub_type)) {
+							return Event::calculate_payload_size(declared_size);
+						}
 					}
 					throw KShared::Binary::ByteError("Frame type and sub type do not match");
 				}
@@ -79,6 +88,8 @@ namespace Karkinolution {
 						return Response::get_payload(bytes);
 					} else if (type == BinaryTypes::Error) {
 						return Error::get_payload(bytes);
+					} else if (type == BinaryTypes::Event) {
+						return Event::get_payload(bytes);
 					}
 					KShared::Functional::unreachable_or_throw();
 				}
@@ -136,8 +147,14 @@ namespace Karkinolution {
 												Error::get_payload(bytes)};
 				}
 
+				template <KShared::Binary::ByteRange T> Models::Event::Event parse_event_frame(const T &bytes) {
+					return Models::Event::Event{Internal::get_declared_size(bytes),
+												std::get<EventSubTypes>(Internal::get_sub_type(bytes)),
+												Event::get_payload(bytes)};
+				}
+
 				template <KShared::Binary::ByteRange T> Models::GenericFrame parse_frame(const T &bytes) {
-					const auto type = get_type(bytes);
+					const auto type = Internal::get_type(bytes);
 					Karkinolution::Networking::Frames::World::Validator::validate_type(static_cast<std::uint8_t>(type));
 					if (type == BinaryTypes::Request) {
 						return Models::GenericFrame{parse_request_frame(bytes)};
@@ -145,6 +162,8 @@ namespace Karkinolution {
 						return Models::GenericFrame{parse_response_frame(bytes)};
 					} else if (type == BinaryTypes::Error) {
 						return Models::GenericFrame{parse_error_frame(bytes)};
+					} else if (type == BinaryTypes::Event) {
+						return Models::GenericFrame{parse_event_frame(bytes)};
 					}
 					KShared::Functional::unreachable_or_throw();
 				}
@@ -161,6 +180,8 @@ namespace Karkinolution {
 						return Response::has_frame(bytes);
 					} else if (type == BinaryTypes::Error) {
 						return Error::has_frame(bytes);
+					} else if (type == BinaryTypes::Event) {
+						return Event::has_frame(bytes);
 					}
 					KShared::Functional::unreachable_or_throw();
 				}

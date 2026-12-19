@@ -31,6 +31,9 @@ namespace Karkinolution::Networking::Frames::Base::Parser {
 			if (type == World::Type::Error) {
 				return World::Detail::SubTypeVariant{World::Error::SubType{raw}};
 			}
+			if (type == World::Type::Event) {
+				return World::Detail::SubTypeVariant{World::Event::SubType{raw}};
+			}
 			return World::Detail::SubTypeVariant{World::Response::SubType{raw}};
 		} else {
 			const auto type = std::get<System::Type>(get_type<ScopeType>(bytes));

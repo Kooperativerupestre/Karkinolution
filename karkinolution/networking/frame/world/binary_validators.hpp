@@ -50,6 +50,14 @@ namespace Karkinolution {
 					}
 				} // namespace Response
 
+				namespace Event {
+					constexpr void validate_sub_type(uint8_t value) {
+						if (!magic_enum::enum_contains<EventSubTypes>(value)) {
+							throw KShared::Binary::ByteError(std::format("Invalid frame event sub type: {}", value));
+						}
+					}
+				} // namespace Event
+
 				constexpr void validate_sub_type(Type type, uint8_t value) {
 					switch (type) {
 						case Type::Request:
@@ -60,6 +68,9 @@ namespace Karkinolution {
 							break;
 						case Type::Error:
 							Error::validate_sub_type(value);
+							break;
+						case Type::Event:
+							Event::validate_sub_type(value);
 							break;
 					}
 				}

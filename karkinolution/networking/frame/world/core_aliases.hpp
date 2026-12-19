@@ -8,6 +8,7 @@ namespace Karkinolution {
 			using RequestSubTypes     = Request::SubType;
 			using ResponseSubTypes    = Response::SubType;
 			using ErrorSubTypes       = Error::SubType;
+			using EventSubTypes       = Event::SubType;
 			using FrameDeclaredSize   = DeclaredSize;
 			using RequestId           = Request::Id;
 			using Resource            = Request::Resource;

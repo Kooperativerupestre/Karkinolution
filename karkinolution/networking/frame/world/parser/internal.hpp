@@ -69,6 +69,8 @@ namespace Karkinolution {
 							return std::get<RequestSubTypes>(sub_type);
 						} else if (type == BinaryTypes::Response) {
 							return std::get<ResponseSubTypes>(sub_type);
+						} else if (type == BinaryTypes::Event) {
+							return std::get<EventSubTypes>(sub_type);
 						}
 
 

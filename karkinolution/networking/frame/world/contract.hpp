@@ -13,7 +13,8 @@ namespace Karkinolution {
 			enum class Type : uint8_t {
 				Request  = 1,
 				Error    = 2,
-				Response = 3
+				Response = 3,
+				Event    = 4
 			};
 
 			namespace Request {
@@ -89,11 +90,18 @@ namespace Karkinolution {
 				};
 			} // namespace Response
 
+			namespace Event {
+				enum class SubType : uint8_t {
+					DeathEvent = 0,
+				};
+			} // namespace Event
+
 			using NumericType = KShared::Binary::NumericType;
 
 			namespace Detail {
 				template <typename T> using UnderlyingType = std::underlying_type_t<T>;
-				using SubTypeVariant  = std::variant<Request::SubType, Error::SubType, Response::SubType>;
+				using SubTypeVariant =
+					std::variant<Request::SubType, Error::SubType, Response::SubType, Event::SubType>;
 				using ResponseVariant = std::variant<Error::SubType, Response::SubType>;
 			} // namespace Detail
 

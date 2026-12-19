@@ -1,0 +1,94 @@
+#include "karkinolution/networking/frame/world/interpreters/event.hpp"
+
+#include "karkinolution/networking/frame/world/interpreters/models/event.hpp"
+#include "karkinolution/organism/entities/identity.hpp"
+#include "karkinolution/world/events/event.hpp"
+#include "shared/binary/errors.hpp"
+#include "shared/core/id.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <gtest/gtest.h>
+#include <variant>
+#include <vector>
+
+namespace {
+	namespace ClientEvents = Karkinolution::Networking::Frames::World::Interpreters::Models::Events;
+	namespace WorldEvents  = Karkinolution::World::Events;
+} // namespace
+
+TEST(WorldEventInterpreters, DeathEventRoundTripPreservesIdAndTick) {
+	constexpr KShared::Core::Id::BaseIdType expected_id   = 9876543210123;
+	constexpr int                           expected_tick = 42;
+
+	const WorldEvents::DeathEvent::Death world_death(
+		Karkinolution::Organisms::Entities::create_creature_id(expected_id),
+		expected_tick);
+
+	const auto                   encoded = EventSRI::serialize(world_death);
+	const std::vector<std::byte> payload(encoded.begin(), encoded.end());
+
+	const auto decoded = EventDSI::deserialize_death_event(payload);
+
+	EXPECT_EQ(decoded.id, expected_id);
+	EXPECT_EQ(decoded.tick_that_happened, expected_tick);
+}
+
+TEST(WorldEventInterpreters, GenericEventRoundTripPreservesKindIdAndTick) {
+	constexpr KShared::Core::Id::BaseIdType expected_id   = 123456789;
+	constexpr int                           expected_tick = 1024;
+
+	const WorldEvents::Event world_event(
+		WorldEvents::DeathEvent::Death(Karkinolution::Organisms::Entities::create_creature_id(expected_id),
+									   expected_tick));
+
+	const std::vector<std::byte> payload = EventSRI::serialize(world_event);
+	const ClientEvents::Event    decoded = EventDSI::deserialize(ClientEvents::Kind::DEATH, payload);
+
+	EXPECT_EQ(decoded.kind(), ClientEvents::Kind::DEATH);
+	EXPECT_TRUE(decoded.kind_is(ClientEvents::Kind::DEATH));
+	EXPECT_EQ(decoded.tick_that_happened(), expected_tick);
+	ASSERT_TRUE(std::holds_alternative<ClientEvents::DeathEvent::Death>(decoded.value()));
+
+	const auto &death = std::get<ClientEvents::DeathEvent::Death>(decoded.value());
+	EXPECT_EQ(death.id, expected_id);
+	EXPECT_EQ(death.tick_that_happened, expected_tick);
+}
+
+TEST(WorldEventInterpreters, DeserializesCorrectlyWithNonZeroOffset) {
+	constexpr KShared::Core::Id::BaseIdType expected_id   = 777;
+	constexpr int                           expected_tick = 15;
+	constexpr std::size_t                   offset        = 5;
+
+	const WorldEvents::Event world_event(
+		WorldEvents::DeathEvent::Death(Karkinolution::Organisms::Entities::create_creature_id(expected_id),
+									   expected_tick));
+	const auto encoded = EventSRI::serialize(world_event);
+
+	std::vector<std::byte> payload(offset, std::byte{0xFF});
+	payload.insert(payload.end(), encoded.begin(), encoded.end());
+
+	const auto decoded_death = EventDSI::deserialize_death_event(payload, offset);
+	EXPECT_EQ(decoded_death.id, expected_id);
+	EXPECT_EQ(decoded_death.tick_that_happened, expected_tick);
+
+	const auto decoded_event = EventDSI::deserialize(ClientEvents::Kind::DEATH, payload, offset);
+	EXPECT_EQ(decoded_event.kind(), ClientEvents::Kind::DEATH);
+	EXPECT_EQ(decoded_event.tick_that_happened(), expected_tick);
+	ASSERT_TRUE(std::holds_alternative<ClientEvents::DeathEvent::Death>(decoded_event.value()));
+	EXPECT_EQ(std::get<ClientEvents::DeathEvent::Death>(decoded_event.value()).id, expected_id);
+}
+
+TEST(WorldEventInterpreters, DeserializeThrowsOnUnknownKind) {
+	const std::vector<std::byte> payload(EventSRI::Layout::Death::TOTAL_SIZE, std::byte{0x00});
+	const auto                   invalid_kind = static_cast<ClientEvents::Kind>(255);
+
+	EXPECT_THROW(EventDSI::deserialize(invalid_kind, payload), KShared::Binary::ByteError);
+}
+
+TEST(WorldEventInterpreters, DeserializeThrowsOnTruncatedPayload) {
+	const std::vector<std::byte> short_payload(EventSRI::Layout::Death::TOTAL_SIZE - 1, std::byte{0x00});
+
+	EXPECT_THROW(EventDSI::deserialize_death_event(short_payload), KShared::Binary::ByteError);
+	EXPECT_THROW(EventDSI::deserialize(ClientEvents::Kind::DEATH, short_payload), KShared::Binary::ByteError);
+}

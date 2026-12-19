@@ -76,6 +76,12 @@ namespace Karkinolution {
 
 					inline constexpr std::size_t FIXED_HEADER_SIZE = GenericPayload::END;
 				} // namespace Response
+
+				namespace Event {
+					using GenericPayload = KShared::Binary::Field<SubType::END, 0>;
+
+					inline constexpr std::size_t FIXED_HEADER_SIZE = GenericPayload::END;
+				} // namespace Event
 			} // namespace Layout
 		} // namespace Frames::World
 	} // namespace Networking
