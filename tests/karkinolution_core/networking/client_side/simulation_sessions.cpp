@@ -27,11 +27,13 @@ namespace {
 	namespace WorldParser  = Karkinolution::Networking::Frames::World::Parser;
 	namespace WorldEvents  = Karkinolution::World::Events;
 
-	std::vector<std::byte> make_death_event_frame(int tick_that_happened, KShared::Core::Id::BaseIdType entity_id) {
+	std::vector<std::byte> make_death_event_frame(int                           tick_that_happened,
+												  KShared::Core::Id::BaseIdType entity_id,
+												  std::size_t                   creation_number = 0) {
 		const WorldEvents::DeathEvent::Death death_event(
 			Karkinolution::Organisms::Entities::create_creature_id(entity_id),
 			tick_that_happened);
-		const auto payload = EventSRI::serialize(death_event);
+		const auto payload = EventSRI::serialize(death_event, creation_number);
 
 		const auto declared_size = WorldParser::calculate_declared_size(
 			static_cast<std::uint32_t>(payload.size()),
@@ -50,7 +52,7 @@ namespace {
 
 TEST(SimulationSessions, receiving_complete_event_automatically_enqueues_it) {
 	Protocol::SimulationSessions     sessions;
-	const auto                       raw_frame = make_death_event_frame(42, 777);
+	const auto                       raw_frame = make_death_event_frame(42, 777, 5);
 	const std::span<const std::byte> bytes{raw_frame};
 
 	const std::size_t split = bytes.size() / 2;
@@ -61,6 +63,7 @@ TEST(SimulationSessions, receiving_complete_event_automatically_enqueues_it) {
 	const auto event = sessions.pop_event();
 	ASSERT_TRUE(event.has_value());
 	EXPECT_TRUE(event->kind_is(ClientEvents::Kind::DEATH));
+	EXPECT_EQ(event->creation_number(), 5);
 
 	const auto &death = std::get<ClientEvents::DeathEvent::Death>(event->value());
 	EXPECT_EQ(death.tick_that_happened, 42);

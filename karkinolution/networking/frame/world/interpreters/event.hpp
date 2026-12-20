@@ -2,6 +2,7 @@
 
 #include "karkinolution/networking/frame/world/interpreters/models/event.hpp"
 #include "karkinolution/world/events/event.hpp"
+#include "karkinolution/world/events/queue.hpp"
 #include "shared/binary/fields.hpp"
 
 #include <array>
@@ -20,13 +21,15 @@ namespace Karkinolution {
 					Repeating Kind here is unnecessary because it is already the Event sub_type.
 
 					[0 - Tick that happened - sizeof() = 4 - int]
-					From here [4], it can be any serialized event, depending on Kind.
+					[4 - Creation number - sizeof() = 8 - uint64_t]
+					From here [12], it can be any serialized event, depending on Kind.
 
 					*/
 
 					namespace Layout {
-						// Base field from which all fields of every event layout must start.
+						// Base fields from which all fields of every event layout must start.
 						using TickThatHappened = KShared::Binary::Field<0, sizeof(int)>;
+						using CreationNumber   = KShared::Binary::Next<TickThatHappened, sizeof(std::uint64_t)>;
 
 						// Since each event has a different layout, each event layout becomes its own namespace.
 						namespace Death {
@@ -35,24 +38,31 @@ namespace Karkinolution {
 							// or whether only the value is sufficient to find the entity type on the client-side. For
 							// now, it is not worth the cost; the client-side world can easily look up by id and then
 							// verify the entity type.
-							using Id = KShared::Binary::Next<TickThatHappened, sizeof(int64_t)>;
+							using Id = KShared::Binary::Next<CreationNumber, sizeof(int64_t)>;
 
 							inline constexpr std::size_t TOTAL_SIZE = Id::END;
 						} // namespace Death
 					} // namespace Layout
 
-					// Every serialization of a specific event must have the tick_that_happened field at the
-					// beginning.
+					// Every serialization of a specific event must have the tick_that_happened and creation_number
+					// fields at the beginning.
 					std::array<std::byte, Layout::Death::TOTAL_SIZE>
-					serialize(const Karkinolution::World::Events::DeathEvent::Death &death_event);
+					serialize(const Karkinolution::World::Events::DeathEvent::Death &death_event,
+							  std::size_t                                            creation_number);
 
-					std::vector<std::byte> serialize(const Karkinolution::World::Events::Event &event);
+					std::vector<std::byte> serialize(const Karkinolution::World::Events::Event &event,
+													 std::size_t                                creation_number);
+
+					std::vector<std::byte> serialize(const Karkinolution::World::Events::Entry &entry);
 
 				} // namespace Event
 			} // namespace SRI
 
 			namespace DSI {
 				namespace Event {
+					std::size_t deserialize_creation_number(const std::vector<std::byte> &bytes,
+															std::size_t                   offset = 0);
+
 					// Deserializes into the client-side model (Models::Events::DeathEvent::Death) to avoid coupling
 					// the client-side to the internal world model. Reuses offsets from SRI::Event::Layout.
 					Models::Events::DeathEvent::Death deserialize_death_event(const std::vector<std::byte> &bytes,

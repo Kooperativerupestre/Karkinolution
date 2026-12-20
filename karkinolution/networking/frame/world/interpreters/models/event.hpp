@@ -2,6 +2,7 @@
 
 #include "shared/core/id.hpp"
 
+#include <cstddef>
 #include <karkinolution/world/events/kind.hpp>
 #include <variant>
 
@@ -35,19 +36,21 @@ namespace Karkinolution {
 						private:
 
 							GenericEvent value_;
+							std::size_t  creation_number_;
 
 						public:
 
-							Event(DeathEvent::Death &&event);
-							Event(GenericEvent &&event);
-							Event(const DeathEvent::Death &event);
-							Event(const GenericEvent &event);
+							Event(DeathEvent::Death &&event, std::size_t creation_number);
+							Event(GenericEvent &&event, std::size_t creation_number);
+							Event(const DeathEvent::Death &event, std::size_t creation_number);
+							Event(const GenericEvent &event, std::size_t creation_number);
 
 							const GenericEvent &value() const;
 
-							Kind kind() const;
-							bool kind_is(Kind compared_kind) const;
-							int  tick_that_happened() const;
+							Kind        kind() const;
+							bool        kind_is(Kind compared_kind) const;
+							int         tick_that_happened() const;
+							std::size_t creation_number() const;
 					};
 
 

@@ -11,12 +11,17 @@
 
 // SRI implementations
 std::array<std::byte, EventSRI::Layout::Death::TOTAL_SIZE>
-EventSRI::serialize(const Karkinolution::World::Events::DeathEvent::Death &death_event) {
+EventSRI::serialize(const Karkinolution::World::Events::DeathEvent::Death &death_event, std::size_t creation_number) {
 	std::array<std::byte, Layout::Death::TOTAL_SIZE> bytes;
 
 	KShared::Binary::Utils::append_bytes(bytes,
 										 KShared::Binary::Serializer::convert_int(death_event.tick_that_happened()),
 										 Layout::TickThatHappened::OFFSET);
+
+	KShared::Binary::Utils::append_bytes(
+		bytes,
+		KShared::Binary::Serializer::convert_uint64_t(static_cast<std::uint64_t>(creation_number)),
+		Layout::CreationNumber::OFFSET);
 
 	KShared::Binary::Utils::append_bytes(bytes,
 										 KShared::Binary::Serializer::serialize(death_event.creature_id.value),
@@ -24,19 +29,30 @@ EventSRI::serialize(const Karkinolution::World::Events::DeathEvent::Death &death
 	return bytes;
 }
 
-std::vector<std::byte> EventSRI::serialize(const Karkinolution::World::Events::Event &event) {
+std::vector<std::byte> EventSRI::serialize(const Karkinolution::World::Events::Event &event,
+										   std::size_t                                creation_number) {
 	std::vector<std::byte> bytes;
 
 	if (event.kind_is(Karkinolution::Networking::Frames::World::Interpreters::Models::Events::Kind::DEATH)) {
 		KShared::Binary::Utils::append_bytes(
 			bytes,
-			serialize(std::get<Karkinolution::World::Events::DeathEvent::Death>(event.value())));
+			serialize(std::get<Karkinolution::World::Events::DeathEvent::Death>(event.value()), creation_number));
 	}
 
 	return bytes;
 }
 
+std::vector<std::byte> EventSRI::serialize(const Karkinolution::World::Events::Entry &entry) {
+	return serialize(entry.event, entry.creation_number);
+}
+
 // DSI implementations
+std::size_t EventDSI::deserialize_creation_number(const std::vector<std::byte> &bytes, std::size_t offset) {
+	return static_cast<std::size_t>(
+		KShared::Binary::Deserializer::deserialize<std::uint64_t>(bytes,
+																  offset + EventSRI::Layout::CreationNumber::OFFSET));
+}
+
 Karkinolution::Networking::Frames::World::Interpreters::Models::Events::DeathEvent::Death
 EventDSI::deserialize_death_event(const std::vector<std::byte> &bytes, std::size_t offset) {
 	const int tick_that_happened =
@@ -59,7 +75,8 @@ EventDSI::deserialize(Karkinolution::Networking::Frames::World::Interpreters::Mo
 	switch (kind) {
 		case Karkinolution::Networking::Frames::World::Interpreters::Models::Events::Kind::DEATH:
 			return Karkinolution::Networking::Frames::World::Interpreters::Models::Events::Event(
-				deserialize_death_event(bytes, offset));
+				deserialize_death_event(bytes, offset),
+				deserialize_creation_number(bytes, offset));
 		default:
 			throw KShared::Binary::ByteError(std::format("Unknown event kind: {}", static_cast<uint8_t>(kind)));
 	}

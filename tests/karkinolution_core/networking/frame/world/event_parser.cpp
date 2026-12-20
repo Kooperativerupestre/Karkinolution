@@ -117,13 +117,14 @@ TEST(WorldEventParser, detects_frame_completeness_states) {
 }
 
 TEST(WorldEventParser, parses_event_frame_and_deserializes_death_event_payload) {
-	constexpr KShared::Core::Id::BaseIdType expected_id   = 555123456;
-	constexpr int                           expected_tick = 84;
+	constexpr KShared::Core::Id::BaseIdType expected_id              = 555123456;
+	constexpr int                           expected_tick            = 84;
+	constexpr std::size_t                   expected_creation_number = 12;
 
 	const WorldEvents::Event world_event(
 		WorldEvents::DeathEvent::Death(Karkinolution::Organisms::Entities::create_creature_id(expected_id),
 									   expected_tick));
-	const auto expected_payload = EventSRI::serialize(world_event);
+	const auto expected_payload = EventSRI::serialize(world_event, expected_creation_number);
 	const auto raw              = make_raw_event_frame(WorldFrames::EventSubTypes::DeathEvent, expected_payload);
 
 	ASSERT_EQ(WorldParser::has_frame(raw), WorldParser::Internal::FrameExistence::YES);
@@ -144,6 +145,7 @@ TEST(WorldEventParser, parses_event_frame_and_deserializes_death_event_payload) 
 	const auto  decoded     = EventDSI::deserialize(ClientEvents::Kind::DEATH, frame_event.get_payload());
 	EXPECT_EQ(decoded.kind(), ClientEvents::Kind::DEATH);
 	EXPECT_EQ(decoded.tick_that_happened(), expected_tick);
+	EXPECT_EQ(decoded.creation_number(), expected_creation_number);
 	ASSERT_TRUE(std::holds_alternative<ClientEvents::DeathEvent::Death>(decoded.value()));
 	EXPECT_EQ(std::get<ClientEvents::DeathEvent::Death>(decoded.value()).id, expected_id);
 }

@@ -5,17 +5,21 @@
 
 namespace Karkinolution::Networking::Frames::World::Interpreters::Models::Events {
 
-	Event::Event(DeathEvent::Death &&event)
-		: value_(std::move(event)) {}
+	Event::Event(DeathEvent::Death &&event, std::size_t creation_number)
+		: value_(std::move(event))
+		, creation_number_(creation_number) {}
 
-	Event::Event(GenericEvent &&event)
-		: value_(std::move(event)) {}
+	Event::Event(GenericEvent &&event, std::size_t creation_number)
+		: value_(std::move(event))
+		, creation_number_(creation_number) {}
 
-	Event::Event(const DeathEvent::Death &event)
-		: value_(event) {}
+	Event::Event(const DeathEvent::Death &event, std::size_t creation_number)
+		: value_(event)
+		, creation_number_(creation_number) {}
 
-	Event::Event(const GenericEvent &event)
-		: value_(event) {}
+	Event::Event(const GenericEvent &event, std::size_t creation_number)
+		: value_(event)
+		, creation_number_(creation_number) {}
 
 	const GenericEvent &Event::value() const {
 		return value_;
@@ -37,6 +41,10 @@ namespace Karkinolution::Networking::Frames::World::Interpreters::Models::Events
 			return std::get<DeathEvent::Death>(value_).tick_that_happened;
 		}
 		std::unreachable();
+	}
+
+	std::size_t Event::creation_number() const {
+		return creation_number_;
 	}
 
 } // namespace Karkinolution::Networking::Frames::World::Interpreters::Models::Events
