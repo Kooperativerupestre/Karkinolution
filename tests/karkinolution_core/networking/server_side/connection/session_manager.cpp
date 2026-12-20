@@ -5,6 +5,7 @@
 #include "karkinolution/networking/scope/motor.hpp"
 #include "karkinolution/networking/server_side/connection/protocol_sessions/protocol_session.hpp"
 #include "karkinolution/networking/server_side/connection/simulation_adapter/simulation_adapter.hpp"
+#include "karkinolution/networking/server_side/connection/world_lease_interface.hpp"
 #include "karkinolution/networking/server_side/simulation/simulation.hpp"
 #include "karkinolution/testing/fixtures/networking.hpp"
 #include "karkinolution/testing/helpers/frame.hpp"
@@ -88,7 +89,8 @@ TEST(SessionManager, RoutesSystemFramesAndWorldFramesWithoutForwardingScope) {
 
 	SimulationAdapter                                                         next_adapter{simulation, 18};
 	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> next_world_lease;
-	EXPECT_TRUE(next_adapter.config(world_id, next_world_lease).could_connect);
+	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface    next_lease_interface{next_world_lease};
+	EXPECT_TRUE(next_adapter.config(world_id, next_lease_interface).could_connect);
 	EXPECT_TRUE(next_world_lease.has_value());
 }
 

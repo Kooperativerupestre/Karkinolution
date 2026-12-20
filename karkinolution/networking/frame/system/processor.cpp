@@ -10,22 +10,22 @@
 
 namespace Karkinolution::Networking::Frames::System {
 	Frames::System::Models::Response::Response
-	Processor::process(const Frames::System::Models::Request::Request                            &call,
-					   ServerSide::Connection::SimulationAdapter::SimulationAdapter              &simulation,
-					   std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> &world_lease) {
-		const auto sub_type = call.get_sub_type();
+	Processor::process(const Frames::System::Models::Request::Request               &request,
+					   ServerSide::Connection::SimulationAdapter::SimulationAdapter &simulation,
+					   ServerSide::Connection::WorldLeaseInterface                  &world_lease) {
+		const auto sub_type = request.get_sub_type();
 
 		if (sub_type == Frames::System::SystemCallSubTypes::HANDSHAKE) {
 			return Motor::make_system_output(
 				SystemOutputSubTypes::None,
-				call.get_id(),
+				request.get_id(),
 				MessageInterpreters::Response::SRI::make_handshake(simulation.get_connection_id()));
 		} else if (sub_type == Frames::System::SystemCallSubTypes::GET_ALL_WORLD_IDS) {
-			return ServerSide::APIBYA::System::get_all_world_ids(call, simulation);
+			return ServerSide::APIBYA::System::get_all_world_ids(request, simulation);
 		} else if (sub_type == Frames::System::SystemCallSubTypes::CONFIG) {
-			return ServerSide::APIBYA::System::config(call, simulation, world_lease);
+			return ServerSide::APIBYA::System::config(request, simulation, world_lease);
 		} else if (sub_type == Frames::System::SystemCallSubTypes::CREATE_WORLD) {
-			return ServerSide::APIBYA::System::create_world(call, simulation, world_lease);
+			return ServerSide::APIBYA::System::create_world(request, simulation, world_lease);
 		}
 		KShared::Functional::unreachable_or_throw("Invalid sub type of Request");
 	}

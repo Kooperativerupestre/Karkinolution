@@ -14,10 +14,9 @@ namespace Karkinolution::Networking::ServerSide::APIBYA::System {
 			Frames::System::Interpreter::SRI::serialize(simulation.get_all_world_ids()));
 	}
 
-	Frames::System::Models::Response::Response
-	config(const Frames::System::Models::Request::Request                            &call,
-		   Connection::SimulationAdapter::SimulationAdapter                          &simulation,
-		   std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> &world_lease) {
+	Frames::System::Models::Response::Response config(const Frames::System::Models::Request::Request   &call,
+													  Connection::SimulationAdapter::SimulationAdapter &simulation,
+													  Connection::WorldLeaseInterface                  &world_lease) {
 		const auto result =
 			simulation.config(Frames::System::MessageInterpreters::Request::DSI::get_config(call.get_payload()),
 							  world_lease);
@@ -27,9 +26,9 @@ namespace Karkinolution::Networking::ServerSide::APIBYA::System {
 	}
 
 	Frames::System::Models::Response::Response
-	create_world(const Frames::System::Models::Request::Request                            &call,
-				 Connection::SimulationAdapter::SimulationAdapter                          &simulation,
-				 std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> &world_lease) {
+	create_world(const Frames::System::Models::Request::Request   &call,
+				 Connection::SimulationAdapter::SimulationAdapter &simulation,
+				 Connection::WorldLeaseInterface                  &world_lease) {
 		const auto &extra    = std::get<Frames::System::Models::Request::CreateWorldExtra>(call.get_extra());
 		const auto  world_id = simulation.create_world(
             Frames::System::MessageInterpreters::Request::DSI::get_create_world(call.get_payload()),

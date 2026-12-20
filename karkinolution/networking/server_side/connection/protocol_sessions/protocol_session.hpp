@@ -97,8 +97,7 @@ namespace Karkinolution {
 												request.get_id(),
 												static_cast<unsigned int>(request.get_sub_type()),
 												static_cast<unsigned int>(request.get_resource())));
-								auto response =
-									Frames::World::Processor::process(request, world_lease.get().value().get());
+								auto response = Frames::World::Processor::process(request, world_lease.world());
 								if (!responses.add(std::move(response))) {
 									logger.log<LogLevel::Warning>(std::format(
 										"Discarded world response for request {} because the response queue "
@@ -239,7 +238,7 @@ namespace Karkinolution {
 													simulation_adapter.get_connection_id()));
 								}
 								auto response =
-									Frames::System::Processor::process(request, simulation_adapter, world_lease.get());
+									Frames::System::Processor::process(request, simulation_adapter, world_lease);
 								if (!responses.add(std::move(response))) {
 									logger.log<LogLevel::Warning>(
 										std::format("Connection {} discarded system response for call {} because the "

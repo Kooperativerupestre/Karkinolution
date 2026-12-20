@@ -17,28 +17,25 @@ namespace Karkinolution::Networking::ServerSide::Simulation {
 		return registry.contains(id);
 	}
 
-	std::optional<World::WorldId>
-	Simulation::create_world(const World::WorldPreset                                   &preset,
-							 bool                                                        auto_connect,
-							 ConnectionId                                                connection_id,
-							 std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease) {
+	CreateWorldResult
+	Simulation::create_world(const World::WorldPreset &preset, bool auto_connect, ConnectionId connection_id) {
 		std::lock_guard lock{mutex};
 		World::World    world{preset};
 		const auto      world_id = world.get_id();
 		if (!worlds.add(std::move(world))) {
-			return std::nullopt;
+			return {.world_id = std::nullopt, .lease = std::nullopt};
 		}
 
 		if (auto_connect) {
 			auto lease = worlds.take(world_id);
 			if (!lease) {
 				worlds.remove(world_id);
-				return std::nullopt;
+				return {.world_id = std::nullopt, .lease = std::nullopt};
 			}
 			registry[world_id] = connection_id;
-			world_lease.emplace(std::move(lease.value()));
+			return {.world_id = world_id, .lease = std::move(lease)};
 		}
-		return world_id;
+		return {.world_id = world_id, .lease = std::nullopt};
 	}
 
 	std::vector<World::WorldId> Simulation::get_all_world_ids() const {
@@ -56,8 +53,8 @@ namespace Karkinolution::Networking::ServerSide::Simulation {
 		return lease;
 	}
 
-	bool Simulation::release_world(ConnectionId                                                connection_id,
-								   std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease) {
+	bool Simulation::release_world(ConnectionId                                                 connection_id,
+								   std::optional<KShared::Ownership::GiftLease<World::World>> &&world_lease) {
 		std::lock_guard lock{mutex};
 		if (!world_lease) {
 			return true;
@@ -69,8 +66,11 @@ namespace Karkinolution::Networking::ServerSide::Simulation {
 			return false;
 		}
 
-		world_lease.reset();
+		// Erase ownership from `registry` before resetting `world_lease` (which returns the
+		// world to `WorldStorage`), while still holding `mutex` so no other connection can
+		// observe the world as free before `registry` is updated.
 		registry.erase(owner);
+		world_lease.reset();
 		return true;
 	}
 

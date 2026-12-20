@@ -2,15 +2,24 @@
 
 #include "karkinolution/networking/config_output.hpp"
 #include "karkinolution/networking/connection_id.hpp"
+#include "karkinolution/networking/server_side/connection/world_lease_interface.hpp"
 #include "karkinolution/networking/server_side/simulation/simulation.hpp"
 #include "karkinolution/networking/world_state.hpp"
 #include "karkinolution/world/world.hpp"
-#include "shared/ownership/unique_gift.hpp"
 
 #include <optional>
 #include <vector>
 
 namespace Karkinolution::Networking::ServerSide::Connection::SimulationAdapter {
+	/// Connection-scoped bridge between a single connection (`ConnectionId`) and `Simulation`.
+	///
+	/// Architectural role:
+	/// - Binds the connection's identity (`connection_id`) so `SystemSession` / APIBYA handlers
+	///   can invoke server-level operations without passing `ConnectionId` everywhere or exposing
+	///   `Simulation` directly to `Connection` internals.
+	/// - Orchestrates world lease transitions on the connection side using `WorldLeaseInterface`
+	///   (`attach()` / `detach()`), ensuring the connection's lease state stays synchronized with
+	///   `Simulation::registry` and `WorldStorage` without coupling `Simulation` to `Connection`.
 	class SimulationAdapter {
 		private:
 
@@ -19,45 +28,33 @@ namespace Karkinolution::Networking::ServerSide::Connection::SimulationAdapter {
 
 		public:
 
-			SimulationAdapter(Simulation::Simulation &simulation, ConnectionId connection_id)
-				: simulation(simulation)
-				, connection_id(connection_id) {}
+			SimulationAdapter(Simulation::Simulation &simulation, ConnectionId connection_id);
 
-			ConnectionId get_connection_id() const {
-				return connection_id;
-			}
+			ConnectionId get_connection_id() const;
 
-			std::vector<World::WorldId> get_all_world_ids() const {
-				return simulation.get_all_world_ids();
-			}
+			std::vector<World::WorldId> get_all_world_ids() const;
 
-			std::optional<WorldState> get_state(World::WorldId id) const {
-				return simulation.get_world_state(id);
-			}
+			std::optional<WorldState> get_state(World::WorldId id) const;
 
+			/// Creates a new world in `Simulation` and, if `auto_connect` is true, attaches the
+			/// returned lease to the connection via `WorldLeaseInterface`.
+			/// Why `WorldLeaseInterface` instead of raw `optional<GiftLease>&`:
+			/// - `create_world` must not overwrite an already-active world lease without releasing
+			///   it first (`attach()` enforces this invariant).
 			std::optional<World::WorldId>
-			create_world(const World::WorldPreset                                   &preset,
-						 bool                                                        auto_connect,
-						 std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease) {
-				return simulation.create_world(preset, auto_connect, connection_id, world_lease);
-			}
+			create_world(const World::WorldPreset &preset, bool auto_connect, WorldLeaseInterface &world_lease);
 
-			/// Leases the specified world from WorldStorage for this connection.
-			/// If successful, moves the GiftLease into world_lease and activates world acquisition.
-			/// If the world does not exist or is already held by another connection, returns false.
-			ConfigOutput config(std::optional<World::WorldId>                               new_world_id,
-								std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease) {
-				if (!new_world_id) {
-					return {.could_connect = simulation.release_world(connection_id, world_lease)};
-				}
-
-				auto lease = simulation.take_world(*new_world_id, connection_id);
-
-				if (!lease) {
-					return {.could_connect = false};
-				}
-				world_lease.emplace(std::move(lease.value()));
-				return {.could_connect = true};
-			}
+			/// Updates the world leased by this connection via `WorldLeaseInterface`.
+			///
+			/// Lifecycle & concurrency guarantees:
+			/// - Release (`!new_world_id`): `detach()` moves the `GiftLease` out of the connection
+			///   first (making `WorldSession::is_ready()` false immediately), while keeping the
+			///   `GiftLease` alive until `Simulation::release_world()` erases `registry` and
+			///   resets the lease atomically under `Simulation::mutex`.
+			/// - Acquire (`new_world_id`): if the connection already holds a world, it is released
+			///   first so `Simulation::registry` never leaks the previous ownership entry. Then
+			///   `Simulation::take_world()` acquires exclusive ownership under `Simulation::mutex`
+			///   before `attach()` stores the lease on the connection.
+			ConfigOutput config(std::optional<World::WorldId> new_world_id, WorldLeaseInterface &world_lease);
 	};
 } // namespace Karkinolution::Networking::ServerSide::Connection::SimulationAdapter

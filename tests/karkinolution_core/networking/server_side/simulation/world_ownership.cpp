@@ -1,5 +1,6 @@
 #include "karkinolution/networking/config_output.hpp"
 #include "karkinolution/networking/server_side/connection/simulation_adapter/simulation_adapter.hpp"
+#include "karkinolution/networking/server_side/connection/world_lease_interface.hpp"
 #include "karkinolution/networking/server_side/simulation/simulation.hpp"
 #include "karkinolution/networking/world_state.hpp"
 #include "karkinolution/testing/helpers/world.hpp"
@@ -22,19 +23,21 @@ TEST(WorldOwnership, ConcurrentConnectionsOnlyOneAcquiresTheWorld) {
 	Karkinolution::Networking::ServerSide::Connection::SimulationAdapter::SimulationAdapter second{simulation, 2};
 	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>>               first_lease;
 	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>>               second_lease;
-	std::latch                                                                              start{2};
-	Karkinolution::Networking::ConfigOutput                                                 first_result{};
-	Karkinolution::Networking::ConfigOutput                                                 second_result{};
+	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface first_lease_iface{first_lease};
+	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface second_lease_iface{second_lease};
+	std::latch                                                             start{2};
+	Karkinolution::Networking::ConfigOutput                                first_result{};
+	Karkinolution::Networking::ConfigOutput                                second_result{};
 
 	std::jthread first_thread{[&] {
 		start.count_down();
 		start.wait();
-		first_result = first.config(world_id, first_lease);
+		first_result = first.config(world_id, first_lease_iface);
 	}};
 	std::jthread second_thread{[&] {
 		start.count_down();
 		start.wait();
-		second_result = second.config(world_id, second_lease);
+		second_result = second.config(world_id, second_lease_iface);
 	}};
 
 	first_thread.join();
@@ -70,11 +73,12 @@ TEST(WorldOwnership, ConcurrentCreateWorldOperationsConnectEachCreatorAtomically
 	threads.reserve(connection_count);
 	for (std::size_t index = 0; index < connection_count; ++index) {
 		threads.emplace_back([&, index] {
+			Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface lease_iface{leases[index]};
 			start.count_down();
 			start.wait();
 			results[index] = adapters[index]->create_world(Karkinolution::Testing::World::make_small_world_preset(),
 														   true,
-														   leases[index]);
+														   lease_iface);
 		});
 	}
 
@@ -106,6 +110,7 @@ TEST(WorldOwnership, ConcurrentAcquisitionCannotStealWorldDuringCreateAndConnect
 	}
 
 	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> creator_lease;
+	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface    creator_lease_iface{creator_lease};
 	std::array<std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>>, contender_count>
 																		 contender_leases;
 	std::array<Karkinolution::Networking::ConfigOutput, contender_count> contender_results{};
@@ -116,7 +121,7 @@ TEST(WorldOwnership, ConcurrentAcquisitionCannotStealWorldDuringCreateAndConnect
         start.count_down();
         start.wait();
         creator_world_id.store(
-            creator.create_world(Karkinolution::Testing::World::make_small_world_preset(), true, creator_lease)
+            creator.create_world(Karkinolution::Testing::World::make_small_world_preset(), true, creator_lease_iface)
                 .value_or(0));
     }};
 
@@ -124,6 +129,8 @@ TEST(WorldOwnership, ConcurrentAcquisitionCannotStealWorldDuringCreateAndConnect
 	contender_threads.reserve(contender_count);
 	for (std::size_t index = 0; index < contender_count; ++index) {
 		contender_threads.emplace_back([&, index] {
+			Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface contender_lease_iface{
+				contender_leases[index]};
 			start.count_down();
 			start.wait();
 			Karkinolution::World::WorldId world_id = 0;
@@ -134,7 +141,7 @@ TEST(WorldOwnership, ConcurrentAcquisitionCannotStealWorldDuringCreateAndConnect
 				}
 			}
 			created_world_id.store(world_id);
-			contender_results[index] = contenders[index]->config(world_id, contender_leases[index]);
+			contender_results[index] = contenders[index]->config(world_id, contender_lease_iface);
 		});
 	}
 
