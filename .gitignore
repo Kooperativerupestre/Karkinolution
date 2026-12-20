@@ -20,7 +20,7 @@ cmake_install.cmake
 CTestTestfile.cmake
 DartConfiguration.tcl
 compile_commands.json
-Testing/
+/Testing/
 
 # --- FetchContent / dependency downloads ---
 _deps/
