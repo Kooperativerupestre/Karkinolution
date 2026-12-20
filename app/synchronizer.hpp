@@ -40,6 +40,14 @@
 
 namespace KApp {
 
+	inline void add_to_panel(Panel                            &panel,
+							 const std::shared_ptr<Component> &component,
+							 const char*                       component_name,
+							 const char*                       panel_name) {
+		if (!panel.add(component)) {
+			throw std::runtime_error(std::format("Failed to add {} to {} panel", component_name, panel_name));
+		}
+	}
 
 	class MainTabViewer {
 		private:
@@ -175,98 +183,88 @@ namespace KApp {
 				return std::make_shared<Component>(std::move(input));
 			}
 
+			static std::shared_ptr<Component> make_drop_box(const float height, std::vector<std::string> options) {
+				return std::make_shared<Component>(
+					DropBox{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180.0F, height},
+							std::move(options),
+							0,
+							40,
+							24,
+							Theme::surface_recessed,
+							Theme::text_primary,
+							Theme::selection_bg,
+							Theme::surface_hover,
+							Theme::scrollbar,
+							Opsiamethystos::Drivers::Mouse::raylib_source(),
+							Opsiamethystos::Drivers::Keyboard::raylib_source()});
+			}
+
+			void create_creature_from_inputs() {
+				std::string       entered_name = std::get<TextInput>(name_input_component_->get_data()).extract_input();
+				const std::string selected_gender =
+					std::get<DropBox>(gender_box_component_->get_data()).extract_input();
+				const std::string selected_species =
+					std::get<DropBox>(species_box_component_->get_data()).extract_input();
+				const auto x_text = std::get<TextInput>(x_input_component_->get_data()).extract_input();
+				const auto y_text = std::get<TextInput>(y_input_component_->get_data()).extract_input();
+
+				environment_.throw_if_no_connected("To make a creature, the environment should be connected");
+
+				auto current_world = environment_.take_current_world();
+				if (!current_world) {
+					throw std::runtime_error("No current world is selected");
+				}
+				const auto created = InputDispatcher::make_creature(environment_,
+																	current_world->get(),
+																	selected_gender,
+																	selected_species,
+																	entered_name,
+																	x_text,
+																	y_text);
+				if (created) {
+					app_logger.log<LogLevel::Info>(
+						std::format("Created creature: name={}, gender={}, species={}, position=({}, {})",
+									created->name,
+									magic_enum::enum_name(created->gender),
+									magic_enum::enum_name(created->specie),
+									created->position.x,
+									created->position.y));
+				} else {
+					app_logger.log<LogLevel::Info>("Could not create creature");
+				}
+			}
+
 		public:
 
 			explicit CreatingTabViewer(WorldEnvironment &environment)
 				: environment_(environment)
 				, name_input_component_(make_text_input("Name"))
 				// Random maps to std::nullopt so the server chooses the creature's gender.
-				, gender_box_component_(std::make_shared<Component>(
-					  DropBox{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 200},
-							  {"Male", "Female", "Random"},
-							  0,
-							  40,
-							  24,
-							  Theme::surface_recessed,
-							  Theme::text_primary,
-							  Theme::selection_bg,
-							  Theme::surface_hover,
-							  Theme::scrollbar,
-							  Opsiamethystos::Drivers::Mouse::raylib_source(),
-							  Opsiamethystos::Drivers::Keyboard::raylib_source()}))
+				, gender_box_component_(make_drop_box(200.0F, {"Male", "Female", "Random"}))
 				// Random maps to std::nullopt so the server chooses the creature's species.
-				, species_box_component_(std::make_shared<Component>(
-					  DropBox{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 180, 260},
-							  {"Crab", "Fish", "Crocodile", "Hippopotamus", "Random"},
-							  0,
-							  40,
-							  24,
-							  Theme::surface_recessed,
-							  Theme::text_primary,
-							  Theme::selection_bg,
-							  Theme::surface_hover,
-							  Theme::scrollbar,
-							  Opsiamethystos::Drivers::Mouse::raylib_source(),
-							  Opsiamethystos::Drivers::Keyboard::raylib_source()}))
+				, species_box_component_(make_drop_box(260.0F, {"Crab", "Fish", "Crocodile", "Hippopotamus", "Random"}))
 				, x_input_component_(make_text_input("X"))
 				, y_input_component_(make_text_input("Y"))
-				, make_creature_button_component_(std::make_shared<Component>(Button{
-					  Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 160, 100},
-					  [this]() {
-						  std::string entered_name =
-							  std::get<TextInput>(name_input_component_->get_data()).extract_input();
-						  const std::string selected_gender =
-							  std::get<DropBox>(gender_box_component_->get_data()).extract_input();
-						  const std::string selected_species =
-							  std::get<DropBox>(species_box_component_->get_data()).extract_input();
-						  const auto x_text = std::get<TextInput>(x_input_component_->get_data()).extract_input();
-						  const auto y_text = std::get<TextInput>(y_input_component_->get_data()).extract_input();
-
-						  environment_.throw_if_no_connected("To make a creature, the environment should be connected");
-
-						  auto current_world = environment_.take_current_world();
-						  if (!current_world) {
-							  throw std::runtime_error("No current world is selected");
-						  }
-						  const auto created = InputDispatcher::make_creature(environment_,
-																			  current_world->get(),
-																			  selected_gender,
-																			  selected_species,
-																			  entered_name,
-																			  x_text,
-																			  y_text);
-						  if (created) {
-							  app_logger.log<LogLevel::Info>(
-								  std::format("Created creature: name={}, gender={}, species={}, position=({}, {})",
-											  created->name,
-											  magic_enum::enum_name(created->gender),
-											  magic_enum::enum_name(created->specie),
-											  created->position.x,
-											  created->position.y));
-						  } else {
-							  app_logger.log<LogLevel::Info>("Could not create creature");
-						  }
-					  },
-					  Theme::button_styles(),
-					  "Make creature",
-					  Theme::text_primary,
-					  24})) {}
+				, make_creature_button_component_(std::make_shared<Component>(
+					  Button{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 160, 100},
+							 [this]() {
+								 create_creature_from_inputs();
+							 },
+							 Theme::button_styles(),
+							 "Make creature",
+							 Theme::text_primary,
+							 24})) {}
 
 			[[nodiscard]] Panel create_panel() const {
-				Panel      panel{Math::Geometry::Rectangle{Math::Geometry::Position{700, 500},
-                                                      Math::Geometry::Width{1400},
-                                                      Math::Geometry::Height{800}}};
-				const auto add_or_throw = [&panel](const std::shared_ptr<Component> &component, const char* name) {
-					if (!panel.add(component)) {
-						throw std::runtime_error(std::format("Failed to add {} to Creating panel", name));
-					}
-				};
-				add_or_throw(name_input_component_, "creature name input");
-				add_or_throw(gender_box_component_, "gender dropbox");
-				add_or_throw(species_box_component_, "species dropbox");
-				add_or_throw(x_input_component_, "x coordinate input");
-				add_or_throw(y_input_component_, "y coordinate input");
-				add_or_throw(make_creature_button_component_, "make creature button");
+				Panel panel{Math::Geometry::Rectangle{Math::Geometry::Position{700, 500},
+													  Math::Geometry::Width{1400},
+													  Math::Geometry::Height{800}}};
+				add_to_panel(panel, name_input_component_, "creature name input", "Creating");
+				add_to_panel(panel, gender_box_component_, "gender dropbox", "Creating");
+				add_to_panel(panel, species_box_component_, "species dropbox", "Creating");
+				add_to_panel(panel, x_input_component_, "x coordinate input", "Creating");
+				add_to_panel(panel, y_input_component_, "y coordinate input", "Creating");
+				add_to_panel(panel, make_creature_button_component_, "make creature button", "Creating");
 
 				namespace Layout = Opsiamethystos::Graphics::Panel::Layout;
 
@@ -328,6 +326,28 @@ namespace KApp {
 				}
 			}
 
+			static std::shared_ptr<Component> make_table(const float                        width,
+														 const float                        height,
+														 std::vector<std::string>           headers,
+														 std::vector<Math::Geometry::Width> column_widths) {
+				return std::make_shared<Component>(Table{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
+																				   Math::Geometry::Width{width},
+																				   Math::Geometry::Height{height}},
+														 std::move(headers),
+														 {},
+														 Math::Geometry::Height{36},
+														 GreaterThanZeroValue<int>{24},
+														 Theme::table_header,
+														 Theme::surface_recessed,
+														 Theme::border,
+														 Theme::text_primary,
+														 Theme::scrollbar,
+														 Opsiamethystos::Drivers::Mouse::raylib_source(),
+														 Theme::selection_bg,
+														 Opsiamethystos::Drivers::Keyboard::raylib_source(),
+														 std::move(column_widths)});
+			}
+
 		public:
 
 			CreaturesTabViewer()
@@ -335,44 +355,18 @@ namespace KApp {
 					  std::make_shared<Component>(Board{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
 																				  Math::Geometry::Width{530},
 																				  Math::Geometry::Height{150}}}))
-				, table_component_(
-					  std::make_shared<Component>(Table{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
-																				  Math::Geometry::Width{820},
-																				  Math::Geometry::Height{700}},
-														{"id", "gender", "species", "position", "name"},
-														{},
-														Math::Geometry::Height{36},
-														GreaterThanZeroValue<int>{24},
-														Theme::table_header,
-														Theme::surface_recessed,
-														Theme::border,
-														Theme::text_primary,
-														Theme::scrollbar,
-														Opsiamethystos::Drivers::Mouse::raylib_source(),
-														Theme::selection_bg,
-														Opsiamethystos::Drivers::Keyboard::raylib_source(),
-														{Math::Geometry::Width{80},
-														 Math::Geometry::Width{120},
-														 Math::Geometry::Width{170},
-														 Math::Geometry::Width{180},
-														 Math::Geometry::Width{250}}}))
-				, details_table_component_(
-					  std::make_shared<Component>(Table{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
-																				  Math::Geometry::Width{530},
-																				  Math::Geometry::Height{480}},
-														{"Field", "Value"},
-														{},
-														Math::Geometry::Height{36},
-														GreaterThanZeroValue<int>{24},
-														Theme::table_header,
-														Theme::surface_recessed,
-														Theme::border,
-														Theme::text_primary,
-														Theme::scrollbar,
-														Opsiamethystos::Drivers::Mouse::raylib_source(),
-														Theme::selection_bg,
-														Opsiamethystos::Drivers::Keyboard::raylib_source(),
-														{Math::Geometry::Width{190}, Math::Geometry::Width{340}}}))
+				, table_component_(make_table(820.0F,
+											  700.0F,
+											  {"id", "gender", "species", "position", "name"},
+											  {Math::Geometry::Width{80},
+											   Math::Geometry::Width{120},
+											   Math::Geometry::Width{170},
+											   Math::Geometry::Width{180},
+											   Math::Geometry::Width{250}}))
+				, details_table_component_(make_table(530.0F,
+													  480.0F,
+													  {"Field", "Value"},
+													  {Math::Geometry::Width{190}, Math::Geometry::Width{340}}))
 				, id_input_component_(std::make_shared<Component>(
 					  TextInput{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
 														  Math::Geometry::Width{400},
@@ -395,18 +389,10 @@ namespace KApp {
 				Panel panel{Math::Geometry::Rectangle{Math::Geometry::Position{700, 500},
 													  Math::Geometry::Width{1400},
 													  Math::Geometry::Height{800}}};
-				if (!panel.add(sprite_board_component_)) {
-					throw std::runtime_error("Failed to add creature sprite board to its panel");
-				}
-				if (!panel.add(table_component_)) {
-					throw std::runtime_error("Failed to add creatures table to its panel");
-				}
-				if (!panel.add(details_table_component_)) {
-					throw std::runtime_error("Failed to add creature details table to its panel");
-				}
-				if (!panel.add(id_input_component_)) {
-					throw std::runtime_error("Failed to add creature ID input to its panel");
-				}
+				add_to_panel(panel, sprite_board_component_, "creature sprite board", "Creatures");
+				add_to_panel(panel, table_component_, "creatures table", "Creatures");
+				add_to_panel(panel, details_table_component_, "creature details table", "Creatures");
+				add_to_panel(panel, id_input_component_, "creature ID input", "Creatures");
 
 				namespace Layout = Opsiamethystos::Graphics::Panel::Layout;
 				const auto lookup_panel =
