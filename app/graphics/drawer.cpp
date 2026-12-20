@@ -344,30 +344,17 @@ namespace KApp::Graphics {
 	}
 
 	void Drawer::draw_creatures(const World &world) const {
-		const auto  map              = map_bounds();
-		const float map_width        = static_cast<float>(map.width.value());
-		const float map_height       = static_cast<float>(map.height.value());
-		const float world_width      = static_cast<float>(world.get_size().width.value);
-		const float world_height     = static_cast<float>(world.get_size().height.value);
-		const float scale_x          = map_width / world_width;
-		const float scale_y          = map_height / world_height;
-		const float scale            = std::min(scale_x, scale_y);
-		const float map_left         = map.left().value;
-		const float map_top          = map.top().value;
-		const float content_offset_x = (map_width - world_width * scale) / 2.0F;
-		const float content_offset_y = (map_height - world_height * scale) / 2.0F;
-		const float minimum_x        = -world_width / 2.0F;
-		const float minimum_y        = -world_height / 2.0F;
+		const float world_width  = static_cast<float>(world.get_size().width.value);
+		const float world_height = static_cast<float>(world.get_size().height.value);
+		const auto  projection =
+			make_map_projection(map_bounds(), -world_width / TWO, -world_height / TWO, world_width, world_height);
 
 		for (const auto &creature : world.get_creatures()) {
-			const Opsiamethystos::Math::Geometry::Position creature_position{
-				map_left + content_offset_x + (static_cast<float>(creature.position.x) - minimum_x) * scale,
-				map_top + content_offset_y + (static_cast<float>(creature.position.y) - minimum_y) * scale};
-
-			const float target_width =
-				static_cast<float>(creature.morphology.size.width.value) * scale * CREATURE_VISUAL_SCALE_FACTOR;
-			const float target_height =
-				static_cast<float>(creature.morphology.size.height.value) * scale * CREATURE_VISUAL_SCALE_FACTOR;
+			const auto  creature_position = projection.to_board_position(creature.position.x, creature.position.y);
+			const float target_width      = static_cast<float>(creature.morphology.size.width.value) * projection.scale
+				* CREATURE_VISUAL_SCALE_FACTOR;
+			const float target_height = static_cast<float>(creature.morphology.size.height.value) * projection.scale
+				* CREATURE_VISUAL_SCALE_FACTOR;
 
 			if (const auto sprite_it = creature_sprites.find(creature.specie); sprite_it != creature_sprites.end()
 				&& sprite_it->second->get_width() > 0 && sprite_it->second->get_height() > 0) {
