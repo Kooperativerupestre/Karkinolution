@@ -8,7 +8,7 @@ namespace Karkinolution {
 	namespace Networking {
 		namespace Frames::System {
 			Models::Response::Response Motor::make_none_system_output(Base::RequestId request_id) {
-				return make_system_output(SystemOutputSubTypes::None, request_id, std::vector<std::byte>{});
+				return make_response(SystemOutputSubTypes::None, request_id, std::vector<std::byte>{});
 			}
 		} // namespace Frames::System
 	} // namespace Networking

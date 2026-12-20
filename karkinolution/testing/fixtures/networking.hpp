@@ -64,7 +64,7 @@ namespace Karkinolution::Testing::Networking {
                                 == client.get_id();
 
                         const auto response = Karkinolution::Networking::Scope::Motor::make_system_frame(
-                            Karkinolution::Networking::Frames::System::Motor::make_raw_system_output(
+                            Karkinolution::Networking::Frames::System::Motor::make_raw_response(
                                 Karkinolution::Networking::Frames::System::SystemOutputSubTypes::None,
                                 call.get_id(),
                                 Karkinolution::Networking::Frames::System::MessageInterpreters::Response::SRI::
@@ -109,7 +109,7 @@ namespace Karkinolution::Testing::Networking {
 				const auto call = Karkinolution::Networking::Frames::System::Parser::parse_system_call_frame(
 					std::span<const std::byte>{request.data() + 1, request.size() - 1});
 				const auto response = Karkinolution::Networking::Scope::Motor::make_system_frame(
-					Karkinolution::Networking::Frames::System::Motor::make_raw_system_output(
+					Karkinolution::Networking::Frames::System::Motor::make_raw_response(
 						Karkinolution::Networking::Frames::System::SystemOutputSubTypes::None,
 						call.get_id(),
 						Karkinolution::Networking::Frames::System::MessageInterpreters::Response::SRI::make_handshake(
@@ -161,6 +161,11 @@ namespace Karkinolution::Testing::Networking {
 			/// Sends all bytes in a single write.
 			void send_bytes(std::span<const std::byte> bytes) {
 				asio::write(socket_, asio::buffer(bytes.data(), bytes.size()));
+			}
+
+			/// Reads exactly `out.size()` bytes (blocking) from the socket.
+			void read_exact(std::span<std::byte> out) {
+				asio::read(socket_, asio::buffer(out.data(), out.size()));
 			}
 
 			/// Reads and discards everything the server sends until it closes the connection (EOF or error).

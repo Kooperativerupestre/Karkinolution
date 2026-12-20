@@ -16,7 +16,7 @@ namespace Karkinolution::Networking::Frames::System {
 		const auto sub_type = request.get_sub_type();
 
 		if (sub_type == Frames::System::SystemCallSubTypes::HANDSHAKE) {
-			return Motor::make_system_output(
+			return Motor::make_response(
 				SystemOutputSubTypes::None,
 				request.get_id(),
 				MessageInterpreters::Response::SRI::make_handshake(simulation.get_connection_id()));

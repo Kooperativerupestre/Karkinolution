@@ -29,7 +29,7 @@ namespace {
 	using Karkinolution::Networking::Frames::System::SystemOutputSubTypes;
 	using Karkinolution::Networking::Frames::System::Interpreter::SRI::serialize;
 	using Karkinolution::Networking::Frames::System::MessageInterpreters::Response::SRI::make_config_output;
-	using Karkinolution::Networking::Frames::System::Motor::make_system_output;
+	using Karkinolution::Networking::Frames::System::Motor::make_response;
 
 	class FakeClient {
 		public:
@@ -62,14 +62,12 @@ namespace {
 
 				if (request.sub_type == SystemCallSubTypes::GET_ALL_WORLD_IDS) {
 					const auto payload = serialize(world_ids);
-					return std::optional<SystemResponse>{
-						make_system_output(SystemOutputSubTypes::AllWorldIds, 1, payload)};
+					return std::optional<SystemResponse>{make_response(SystemOutputSubTypes::AllWorldIds, 1, payload)};
 				}
 
 				if (request.sub_type == SystemCallSubTypes::CONFIG) {
 					const auto payload = make_config_output({.could_connect = config_result.value_or(false)});
-					return std::optional<SystemResponse>{
-						make_system_output(SystemOutputSubTypes::ConfigOutput, 1, payload)};
+					return std::optional<SystemResponse>{make_response(SystemOutputSubTypes::ConfigOutput, 1, payload)};
 				}
 
 				return std::unexpected(RequestFailure::CANCEL);

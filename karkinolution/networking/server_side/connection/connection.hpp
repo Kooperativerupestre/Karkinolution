@@ -1,8 +1,12 @@
 #pragma once
 
+#include "karkinolution/world/events/event.hpp"
+#include "karkinolution/world/events/queue.hpp"
 #include "shared/core/id.hpp"
 #include "shared/ownership/unique_gift.hpp"
 
+#include <atomic>
+#include <deque>
 #include <functional>
 #include <karkinolution/global_aliasses.hpp>
 #include <karkinolution/networking/asio_types.hpp>
@@ -15,6 +19,10 @@
 #include <memory>
 #include <optional>
 #include <vector>
+
+namespace Karkinolution::Testing::Brokers::Networking {
+	class ConnectionAccess;
+} // namespace Karkinolution::Testing::Brokers::Networking
 
 namespace Karkinolution::Networking::ServerSide::Connection {
 	struct SendingState {
@@ -33,7 +41,13 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 			Simulation::Simulation &simulation;
 	};
 
+	/*
+	The connection gives top priority to events. Even when requests arrive, it will prioritize draining and sending all
+	events before starting to process requests.
+	*/
 	class Connection : public std::enable_shared_from_this<Connection> {
+			friend class Karkinolution::Testing::Brokers::Networking::ConnectionAccess;
+
 		public:
 
 			Connection(Socket                  socket,
@@ -45,6 +59,8 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 			start(); // Call only after shared ownership is established and the connection is in ConnectionsManager.
 			void close();
 
+			void on_world_event(); // Notification callback triggered by the world whenever an event is pushed.
+
 			ConnectionId get_id() const {
 				return id;
 			}
@@ -52,6 +68,8 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 
 		private:
 
+
+			void drain_world_events();
 			void receive();
 			void send_next();
 			void finish(); // Internal implementation of close.
@@ -59,16 +77,24 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 			void on_error(const std::string &error_message);
 
 
-			ConnectionId                                               id;
-			SimulationAdapter::SimulationAdapter                       simulation_adapter;
-			std::optional<KShared::Ownership::GiftLease<World::World>> world_ = std::nullopt;
-			void                                                       clear_sending_state();
+			ConnectionId                         id;
+			SimulationAdapter::SimulationAdapter simulation_adapter;
+			WorldSlot                            world_;
+			void                                 clear_sending_state();
 
+			std::uint64_t  seen_world_generation_ = 0;
 			SessionManager protocol_session;
 			Socket         socket_;
+
+			std::atomic<bool> wake_peding_{
+				false}; // Tracks whether the connection is already scheduled/awake to drain events.
 
 			std::array<std::byte, RESPONSE_QUEUE_MAX_SIZE> temporary_requests;
 			SendingState                                   sending_state;
 			FinishedCallback                               on_finished_;
+			std::deque<Karkinolution::World::Events::Entry>
+				pending_events; // Events that still remain to be sent by the connection.
+
+			void sync_world_subscription();
 	};
 } // namespace Karkinolution::Networking::ServerSide::Connection

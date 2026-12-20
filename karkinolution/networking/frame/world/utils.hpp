@@ -31,6 +31,9 @@ namespace Karkinolution {
 					if (std::holds_alternative<Response::SubType>(sub_type)) {
 						return static_cast<uint8_t>(std::get<Response::SubType>(sub_type));
 					}
+					if (std::holds_alternative<Event::SubType>(sub_type)) {
+						return static_cast<uint8_t>(std::get<Event::SubType>(sub_type));
+					}
 					KShared::Functional::unreachable_or_throw("Invalid sub type of frame (world) on cast numeric");
 				}
 

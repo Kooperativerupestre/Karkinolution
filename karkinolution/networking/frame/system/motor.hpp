@@ -43,7 +43,7 @@ namespace Karkinolution {
 
 				template <KShared::Binary::ByteRange T>
 				Models::Response::Response
-				make_system_output(SystemOutputSubTypes sub_type, Base::RequestId request_id, const T &payload) {
+				make_response(SystemOutputSubTypes sub_type, Base::RequestId request_id, const T &payload) {
 					return {Parser::calculate_declared_size(
 								payload.size(),
 								Type::Response,
@@ -55,10 +55,10 @@ namespace Karkinolution {
 
 				template <KShared::Binary::ByteRange T>
 				Models::Request::Request
-				make_system_call(SystemCallSubTypes                      sub_type,
-								 Base::RequestId                         id,
-								 const T                                &payload,
-								 const Models::Request::SystemCallExtra &extra = std::monostate{}) {
+				make_request(SystemCallSubTypes                      sub_type,
+							 Base::RequestId                         id,
+							 const T                                &payload,
+							 const Models::Request::SystemCallExtra &extra = std::monostate{}) {
 					return {Parser::calculate_declared_size(payload.size(), Type::Request, sub_type),
 							copy_payload(payload),
 							id,
@@ -70,7 +70,7 @@ namespace Karkinolution {
 
 				template <KShared::Binary::ByteRange T>
 				std::vector<std::byte>
-				make_raw_system_output(SystemOutputSubTypes sub_type, Base::RequestId request_id, const T &payload) {
+				make_raw_response(SystemOutputSubTypes sub_type, Base::RequestId request_id, const T &payload) {
 					std::vector<std::byte> frame;
 
 					const auto declared_size = Parser::calculate_declared_size(

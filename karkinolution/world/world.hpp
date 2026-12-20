@@ -9,6 +9,7 @@
 #include "shared/math/physic/vec/model.hpp"
 #include "shared/math/units.hpp"
 
+#include <functional>
 #include <karkinolution/terrain/entity_map.hpp>
 #include <karkinolution/terrain/natures_map.hpp>
 #include <karkinolution/terrain/terrain.hpp>
@@ -48,7 +49,33 @@ namespace Karkinolution {
 
 				Events::DeathEvent::Death make_death_event(Organisms::Entities::EntityId id) const;
 
+				std::optional<std::function<void()>> on_event_push_callback_ = std::nullopt;
+
 			public:
+
+				bool has_event_push_callback() const {
+					return on_event_push_callback_.has_value();
+				}
+
+				// Only sets the callback if it was previously empty; if one was already set, does nothing and returns
+				// false.
+				bool on_event_push_do(std::function<void()> callback) {
+					if (on_event_push_callback_.has_value()) {
+						return false;
+					}
+					on_event_push_callback_.emplace(callback);
+					return true;
+				}
+
+				// Returns whether it actually reset (if there was no callback, it did not reset).
+				bool on_event_push_do_nothing() {
+					if (!on_event_push_callback_.has_value()) {
+						return false;
+					}
+
+					on_event_push_callback_.reset();
+					return true;
+				}
 
 				const Karkinolution::Terrain::EntityMap                    &entity_map() const;
 				const Karkinolution::Organisms::Entities::EntitiesRegistry &entities_registry() const;

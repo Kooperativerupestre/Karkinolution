@@ -175,6 +175,28 @@ namespace Karkinolution {
 				}
 
 				template <KShared::Binary::ByteRange T>
+				std::vector<std::byte> make_raw_event(EventSubTypes sub_type, const T &payload) {
+					const auto             declared_size = Parser::calculate_declared_size(payload.size(),
+                                                                               BinaryTypes::Event,
+                                                                               Detail::SubTypeVariant{sub_type});
+					std::vector<std::byte> frame;
+					frame.reserve(declared_size + Layout::DeclaredSize::SIZE);
+
+					// declared size
+					append_declared_size(frame, declared_size);
+
+					// type
+					append_type(frame, BinaryTypes::Event);
+
+					// sub type
+					append_sub_type(frame, sub_type);
+
+					// payload
+					frame.insert(frame.end(), payload.begin(), payload.end());
+					return frame;
+				}
+
+				template <KShared::Binary::ByteRange T>
 				std::vector<std::byte>
 				make_response_raw_bytes(BinaryTypes                                   type,
 										std::variant<ErrorSubTypes, ResponseSubTypes> sub_type,

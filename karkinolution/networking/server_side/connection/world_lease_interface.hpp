@@ -3,6 +3,9 @@
 #include "karkinolution/world/world.hpp"
 #include "shared/ownership/unique_gift.hpp"
 
+#include <cstddef>
+#include <cstdint>
+#include <karkinolution/networking/server_side/connection/world_slot.hpp>
 #include <optional>
 
 namespace Karkinolution {
@@ -22,16 +25,34 @@ namespace Karkinolution {
 				///   is only armed after `protocol_session.receive()` returns), so `WorldSession` and
 				///   `SystemSession` never access `world_lease_` concurrently.
 				class WorldLeaseInterface {
+
 					private:
 
-						std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease_;
+						/*
+						O count aqui resolve um problema da Connection. Como a connection basea a sincronização de
+						eventos de um world específico, a gente precisa de alguma forma de pegar todo attach/detach de
+						world, e atribuir à ele um id único. A primeira hipótese que foi formulada, foi utilizar um
+						ponteiro cru que guardava o endereço do mundo registrado. Porém, por conta do ponteiro ter um
+						World, e por conta de casos excepcionais onde o endereço de memória de um world anterior pode
+						ser igual ao próximo, foi pensando em utilizar o próprio id do mundo. Porém, tem casos aonde,
+						uma mesma conexão, pode se desconectar e conectar no mesmo mundo. E ainda sim, os eventos não
+						seriam limpados, o que tá errado. Trocou de mundo, limpa evento. A solução foi criar esse
+						contador, que é aumentado a cada operação, fazendo com que, todo attach produza um identificador
+						novo.
+
+						Atualmente, não precisamos deixar esse count thread-safe porque essa classe (e todas as classes
+						de server-side, principalmente connection), se baseiam na premissa que a mesma thread que
+						processa os frames do world, vai processar o io_context.
+						*/
+						std::uint64_t count_;
+						WorldSlot    &world_slot_;
 
 					public:
 
-						explicit WorldLeaseInterface(
-							std::optional<KShared::Ownership::GiftLease<World::World>> &world_lease);
+						explicit WorldLeaseInterface(WorldSlot &world_slot);
 
-						bool has_world() const;
+						bool          has_world() const;
+						std::uint64_t count() const;
 
 						/// Returns a reference to the leased world for `WorldSession` request handling.
 						/// Throws if no world is currently attached so callers cannot dereference an empty slot.

@@ -50,7 +50,7 @@ TEST(SystemFrames, HandshakeSystemCallRoundTripsClientIdPayload) {
 
 TEST(SystemFrames, RawSystemOutputRoundTripsItsTypeSubtypeCallIdAndPayload) {
 	const auto payload = MessageInterpreters::Response::SRI::make_config_output({.could_connect = true});
-	const auto raw     = Motor::make_raw_system_output(SystemOutputSubTypes::ConfigOutput, request_id, payload);
+	const auto raw     = Motor::make_raw_response(SystemOutputSubTypes::ConfigOutput, request_id, payload);
 
 	ASSERT_EQ(Parser::has_frame(raw), Parser::Internal::FrameExistence::YES);
 	const auto parsed = Parser::parse_system_output_frame(raw);
@@ -94,7 +94,7 @@ TEST(SystemFrames, CreateWorldPreservesAnAbsentPresetSeed) {
 TEST(SystemFrames, WorldCreatedOutputRoundTripsWorldIdWhenCreationSucceeds) {
 	const Karkinolution::World::WorldId world_id = 42;
 	const auto payload = MessageInterpreters::Response::SRI::make_world_created({.world_id = world_id});
-	const auto raw     = Motor::make_raw_system_output(SystemOutputSubTypes::WorldCreated, request_id, payload);
+	const auto raw     = Motor::make_raw_response(SystemOutputSubTypes::WorldCreated, request_id, payload);
 
 	ASSERT_EQ(Parser::has_frame(raw), Parser::Internal::FrameExistence::YES);
 	const auto parsed = Parser::parse_system_output_frame(raw);
@@ -104,7 +104,7 @@ TEST(SystemFrames, WorldCreatedOutputRoundTripsWorldIdWhenCreationSucceeds) {
 
 TEST(SystemFrames, WorldCreatedOutputRoundTripsNoIdWhenCreationFails) {
 	const auto payload = MessageInterpreters::Response::SRI::make_world_created({.world_id = std::nullopt});
-	const auto raw     = Motor::make_raw_system_output(SystemOutputSubTypes::WorldCreated, request_id, payload);
+	const auto raw     = Motor::make_raw_response(SystemOutputSubTypes::WorldCreated, request_id, payload);
 
 	ASSERT_EQ(Parser::has_frame(raw), Parser::Internal::FrameExistence::YES);
 	const auto parsed = Parser::parse_system_output_frame(raw);

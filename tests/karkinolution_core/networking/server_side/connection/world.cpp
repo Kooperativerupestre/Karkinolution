@@ -2,6 +2,7 @@
 
 #include "karkinolution/networking/server_side/connection/simulation_adapter/simulation_adapter.hpp"
 #include "karkinolution/networking/server_side/connection/world_lease_interface.hpp"
+#include "karkinolution/networking/server_side/connection/world_slot.hpp"
 #include "karkinolution/networking/server_side/simulation/simulation.hpp"
 #include "karkinolution/world/world.hpp"
 #include "karkinolution/world/world_storage.hpp"
@@ -20,8 +21,8 @@ TEST(ConnectionWorld, detach_world_from_connection_allows_other_connection_to_ta
 	Karkinolution::Networking::ServerSide::Connection::SimulationAdapter::SimulationAdapter adapter_a{simulation, 1};
 	Karkinolution::Networking::ServerSide::Connection::SimulationAdapter::SimulationAdapter adapter_b{simulation, 2};
 
-	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> lease_a;
-	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface    iface_a{lease_a};
+	Karkinolution::Networking::ServerSide::WorldSlot                       slot_a{};
+	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface iface_a{slot_a};
 	ASSERT_TRUE(adapter_a.config(world_id, iface_a).could_connect);
 	ASSERT_TRUE(iface_a.has_world());
 
@@ -31,8 +32,8 @@ TEST(ConnectionWorld, detach_world_from_connection_allows_other_connection_to_ta
 	EXPECT_TRUE(detached_world.has_value());
 
 	// Connection B must fail to acquire the world while detached_world is still alive.
-	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> lease_b;
-	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface    iface_b{lease_b};
+	Karkinolution::Networking::ServerSide::WorldSlot                       slot_b{};
+	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface iface_b{slot_b};
 	EXPECT_FALSE(adapter_b.config(world_id, iface_b).could_connect);
 	EXPECT_FALSE(iface_b.has_world());
 

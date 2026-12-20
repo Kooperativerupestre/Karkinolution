@@ -4,6 +4,7 @@
 #include "karkinolution/organism/entities/identity.hpp"
 #include "karkinolution/terrain/terrain.hpp"
 
+#include <functional>
 #include <iostream>
 #include <karkinolution/terrain/terrain_gen.hpp>
 using namespace Karkinolution::World;
@@ -129,6 +130,9 @@ namespace Karkinolution::World {
 
 	void World::push_death_event(Organisms::Entities::EntityId creature_id) {
 		events_queue_.push_back(make_death_event(creature_id));
+		if (on_event_push_callback_) {
+			std::invoke(on_event_push_callback_.value());
+		}
 	}
 
 	World::World(const WorldPreset &preset)

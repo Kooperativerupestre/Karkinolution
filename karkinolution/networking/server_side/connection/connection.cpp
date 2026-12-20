@@ -5,8 +5,11 @@
 #include "karkinolution/global_aliasses.hpp"
 #include "karkinolution/logger.hpp"
 #include "karkinolution/networking/connection_id.hpp"
+#include "karkinolution/networking/frame/system/models.hpp"
+#include "karkinolution/networking/frame/world/models.hpp"
 #include "karkinolution/world/world.hpp"
 #include "shared/core/id.hpp"
+#include "shared/functional/unreachable_or_throw.hpp"
 
 #include <asio/buffer.hpp>
 #include <asio/error.hpp>
@@ -15,6 +18,8 @@
 #include <format>
 #include <iostream>
 #include <karkinolution/networking/frame/system/motor.hpp>
+#include <karkinolution/networking/frame/world/contract.hpp>
+#include <karkinolution/networking/frame/world/interpreters/event.hpp>
 #include <karkinolution/networking/frame/world/motor.hpp>
 #include <karkinolution/networking/scope/motor.hpp>
 #include <system_error>
@@ -44,6 +49,51 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 		std::error_code ec;
 		socket_.close(ec);
 		on_finished_(id);
+	}
+
+	void Connection::on_world_event() {
+		if (wake_peding_.exchange(true)) {
+			return; // Already awake/scheduled; no need to schedule again.
+		}
+
+		asio::post(socket_.get_executor(), [self = shared_from_this()] {
+			self->wake_peding_ = false; // Clear the flag before draining so concurrent pushes during draining can still
+										// schedule a wake-up.
+			self->drain_world_events(); // Drain all queued world events.
+			self->send_next();          // Send everything at the end.
+		});
+	}
+
+	void Connection::drain_world_events() {
+		if (!world_.world) {
+			logger.log<LogLevel::Warning>("Conexão foi pedida para drenar os eventos do world, porém quando foi drenar "
+										  "ela não estava mais com o mundo");
+			return;
+		}
+
+		while (auto event = world_.world->get().pop_event()) {
+			pending_events.push_back(event.value());
+		}
+	}
+
+	void Connection::sync_world_subscription() {
+		if (world_.generation_id == seen_world_generation_) {
+			return;
+		}
+		pending_events.clear();
+		seen_world_generation_ = world_.generation_id;
+
+		if (world_.world) {
+			// Why not `this`? The connection can be destroyed while the world still holds the callback ->
+			// use-after-destroy. Why not `shared_from_this()`? That would keep the connection alive as long as the
+			// world holds the callback. Why `weak_ptr`? It allows the connection to be destroyed at any time while
+			// preventing use-after-destroy.
+			world_.world->get().on_event_push_do([weak = weak_from_this()] {
+				if (auto self = weak.lock()) {
+					self->on_world_event();
+				}
+			});
+		}
 	}
 
 	Connection::Connection(Socket                  socket,
@@ -82,6 +132,10 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 					return;
 				}
 
+				sync_world_subscription();
+				if (world_.world) {
+					drain_world_events();
+				}
 				send_next();
 
 				receive();
@@ -93,31 +147,44 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 			return;
 		}
 
-		if (!protocol_session.has_response()) {
+
+		if (!pending_events.empty()) {
+			const auto &entry = pending_events.front();
+			if (entry.event.kind_is(Karkinolution::World::Events::Kind::DEATH)) {
+				sending_state.bytes = Scope::Motor::make_world_frame(
+					Frames::World::Motor::make_raw_event(Frames::World::EventSubTypes::DeathEvent,
+														 EventSRI::serialize(entry)));
+			} else {
+				KShared::Functional::unreachable_or_throw();
+			}
+			pending_events.pop_front();
+
+		} else if (protocol_session.has_response()) {
+			auto response = protocol_session.pop_response();
+
+			sending_state.is_sending = true;
+
+			if (std::holds_alternative<Frames::System::Models::Response::Response>(response)) {
+				const auto &r       = std::get<Frames::System::Models::Response::Response>(response);
+				sending_state.bytes = Scope::Motor::make_system_frame(
+					Frames::System::Motor::make_raw_response(r.get_sub_type(), r.get_call_id(), r.get_payload()));
+			} else if (std::holds_alternative<Frames::World::Models::Response::Response>(response)) {
+				const auto &r = std::get<Frames::World::Models::Response::Response>(response);
+
+				sending_state.bytes =
+					Scope::Motor::make_world_frame(Frames::World::Motor::make_raw_response(r.get_cardinality(),
+																						   r.get_sub_type(),
+																						   r.get_request_id(),
+																						   r.get_payload()));
+			} else {
+				KShared::Functional::unreachable_or_throw();
+			}
+		} else {
 			return;
 		}
 
-		auto response = protocol_session.pop_response();
-
 		sending_state.is_sending = true;
 
-		sending_state.bytes = std::visit(
-			[](const auto &response) {
-				using Response = std::decay_t<decltype(response)>;
-				if constexpr (std::is_same_v<Response, Frames::System::Models::Response::Response>) {
-					return Scope::Motor::make_system_frame(
-						Frames::System::Motor::make_raw_system_output(response.get_sub_type(),
-																	  response.get_call_id(),
-																	  response.get_payload()));
-				} else {
-					return Scope::Motor::make_world_frame(
-						Frames::World::Motor::make_raw_response(response.get_cardinality(),
-																response.get_sub_type(),
-																response.get_request_id(),
-																response.get_payload()));
-				}
-			},
-			response);
 
 		asio::async_write(socket_,
 						  asio::buffer(sending_state.bytes.data(), sending_state.bytes.size()),

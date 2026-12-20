@@ -8,7 +8,7 @@ namespace Karkinolution::Networking::ServerSide::APIBYA::System {
 	Frames::System::Models::Response::Response
 	get_all_world_ids(const Frames::System::Models::Request::Request   &call,
 					  Connection::SimulationAdapter::SimulationAdapter &simulation) {
-		return Frames::System::Motor::make_system_output(
+		return Frames::System::Motor::make_response(
 			Frames::System::SystemOutputSubTypes::AllWorldIds,
 			call.get_id(),
 			Frames::System::Interpreter::SRI::serialize(simulation.get_all_world_ids()));
@@ -20,9 +20,9 @@ namespace Karkinolution::Networking::ServerSide::APIBYA::System {
 		const auto result =
 			simulation.config(Frames::System::MessageInterpreters::Request::DSI::get_config(call.get_payload()),
 							  world_lease);
-		return Frames::System::Motor::make_system_output(Frames::System::SystemOutputSubTypes::ConfigOutput,
-														 call.get_id(),
-														 Frames::System::Interpreter::SRI::serialize(result));
+		return Frames::System::Motor::make_response(Frames::System::SystemOutputSubTypes::ConfigOutput,
+													call.get_id(),
+													Frames::System::Interpreter::SRI::serialize(result));
 	}
 
 	Frames::System::Models::Response::Response
@@ -34,7 +34,7 @@ namespace Karkinolution::Networking::ServerSide::APIBYA::System {
             Frames::System::MessageInterpreters::Request::DSI::get_create_world(call.get_payload()),
             extra.auto_connect,
             world_lease);
-		return Frames::System::Motor::make_system_output(
+		return Frames::System::Motor::make_response(
 			Frames::System::SystemOutputSubTypes::WorldCreated,
 			call.get_id(),
 			Frames::System::MessageInterpreters::Response::SRI::make_world_created({.world_id = world_id}));

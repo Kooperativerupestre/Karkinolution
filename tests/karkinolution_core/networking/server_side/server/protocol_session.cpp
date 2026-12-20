@@ -2,6 +2,7 @@
 
 #include "karkinolution/networking/frame/world/motor.hpp"
 #include "karkinolution/networking/server_side/connection/world_lease_interface.hpp"
+#include "karkinolution/networking/server_side/connection/world_slot.hpp"
 #include "karkinolution/world/world.hpp"
 
 #include <gtest/gtest.h>
@@ -17,9 +18,9 @@ using Karkinolution::Networking::ServerSide::Connection::WorldSession;
 TEST(ProtocolSessionTest, OneCompleteFrameProducesExactlyOneResponse) {
 	KShared::Ownership::UniqueGift<Karkinolution::World::World> world_owner{
 		Karkinolution::Testing::World::make_small_world()};
-	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> world_lease{world_owner.take()};
-	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface    lease_interface{world_lease};
-	WorldSession                                                              session{std::move(lease_interface)};
+	Karkinolution::Networking::ServerSide::WorldSlot world_slot{.world = world_owner.take(), .generation_id = 0};
+	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface lease_interface{world_slot};
+	WorldSession                                                           session{std::move(lease_interface)};
 
 	const auto frame = Karkinolution::Testing::Frame::make_see_creature_frame(7, 45);
 	ASSERT_TRUE(session.receive(frame));
@@ -33,9 +34,9 @@ TEST(ProtocolSessionTest, OneCompleteFrameProducesExactlyOneResponse) {
 TEST(ProtocolSessionTest, FrameSplitAcrossTwoReceivesProducesOneResponse) {
 	KShared::Ownership::UniqueGift<Karkinolution::World::World> world_owner{
 		Karkinolution::Testing::World::make_small_world()};
-	std::optional<KShared::Ownership::GiftLease<Karkinolution::World::World>> world_lease{world_owner.take()};
-	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface    lease_interface{world_lease};
-	WorldSession                                                              session{std::move(lease_interface)};
+	Karkinolution::Networking::ServerSide::WorldSlot world_slot{.world = world_owner.take(), .generation_id = 0};
+	Karkinolution::Networking::ServerSide::Connection::WorldLeaseInterface lease_interface{world_slot};
+	WorldSession                                                           session{std::move(lease_interface)};
 
 	const auto frame = Karkinolution::Testing::Frame::make_see_creature_frame(8, 45);
 	const auto half  = frame.size() / 2;
