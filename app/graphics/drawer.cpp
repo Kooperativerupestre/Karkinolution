@@ -104,6 +104,57 @@ namespace KApp::Graphics {
 														  Opsiamethystos::Math::Geometry::Height{label_height}};
 			board.draw_text(bounds, std::move(text), color, GreaterThanZeroValue<int>{font_size});
 		}
+
+		struct MapProjection {
+				float origin_x;
+				float origin_y;
+				float minimum_x;
+				float minimum_y;
+				float scale;
+
+				[[nodiscard]] Opsiamethystos::Math::Geometry::Position to_board_position(const double x,
+																						 const double y) const {
+					return {origin_x + (static_cast<float>(x) - minimum_x) * scale,
+							origin_y + (static_cast<float>(y) - minimum_y) * scale};
+				}
+		};
+
+		MapProjection make_map_projection(const Opsiamethystos::Math::Geometry::Rectangle &map,
+										  const float                                      minimum_x,
+										  const float                                      minimum_y,
+										  const float                                      content_width,
+										  const float                                      content_height) {
+			const float map_width  = static_cast<float>(map.width.value());
+			const float map_height = static_cast<float>(map.height.value());
+			const float scale      = std::min(map_width / content_width, map_height / content_height);
+			return {.origin_x  = map.left().value + (map_width - content_width * scale) / TWO,
+					.origin_y  = map.top().value + (map_height - content_height * scale) / TWO,
+					.minimum_x = minimum_x,
+					.minimum_y = minimum_y,
+					.scale     = scale};
+		}
+
+		struct SoilBounds {
+				float minimum_x;
+				float minimum_y;
+				float maximum_x;
+				float maximum_y;
+		};
+
+		SoilBounds compute_soil_bounds(const std::vector<Karkinolution::Networking::ClientSide::World::Soil> &soils) {
+			SoilBounds bounds{std::numeric_limits<float>::max(),
+							  std::numeric_limits<float>::max(),
+							  std::numeric_limits<float>::lowest(),
+							  std::numeric_limits<float>::lowest()};
+			for (const auto &soil : soils) {
+				const float radius = static_cast<float>(soil.radius.value);
+				bounds.minimum_x   = std::min(bounds.minimum_x, static_cast<float>(soil.position.x) - radius);
+				bounds.minimum_y   = std::min(bounds.minimum_y, static_cast<float>(soil.position.y) - radius);
+				bounds.maximum_x   = std::max(bounds.maximum_x, static_cast<float>(soil.position.x) + radius);
+				bounds.maximum_y   = std::max(bounds.maximum_y, static_cast<float>(soil.position.y) + radius);
+			}
+			return bounds;
+		}
 	} // namespace
 
 	CreatureSpriteMap load_creature_sprites() {
@@ -270,45 +321,24 @@ namespace KApp::Graphics {
 	}
 
 	void Drawer::draw_soils(const World &world) const {
-		const auto map = map_bounds();
-
 		if (world.get_soils().empty()) {
 			return;
 		}
 
-		float minimum_x = std::numeric_limits<float>::max();
-		float minimum_y = std::numeric_limits<float>::max();
-		float maximum_x = std::numeric_limits<float>::lowest();
-		float maximum_y = std::numeric_limits<float>::lowest();
-		for (const auto &soil : world.get_soils()) {
-			const float radius = static_cast<float>(soil.radius.value);
-			minimum_x          = std::min(minimum_x, static_cast<float>(soil.position.x) - radius);
-			minimum_y          = std::min(minimum_y, static_cast<float>(soil.position.y) - radius);
-			maximum_x          = std::max(maximum_x, static_cast<float>(soil.position.x) + radius);
-			maximum_y          = std::max(maximum_y, static_cast<float>(soil.position.y) + radius);
-		}
-
-		const float content_width    = maximum_x - minimum_x;
-		const float content_height   = maximum_y - minimum_y;
-		const float scale_x          = static_cast<float>(map.width.value()) / content_width;
-		const float scale_y          = static_cast<float>(map.height.value()) / content_height;
-		const float scale            = std::min(scale_x, scale_y);
-		const float map_left         = map.left().value;
-		const float map_top          = map.top().value;
-		const float content_offset_x = (static_cast<float>(map.width.value()) - content_width * scale) / 2.0F;
-		const float content_offset_y = (static_cast<float>(map.height.value()) - content_height * scale) / 2.0F;
+		// Scale the occupied soil bounds instead of assuming a world origin or a
+		// fixed displacement. This keeps the complete circles inside the map while
+		// using the available drawing area for the soils that actually exist.
+		const auto bounds     = compute_soil_bounds(world.get_soils());
+		const auto projection = make_map_projection(map_bounds(),
+													bounds.minimum_x,
+													bounds.minimum_y,
+													bounds.maximum_x - bounds.minimum_x,
+													bounds.maximum_y - bounds.minimum_y);
 
 		for (const auto &soil : world.get_soils()) {
-			// Scale the occupied soil bounds instead of assuming a world origin or a
-			// fixed displacement. This keeps the complete circles inside the map while
-			// using the available drawing area for the soils that actually exist.
-			const Opsiamethystos::Math::Geometry::Position soil_position{
-				map_left + content_offset_x + (static_cast<float>(soil.position.x) - minimum_x) * scale,
-				map_top + content_offset_y + (static_cast<float>(soil.position.y) - minimum_y) * scale};
-
 			const Opsiamethystos::Math::Geometry::Circle soil_circle{
-				soil_position,
-				Opsiamethystos::Math::Geometry::Radius{static_cast<float>(soil.radius.value) * scale}};
+				projection.to_board_position(soil.position.x, soil.position.y),
+				Opsiamethystos::Math::Geometry::Radius{static_cast<float>(soil.radius.value) * projection.scale}};
 			board.draw_circle(soil_circle, soil_color(soil.type));
 		}
 	}
