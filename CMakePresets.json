@@ -931,7 +931,8 @@
       "targets": [
         "opsiamethystos_tests",
         "karkinolution_core_tests",
-        "kshared_tests"
+        "kshared_tests",
+        "karkinolution_app_tests"
       ]
     },
     {
@@ -965,7 +966,8 @@
       "targets": [
         "opsiamethystos_tests",
         "karkinolution_core_tests",
-        "kshared_tests"
+        "kshared_tests",
+        "karkinolution_app_tests"
       ]
     },
     {
