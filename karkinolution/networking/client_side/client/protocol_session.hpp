@@ -14,11 +14,9 @@
 
 #include <cassert>
 #include <cstddef>
-#include <deque>
 #include <functional>
 #include <karkinolution/networking/client_side/client/abstract_session.hpp>
-#include <karkinolution/networking/frame/system/parser/parser.hpp>
-#include <karkinolution/networking/frame/world/interpreters/event.hpp>
+#include <karkinolution/networking/client_side/client/protocol/events_queue.hpp>
 #include <optional>
 #include <span>
 #include <variant>
@@ -74,29 +72,6 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 		private:
 
-			class EventsQueue {
-				private:
-
-					std::deque<Frames::World::Interpreters::Models::Events::Event> events;
-					inline static std::size_t constexpr MAX_SIZE = 999;
-
-					Frames::World::Interpreters::Models::Events::Event
-					to_model(const std::vector<std::byte> &raw_event_frame);
-
-				public:
-
-					std::size_t size() const;
-
-					constexpr std::size_t max_size() const {
-						return MAX_SIZE;
-					}
-
-					bool empty() const;
-
-					void push(const std::vector<std::byte> &raw_event_frame);
-
-					std::optional<Frames::World::Interpreters::Models::Events::Event> pop();
-			};
 
 			using TargetSessionToSend = std::optional<
 				std::variant<std::reference_wrapper<WorldSession>, std::reference_wrapper<SystemSession>>>;
