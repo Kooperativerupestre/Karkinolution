@@ -20,7 +20,7 @@ namespace Karkinolution::Organisms::Entities::Creature {
 
 
 	[[nodiscard]] NormalizedValue<float> MetabolismPart::hungry() const {
-		return energy.ratio();
+		return 1.0f - energy.ratio().value();
 	}
 
 	[[nodiscard]] NormalizedValue<float> Body::hungry() const noexcept {
