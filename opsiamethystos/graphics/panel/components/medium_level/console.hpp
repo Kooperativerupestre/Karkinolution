@@ -34,6 +34,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 				return lines_.size();
 			}
 
+			[[nodiscard]] std::size_t visible_line_count() const noexcept;
+
 			void append_line(std::string line);
 
 			bool set_slot(const Math::Geometry::Rectangle &slot) noexcept;

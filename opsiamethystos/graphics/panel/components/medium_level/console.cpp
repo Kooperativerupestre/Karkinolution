@@ -3,6 +3,7 @@
 #include "opsiamethystos/graphics/renderer/renderer.hpp"
 #include "shared/core/color.hpp"
 
+#include <cmath>
 #include <utility>
 
 namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
@@ -11,6 +12,19 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 	void Console::append_line(std::string line) {
 		lines_.push_back(std::move(line));
+	}
+
+	std::size_t Console::visible_line_count() const noexcept {
+		if (lines_.empty()) {
+			return 0;
+		}
+
+		// Count a partially visible final row; the scissor clips its glyph to the box.
+		const double visible_rows = std::ceil(bounds_.height.value() / static_cast<double>(FONT_SIZE));
+		if (visible_rows >= static_cast<double>(lines_.size())) {
+			return lines_.size();
+		}
+		return static_cast<std::size_t>(visible_rows);
 	}
 
 	bool Console::set_slot(const Math::Geometry::Rectangle &slot) noexcept {
@@ -23,10 +37,14 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 	}
 
 	void Console::draw(const Math::Geometry::Position &origin) const {
-		float y = bounds_.top().value + origin.y;
-		for (const auto &line : lines_) {
+		const Math::Geometry::Rectangle   clip_bounds{bounds_.position + origin, bounds_.width, bounds_.height};
+		const Graphics::Renderer::Scissor scissor{clip_bounds};
+		float                             y             = clip_bounds.top().value;
+		const auto                        visible_lines = visible_line_count();
+		for (std::size_t index = 0; index < visible_lines; ++index) {
+			const auto &line = lines_[index];
 			Renderer::draw_simple_text(line,
-									   {bounds_.left().value + origin.x, y},
+									   {clip_bounds.left().value, y},
 									   KShared::Math::LV::CT::GreaterThanZeroValue<int>{FONT_SIZE},
 									   KShared::Colors::Presets::Black);
 			y += static_cast<float>(FONT_SIZE);
