@@ -12,13 +12,18 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 	Console::Console(const Math::Geometry::Rectangle   &bounds,
 					 const Drivers::Font::FontsManager &fonts_manager,
 					 Style                              style,
-					 const std::size_t                  max_line_count)
+					 const std::size_t                  max_line_count,
+					 Drivers::Mouse::Source             mouse)
 		: bounds_(bounds)
 		, fonts_manager_(fonts_manager)
+		, mouse_(std::move(mouse))
 		, style_(std::move(style))
 		, max_line_count_(max_line_count) {
 		if (max_line_count_ == 0) {
 			throw std::invalid_argument("Console maximum line count must be positive");
+		}
+		if (!mouse_.cursor_position || !mouse_.wheel_move) {
+			throw std::invalid_argument("Console needs Mouse::Source::cursor_position and wheel_move");
 		}
 		validate_style(style_);
 	}
@@ -150,21 +155,18 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		if (n == 0) {
 			return;
 		}
-		if (visual_layout_dirty_) {
-			visual_lines_.clear();
-			for (std::size_t removed = 0; removed < n; ++removed) {
-				lines_.pop_front();
-			}
-			visual_layout_dirty_ = !lines_.empty();
-			return;
-		}
+		ensure_visual_layout();
+		std::size_t removed_visual_lines = 0;
 		for (std::size_t removed = 0; removed < n; ++removed) {
 			const auto* logical_line = &lines_.front();
 			while (!visual_lines_.empty() && visual_lines_.front().logical_line == logical_line) {
 				visual_lines_.pop_front();
+				++removed_visual_lines;
 			}
 			lines_.pop_front();
 		}
+		scroll_offset_ = std::max(0.0F, scroll_offset_ - static_cast<float>(removed_visual_lines));
+		clamp_scroll_offset();
 	}
 
 	void Console::remove_back(std::size_t n) {
@@ -172,14 +174,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		if (n == 0) {
 			return;
 		}
-		if (visual_layout_dirty_) {
-			visual_lines_.clear();
-			for (std::size_t removed = 0; removed < n; ++removed) {
-				lines_.pop_back();
-			}
-			visual_layout_dirty_ = !lines_.empty();
-			return;
-		}
+		ensure_visual_layout();
 		for (std::size_t removed = 0; removed < n; ++removed) {
 			const auto* logical_line = &lines_.back();
 			while (!visual_lines_.empty() && visual_lines_.back().logical_line == logical_line) {
@@ -187,11 +182,13 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			}
 			lines_.pop_back();
 		}
+		clamp_scroll_offset();
 	}
 
 	void Console::clear() noexcept {
 		visual_lines_.clear();
 		lines_.clear();
+		scroll_offset_       = 0.0F;
 		visual_layout_dirty_ = false;
 	}
 
@@ -203,6 +200,42 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		if (lines_.size() > max_line_count_) {
 			remove_front(lines_.size() - max_line_count_);
 		}
+	}
+
+	float Console::maximum_scroll_offset() const noexcept {
+		if (visual_lines_.empty()) {
+			return 0.0F;
+		}
+		const double line_advance   = static_cast<double>(style_.font_size) + static_cast<double>(style_.line_spacing);
+		const double visible_extent = bounds_.height.value() / line_advance;
+		if (visible_extent >= static_cast<double>(visual_lines_.size())) {
+			return 0.0F;
+		}
+		return static_cast<float>(static_cast<double>(visual_lines_.size()) - visible_extent);
+	}
+
+	void Console::clamp_scroll_offset() noexcept {
+		scroll_offset_ = std::clamp(scroll_offset_, 0.0F, maximum_scroll_offset());
+	}
+
+	float Console::get_scroll_offset() const {
+		ensure_visual_layout();
+		return std::clamp(scroll_offset_, 0.0F, maximum_scroll_offset());
+	}
+
+	void Console::scroll_from_wheel(const Math::Geometry::Position &origin) {
+		clamp_scroll_offset();
+		const auto screen_bounds = Math::Geometry::Rectangle{bounds_.position + origin, bounds_.width, bounds_.height};
+		if (!Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(), screen_bounds)) {
+			return;
+		}
+		const float wheel_move = mouse_.wheel_move();
+		if (!std::isfinite(wheel_move) || wheel_move == 0.0F) {
+			return;
+		}
+		// A wheel unit advances one visual row; preserving fractions keeps high-resolution wheels smooth.
+		scroll_offset_ -= wheel_move;
+		clamp_scroll_offset();
 	}
 
 	std::size_t Console::visible_line_count() const {
@@ -234,12 +267,18 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 	}
 
 	void Console::draw(const Math::Geometry::Position &origin) const {
+		ensure_visual_layout();
 		const Math::Geometry::Rectangle   clip_bounds{bounds_.position + origin, bounds_.width, bounds_.height};
 		const Graphics::Renderer::Scissor scissor{clip_bounds};
-		float                             y             = clip_bounds.top().value;
-		const auto                        visible_lines = visible_line_count();
-		for (std::size_t index = 0; index < visible_lines; ++index) {
-			const auto       &visual_line = visual_lines_[index];
+		const float                       line_advance   = static_cast<float>(style_.font_size) + style_.line_spacing;
+		const float                       bounded_offset = std::clamp(scroll_offset_, 0.0F, maximum_scroll_offset());
+		const auto                        first_line     = static_cast<std::size_t>(bounded_offset);
+		const float                       fractional_row = bounded_offset - static_cast<float>(first_line);
+		float                             y              = clip_bounds.top().value - fractional_row * line_advance;
+		const auto                        visible_lines  = visible_line_count();
+		const auto                        draw_count     = visible_lines + (fractional_row > 0.0F ? 1U : 0U);
+		for (std::size_t offset = 0; offset < draw_count && first_line + offset < visual_lines_.size(); ++offset) {
+			const auto       &visual_line = visual_lines_[first_line + offset];
 			const std::string line{
 				std::string_view{*visual_line.logical_line}.substr(visual_line.begin,
 																   visual_line.end - visual_line.begin)};
@@ -249,7 +288,17 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 								style_.font_size,
 								resolved_letter_spacing(),
 								style_.color);
-			y += static_cast<float>(style_.font_size) + style_.line_spacing;
+			y += line_advance;
 		}
+	}
+
+	void Console::run(const Math::Geometry::Position &origin) {
+		handle_input(origin);
+		draw(origin);
+	}
+
+	void Console::handle_input(const Math::Geometry::Position &origin) {
+		ensure_visual_layout();
+		scroll_from_wheel(origin);
 	}
 } // namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel

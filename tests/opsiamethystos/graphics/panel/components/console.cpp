@@ -21,7 +21,32 @@ namespace MediumLevel = Components::MediumLevel;
 namespace Font        = Opsiamethystos::Drivers::Font;
 
 namespace {
-	using Measure = std::function<Font::TextMeasurement(std::string_view, int32_t, float)>;
+	using Measure     = std::function<Font::TextMeasurement(std::string_view, int32_t, float)>;
+	using MouseSource = Opsiamethystos::Drivers::Mouse::Source;
+
+	struct ScriptedMouse {
+			Geometry::Position cursor{0, 0};
+			float              wheel = 0.0F;
+
+			[[nodiscard]] MouseSource source() {
+				return MouseSource{.cursor_position =
+									   [this] {
+										   return cursor;
+									   },
+								   .was_pressed =
+									   [](const Opsiamethystos::Drivers::Mouse::Buttons) {
+										   return false;
+									   },
+								   .is_down =
+									   [](const Opsiamethystos::Drivers::Mouse::Buttons) {
+										   return false;
+									   },
+								   .wheel_move =
+									   [this] {
+										   return wheel;
+									   }};
+			}
+	};
 
 	Font::FontBackend make_font_backend(Measure measure) {
 		return {.load =
@@ -56,11 +81,13 @@ namespace {
 
 			[[nodiscard]] MediumLevel::Console
 			create_console(const Geometry::Rectangle &bounds,
-						   const std::size_t max_line_count = MediumLevel::Console::DEFAULT_MAX_LINE_COUNT) const {
+						   const std::size_t          max_line_count = MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
+						   MouseSource                mouse = Opsiamethystos::Drivers::Mouse::raylib_source()) const {
 				return MediumLevel::Console{bounds,
 											manager,
 											MediumLevel::Console::Style{.font = font_id},
-											max_line_count};
+											max_line_count,
+											std::move(mouse)};
 			}
 	};
 
@@ -399,4 +426,90 @@ TEST(Console, FailedAppendKeepsLogicalAndVisualCachesInSync) {
 
 	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"kept"}));
 	EXPECT_EQ(console.get_visual_lines(), (std::vector<std::string>{"kept"}));
+}
+
+TEST(Console, WheelScrollsOneVisualRowPerUnitAndKeepsFractionalMovement) {
+	ConsoleTestFonts fonts{constant_width()};
+	ScriptedMouse    mouse;
+	auto             console = fonts.create_console(
+        Geometry::Rectangle{Geometry::Position{10, 20}, Geometry::Width{100}, Geometry::Height{40}},
+        MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
+        mouse.source());
+	for (int line = 0; line < 8; ++line) {
+		console.append_line("line");
+	}
+	mouse.cursor = {115, 225};
+	mouse.wheel  = -1.0F;
+	console.handle_input({100, 200});
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 1.0F);
+
+	mouse.wheel = 0.5F;
+	console.handle_input({100, 200});
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 0.5F);
+}
+
+TEST(Console, WheelScrollRequiresCursorInsideScreenSpaceBoundsAndClampsAtBothEnds) {
+	ConsoleTestFonts fonts{constant_width()};
+	ScriptedMouse    mouse;
+	auto             console = fonts.create_console(
+        Geometry::Rectangle{Geometry::Position{10, 20}, Geometry::Width{100}, Geometry::Height{40}},
+        MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
+        mouse.source());
+	for (int line = 0; line < 8; ++line) {
+		console.append_line("line");
+	}
+
+	mouse.cursor = {500, 500};
+	mouse.wheel  = -100.0F;
+	console.handle_input({100, 200});
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 0.0F);
+
+	mouse.cursor = {110, 220};
+	console.handle_input({100, 200});
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 6.0F);
+
+	mouse.wheel = 100.0F;
+	console.handle_input({100, 200});
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 0.0F);
+}
+
+TEST(Console, BottomClampKeepsTheLastPartiallyVisibleVisualRowAtTheViewportEdge) {
+	ConsoleTestFonts fonts{constant_width()};
+	ScriptedMouse    mouse;
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{50}},
+							 MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
+							 mouse.source());
+	for (int line = 0; line < 8; ++line) {
+		console.append_line("line");
+	}
+	mouse.cursor = {5, 5};
+	mouse.wheel  = -100.0F;
+	console.handle_input({0, 0});
+
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 5.5F);
+}
+
+TEST(Console, FrontRemovalAdjustsTheOffsetByRemovedVisualRows) {
+	ConsoleTestFonts fonts{[](const std::string_view text, const int32_t, const float) {
+		return Font::TextMeasurement{static_cast<float>(text.size() * 10U), 20.0F};
+	}};
+	ScriptedMouse    mouse;
+	auto             console =
+		MediumLevel::Console{Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{20}, Geometry::Height{40}},
+							 fonts.manager,
+							 MediumLevel::Console::Style{.font = fonts.font_id},
+							 MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
+							 mouse.source()};
+	console.append_line("abcd");
+	for (int line = 0; line < 4; ++line) {
+		console.append_line("xy");
+	}
+	mouse.cursor = {5, 5};
+	mouse.wheel  = -2.0F;
+	console.handle_input({0, 0});
+	ASSERT_FLOAT_EQ(console.get_scroll_offset(), 2.0F);
+
+	console.remove_front(1);
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 0.0F);
 }

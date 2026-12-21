@@ -2,6 +2,7 @@
 
 #include "opsiamethystos/drivers/font.hpp"
 #include "opsiamethystos/drivers/font_manager.hpp"
+#include "opsiamethystos/drivers/mouse.hpp"
 #include "opsiamethystos/graphics/panel/components/base_component.hpp"
 #include "opsiamethystos/graphics/panel/components/identity.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
@@ -45,11 +46,14 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 			Math::Geometry::Rectangle          bounds_;
 			const Drivers::Font::FontsManager &fonts_manager_;
+			Drivers::Mouse::Source             mouse_;
 			std::deque<std::string>            lines_;
 			Style                              style_;
 			std::size_t                        max_line_count_ = DEFAULT_MAX_LINE_COUNT;
 			// Each cached slice maps to one logical line and remains valid until text or width changes.
 			mutable std::deque<VisualLine> visual_lines_;
+			// Offset is measured in visual rows so wheel input matches wrapped text.
+			float scroll_offset_ = 0.0F;
 			// A dirty cache is rebuilt lazily so appending text does not reflow the full history each frame.
 			mutable bool visual_layout_dirty_ = true;
 
@@ -58,6 +62,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			[[nodiscard]] std::vector<VisualLine> wrap_line(const std::string &text) const;
 			// Builds a replacement cache locally so a failed measurement leaves the old cache intact.
 			void                ensure_visual_layout() const;
+			[[nodiscard]] float maximum_scroll_offset() const noexcept;
+			void                clamp_scroll_offset() noexcept;
+			void                scroll_from_wheel(const Math::Geometry::Position &origin);
 			[[nodiscard]] float resolved_letter_spacing() const noexcept;
 			void                validate_style(const Style &style) const;
 
@@ -67,7 +74,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			explicit Console(const Math::Geometry::Rectangle   &bounds,
 							 const Drivers::Font::FontsManager &fonts_manager,
 							 Style                              style,
-							 std::size_t                        max_line_count = DEFAULT_MAX_LINE_COUNT);
+							 std::size_t                        max_line_count = DEFAULT_MAX_LINE_COUNT,
+							 Drivers::Mouse::Source             mouse          = Drivers::Mouse::raylib_source());
 
 			// Returns the fixed outer rectangle used for panel indexing and clipping.
 			[[nodiscard]] Math::Geometry::Rectangle get_bounds() const noexcept {
@@ -89,6 +97,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 			// Counts visual rows intersecting the viewport, including a partially visible last row.
 			[[nodiscard]] std::size_t visible_line_count() const;
+
+			// Reports the current top offset in visual rows, including fractional wheel movement.
+			[[nodiscard]] float get_scroll_offset() const;
 
 			[[nodiscard]] const Style &get_style() const noexcept {
 				return style_;
@@ -120,5 +131,10 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			void draw() const;
 			// Adds the owning panel's screen-space origin to the component's local bounds.
 			void draw(const Math::Geometry::Position &origin) const;
+			// Reads wheel input without drawing so the interaction logic stays testable without a Raylib window.
+			void handle_input(const Math::Geometry::Position &origin);
+			// Processes wheel input over the Console and draws it in the same frame, as Panel expects for interactive
+			// components.
+			void run(const Math::Geometry::Position &origin);
 	};
 } // namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel

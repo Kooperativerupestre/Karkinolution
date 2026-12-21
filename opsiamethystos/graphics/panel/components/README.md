@@ -95,6 +95,10 @@ cannot leave the component dragging.
 logical text stays unchanged when wrapping changes, so callers can keep event formatting outside the graphics library
 and later operations can refer to the original lines. Character wrapping measures complete UTF-8 prefixes and never
 splits a code point; a single glyph wider than the viewport remains intact and is clipped by the Console's scissor.
+When content is taller than the fixed box, the mouse wheel scrolls visual rows only while the pointer is inside the
+Console. One wheel unit moves one row, fractional movement is preserved for high-resolution wheels, and the offset is
+clamped at both ends. Removing logical lines from the front also removes their corresponding visual-row distance from
+the offset, so the same retained content stays anchored in the viewport.
 The visual-row cache is rebuilt when the viewport width changes, while appending to a valid cache lays out only the new
 line. A `Style` selects a font owned by the supplied `FontsManager`, text size, letter spacing, extra line spacing and
 color. The manager and selected font must outlive the Console because it retains only non-owning references; using the
