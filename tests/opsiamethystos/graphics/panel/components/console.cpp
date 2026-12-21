@@ -439,7 +439,11 @@ TEST(Console, WheelScrollsOneVisualRowPerUnitAndKeepsFractionalMovement) {
 		console.append_line("line");
 	}
 	mouse.cursor = {115, 225};
-	mouse.wheel  = -1.0F;
+	mouse.wheel  = 100.0F;
+	console.handle_input({100, 200});
+	ASSERT_FLOAT_EQ(console.get_scroll_offset(), 0.0F);
+
+	mouse.wheel = -1.0F;
 	console.handle_input({100, 200});
 	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 1.0F);
 
@@ -458,6 +462,11 @@ TEST(Console, WheelScrollRequiresCursorInsideScreenSpaceBoundsAndClampsAtBothEnd
 	for (int line = 0; line < 8; ++line) {
 		console.append_line("line");
 	}
+
+	mouse.cursor = {110, 220};
+	mouse.wheel  = 100.0F;
+	console.handle_input({100, 200});
+	ASSERT_FLOAT_EQ(console.get_scroll_offset(), 0.0F);
 
 	mouse.cursor = {500, 500};
 	mouse.wheel  = -100.0F;
@@ -506,10 +515,96 @@ TEST(Console, FrontRemovalAdjustsTheOffsetByRemovedVisualRows) {
 		console.append_line("xy");
 	}
 	mouse.cursor = {5, 5};
-	mouse.wheel  = -2.0F;
+	mouse.wheel  = 100.0F;
+	console.handle_input({0, 0});
+	ASSERT_FLOAT_EQ(console.get_scroll_offset(), 0.0F);
+
+	mouse.wheel = -2.0F;
 	console.handle_input({0, 0});
 	ASSERT_FLOAT_EQ(console.get_scroll_offset(), 2.0F);
 
 	console.remove_front(1);
 	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 0.0F);
+}
+
+TEST(Console, AppendingWhileAtTheEndKeepsTheNewestRowsVisible) {
+	ConsoleTestFonts fonts{constant_width()};
+	ScriptedMouse    mouse;
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{40}},
+							 MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
+							 mouse.source());
+	for (int line = 0; line < 5; ++line) {
+		console.append_line("line");
+	}
+	ASSERT_FLOAT_EQ(console.get_scroll_offset(), 3.0F);
+
+	console.append_line("newest");
+
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 4.0F);
+}
+
+TEST(Console, AppendingDoesNotMoveAReaderWhoScrolledAwayFromTheEnd) {
+	ConsoleTestFonts fonts{constant_width()};
+	ScriptedMouse    mouse;
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{40}},
+							 MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
+							 mouse.source());
+	for (int line = 0; line < 5; ++line) {
+		console.append_line("line");
+	}
+	mouse.cursor = {5, 5};
+	mouse.wheel  = 1.0F;
+	console.handle_input({0, 0});
+	ASSERT_FLOAT_EQ(console.get_scroll_offset(), 2.0F);
+
+	mouse.wheel = 0.0F;
+	console.append_line("newest");
+
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 2.0F);
+}
+
+TEST(Console, ReturningToTheEndResumesFollowingAppendedRows) {
+	ConsoleTestFonts fonts{constant_width()};
+	ScriptedMouse    mouse;
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{40}},
+							 MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
+							 mouse.source());
+	for (int line = 0; line < 5; ++line) {
+		console.append_line("line");
+	}
+	mouse.cursor = {5, 5};
+	mouse.wheel  = 1.0F;
+	console.handle_input({0, 0});
+	ASSERT_FLOAT_EQ(console.get_scroll_offset(), 2.0F);
+
+	mouse.wheel = -100.0F;
+	console.handle_input({0, 0});
+	ASSERT_FLOAT_EQ(console.get_scroll_offset(), 3.0F);
+
+	console.append_line("newest");
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 4.0F);
+}
+
+TEST(Console, FollowingTheEndSurvivesADeferredWrapReflow) {
+	ConsoleTestFonts fonts{[](const std::string_view text, const int32_t, const float) {
+		return Font::TextMeasurement{static_cast<float>(text.size() * 10U), 20.0F};
+	}};
+	ScriptedMouse    mouse;
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{40}},
+							 MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
+							 mouse.source());
+	for (int line = 0; line < 3; ++line) {
+		console.append_line("line");
+	}
+	ASSERT_FLOAT_EQ(console.get_scroll_offset(), 1.0F);
+
+	ASSERT_TRUE(
+		console.set_slot(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{20}, Geometry::Height{40}}));
+	console.append_line("line");
+
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 6.0F);
 }

@@ -53,7 +53,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			// Each cached slice maps to one logical line and remains valid until text or width changes.
 			mutable std::deque<VisualLine> visual_lines_;
 			// Offset is measured in visual rows so wheel input matches wrapped text.
-			float scroll_offset_ = 0.0F;
+			mutable float scroll_offset_ = 0.0F;
+			// New rows follow only while the viewport was already at its last visual row.
+			mutable bool follow_end_ = true;
 			// A dirty cache is rebuilt lazily so appending text does not reflow the full history each frame.
 			mutable bool visual_layout_dirty_ = true;
 
@@ -63,7 +65,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			// Builds a replacement cache locally so a failed measurement leaves the old cache intact.
 			void                ensure_visual_layout() const;
 			[[nodiscard]] float maximum_scroll_offset() const noexcept;
-			void                clamp_scroll_offset() noexcept;
+			void                clamp_scroll_offset() const noexcept;
 			void                scroll_from_wheel(const Math::Geometry::Position &origin);
 			[[nodiscard]] float resolved_letter_spacing() const noexcept;
 			void                validate_style(const Style &style) const;

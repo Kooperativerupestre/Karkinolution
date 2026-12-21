@@ -112,6 +112,12 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 		visual_lines_.swap(rebuilt);
 		visual_layout_dirty_ = false;
+		if (follow_end_) {
+			scroll_offset_ = maximum_scroll_offset();
+		} else {
+			clamp_scroll_offset();
+			follow_end_ = scroll_offset_ >= maximum_scroll_offset();
+		}
 	}
 
 	std::vector<std::string> Console::get_visual_lines() const {
@@ -131,6 +137,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			throw std::invalid_argument("Console lines must be well-formed UTF-8");
 		}
 
+		const bool was_following_end = follow_end_;
 		lines_.push_back(std::move(line));
 		if (!visual_layout_dirty_) {
 			const auto* appended_line = &lines_.back();
@@ -147,6 +154,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		}
 		if (lines_.size() > max_line_count_) {
 			remove_front(lines_.size() - max_line_count_);
+		}
+		if (was_following_end && !visual_layout_dirty_) {
+			scroll_offset_ = maximum_scroll_offset();
 		}
 	}
 
@@ -165,8 +175,13 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			}
 			lines_.pop_front();
 		}
-		scroll_offset_ = std::max(0.0F, scroll_offset_ - static_cast<float>(removed_visual_lines));
-		clamp_scroll_offset();
+		if (follow_end_) {
+			scroll_offset_ = maximum_scroll_offset();
+		} else {
+			scroll_offset_ = std::max(0.0F, scroll_offset_ - static_cast<float>(removed_visual_lines));
+			clamp_scroll_offset();
+			follow_end_ = scroll_offset_ >= maximum_scroll_offset();
+		}
 	}
 
 	void Console::remove_back(std::size_t n) {
@@ -182,13 +197,19 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			}
 			lines_.pop_back();
 		}
-		clamp_scroll_offset();
+		if (follow_end_) {
+			scroll_offset_ = maximum_scroll_offset();
+		} else {
+			clamp_scroll_offset();
+			follow_end_ = scroll_offset_ >= maximum_scroll_offset();
+		}
 	}
 
 	void Console::clear() noexcept {
 		visual_lines_.clear();
 		lines_.clear();
 		scroll_offset_       = 0.0F;
+		follow_end_          = true;
 		visual_layout_dirty_ = false;
 	}
 
@@ -214,7 +235,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		return static_cast<float>(static_cast<double>(visual_lines_.size()) - visible_extent);
 	}
 
-	void Console::clamp_scroll_offset() noexcept {
+	void Console::clamp_scroll_offset() const noexcept {
 		scroll_offset_ = std::clamp(scroll_offset_, 0.0F, maximum_scroll_offset());
 	}
 
@@ -225,6 +246,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 	void Console::scroll_from_wheel(const Math::Geometry::Position &origin) {
 		clamp_scroll_offset();
+		follow_end_              = scroll_offset_ >= maximum_scroll_offset();
 		const auto screen_bounds = Math::Geometry::Rectangle{bounds_.position + origin, bounds_.width, bounds_.height};
 		if (!Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(), screen_bounds)) {
 			return;
@@ -236,6 +258,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		// A wheel unit advances one visual row; preserving fractions keeps high-resolution wheels smooth.
 		scroll_offset_ -= wheel_move;
 		clamp_scroll_offset();
+		follow_end_ = scroll_offset_ >= maximum_scroll_offset();
 	}
 
 	std::size_t Console::visible_line_count() const {
@@ -258,6 +281,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		bounds_                  = slot;
 		if (width_changed) {
 			visual_layout_dirty_ = true;
+		} else {
+			clamp_scroll_offset();
+			follow_end_ = scroll_offset_ >= maximum_scroll_offset();
 		}
 		return true;
 	}

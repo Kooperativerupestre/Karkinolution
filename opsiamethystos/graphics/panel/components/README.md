@@ -98,7 +98,9 @@ splits a code point; a single glyph wider than the viewport remains intact and i
 When content is taller than the fixed box, the mouse wheel scrolls visual rows only while the pointer is inside the
 Console. One wheel unit moves one row, fractional movement is preserved for high-resolution wheels, and the offset is
 clamped at both ends. Removing logical lines from the front also removes their corresponding visual-row distance from
-the offset, so the same retained content stays anchored in the viewport.
+the offset, so the same retained content stays anchored in the viewport. New rows keep the viewport at the end only
+while it was already following the end; scrolling up to read older rows pauses that behavior until the user returns
+to the end.
 The visual-row cache is rebuilt when the viewport width changes, while appending to a valid cache lays out only the new
 line. A `Style` selects a font owned by the supplied `FontsManager`, text size, letter spacing, extra line spacing and
 color. The manager and selected font must outlive the Console because it retains only non-owning references; using the
