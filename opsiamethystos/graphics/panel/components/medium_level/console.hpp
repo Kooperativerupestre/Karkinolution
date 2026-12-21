@@ -2,6 +2,7 @@
 
 #include "opsiamethystos/drivers/font.hpp"
 #include "opsiamethystos/drivers/font_manager.hpp"
+#include "opsiamethystos/drivers/keyboard.hpp"
 #include "opsiamethystos/drivers/mouse.hpp"
 #include "opsiamethystos/graphics/panel/components/base_component.hpp"
 #include "opsiamethystos/graphics/panel/components/identity.hpp"
@@ -47,6 +48,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			Math::Geometry::Rectangle          bounds_;
 			const Drivers::Font::FontsManager &fonts_manager_;
 			Drivers::Mouse::Source             mouse_;
+			Drivers::Keyboard::Source          keyboard_;
 			std::deque<std::string>            lines_;
 			Style                              style_;
 			std::size_t                        max_line_count_ = DEFAULT_MAX_LINE_COUNT;
@@ -56,6 +58,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			mutable float scroll_offset_ = 0.0F;
 			// New rows follow only while the viewport was already at its last visual row.
 			mutable bool follow_end_ = true;
+			bool         focused_    = false;
 			// A dirty cache is rebuilt lazily so appending text does not reflow the full history each frame.
 			mutable bool visual_layout_dirty_ = true;
 
@@ -67,6 +70,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			[[nodiscard]] float maximum_scroll_offset() const noexcept;
 			void                clamp_scroll_offset() const noexcept;
 			void                scroll_from_wheel(const Math::Geometry::Position &origin);
+			void                update_focus(const Math::Geometry::Position &origin);
+			void                scroll_from_keyboard();
 			[[nodiscard]] float resolved_letter_spacing() const noexcept;
 			void                validate_style(const Style &style) const;
 
@@ -77,7 +82,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 							 const Drivers::Font::FontsManager &fonts_manager,
 							 Style                              style,
 							 std::size_t                        max_line_count = DEFAULT_MAX_LINE_COUNT,
-							 Drivers::Mouse::Source             mouse          = Drivers::Mouse::raylib_source());
+							 Drivers::Mouse::Source             mouse          = Drivers::Mouse::raylib_source(),
+							 Drivers::Keyboard::Source          keyboard       = Drivers::Keyboard::raylib_source());
 
 			// Returns the fixed outer rectangle used for panel indexing and clipping.
 			[[nodiscard]] Math::Geometry::Rectangle get_bounds() const noexcept {
@@ -102,6 +108,10 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 			// Reports the current top offset in visual rows, including fractional wheel movement.
 			[[nodiscard]] float get_scroll_offset() const;
+
+			[[nodiscard]] bool is_focused() const noexcept {
+				return focused_;
+			}
 
 			[[nodiscard]] const Style &get_style() const noexcept {
 				return style_;

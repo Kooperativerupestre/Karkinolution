@@ -13,17 +13,22 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 					 const Drivers::Font::FontsManager &fonts_manager,
 					 Style                              style,
 					 const std::size_t                  max_line_count,
-					 Drivers::Mouse::Source             mouse)
+					 Drivers::Mouse::Source             mouse,
+					 Drivers::Keyboard::Source          keyboard)
 		: bounds_(bounds)
 		, fonts_manager_(fonts_manager)
 		, mouse_(std::move(mouse))
+		, keyboard_(std::move(keyboard))
 		, style_(std::move(style))
 		, max_line_count_(max_line_count) {
 		if (max_line_count_ == 0) {
 			throw std::invalid_argument("Console maximum line count must be positive");
 		}
-		if (!mouse_.cursor_position || !mouse_.wheel_move) {
-			throw std::invalid_argument("Console needs Mouse::Source::cursor_position and wheel_move");
+		if (!mouse_.cursor_position || !mouse_.was_pressed || !mouse_.wheel_move) {
+			throw std::invalid_argument("Console needs Mouse::Source::cursor_position, was_pressed and wheel_move");
+		}
+		if (!keyboard_.key_pressed) {
+			throw std::invalid_argument("Console needs Keyboard::Source::key_pressed");
 		}
 		validate_style(style_);
 	}
@@ -325,6 +330,31 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 	void Console::handle_input(const Math::Geometry::Position &origin) {
 		ensure_visual_layout();
+		update_focus(origin);
 		scroll_from_wheel(origin);
+		scroll_from_keyboard();
+	}
+
+	void Console::update_focus(const Math::Geometry::Position &origin) {
+		if (!mouse_.was_pressed(Drivers::Mouse::Buttons::LEFT)) {
+			return;
+		}
+		const auto screen_bounds = Math::Geometry::Rectangle{bounds_.position + origin, bounds_.width, bounds_.height};
+		focused_                 = Drivers::Mouse::is_cursor_inside(mouse_.cursor_position(), screen_bounds);
+	}
+
+	void Console::scroll_from_keyboard() {
+		if (!focused_) {
+			return;
+		}
+		using Drivers::Keyboard::Key;
+		if (keyboard_.key_pressed(Key::UP)) {
+			scroll_offset_ -= 1.0F;
+		}
+		if (keyboard_.key_pressed(Key::DOWN)) {
+			scroll_offset_ += 1.0F;
+		}
+		clamp_scroll_offset();
+		follow_end_ = scroll_offset_ >= maximum_scroll_offset();
 	}
 } // namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel

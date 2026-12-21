@@ -100,7 +100,8 @@ Console. One wheel unit moves one row, fractional movement is preserved for high
 clamped at both ends. Removing logical lines from the front also removes their corresponding visual-row distance from
 the offset, so the same retained content stays anchored in the viewport. New rows keep the viewport at the end only
 while it was already following the end; scrolling up to read older rows pauses that behavior until the user returns
-to the end.
+to the end. `Up` and `Down` also move one visual row, but only while a click inside the Console has given it keyboard
+focus; clicking outside removes that focus. Held keys use the repeat events supplied by `Keyboard::Source`.
 The visual-row cache is rebuilt when the viewport width changes, while appending to a valid cache lays out only the new
 line. A `Style` selects a font owned by the supplied `FontsManager`, text size, letter spacing, extra line spacing and
 color. The manager and selected font must outlive the Console because it retains only non-owning references; using the

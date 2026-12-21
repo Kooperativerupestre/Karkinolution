@@ -5,6 +5,8 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <opsiamethystos/drivers/font_manager.hpp>
+#include <opsiamethystos/drivers/keyboard.hpp>
+#include <opsiamethystos/drivers/mouse.hpp>
 #include <opsiamethystos/graphics/panel/components/medium_level/console.hpp>
 #include <opsiamethystos/graphics/panel/components/utf8.hpp>
 #include <opsiamethystos/math/geometry/geometry.hpp>
@@ -19,14 +21,18 @@ namespace Geometry    = Opsiamethystos::Math::Geometry;
 namespace Components  = Opsiamethystos::Graphics::Panel::Components;
 namespace MediumLevel = Components::MediumLevel;
 namespace Font        = Opsiamethystos::Drivers::Font;
+namespace Keyboard    = Opsiamethystos::Drivers::Keyboard;
+namespace Mouse       = Opsiamethystos::Drivers::Mouse;
 
 namespace {
-	using Measure     = std::function<Font::TextMeasurement(std::string_view, int32_t, float)>;
-	using MouseSource = Opsiamethystos::Drivers::Mouse::Source;
+	using Measure        = std::function<Font::TextMeasurement(std::string_view, int32_t, float)>;
+	using MouseSource    = Mouse::Source;
+	using KeyboardSource = Keyboard::Source;
 
 	struct ScriptedMouse {
 			Geometry::Position cursor{0, 0};
-			float              wheel = 0.0F;
+			float              wheel        = 0.0F;
+			bool               left_pressed = false;
 
 			[[nodiscard]] MouseSource source() {
 				return MouseSource{.cursor_position =
@@ -34,8 +40,8 @@ namespace {
 										   return cursor;
 									   },
 								   .was_pressed =
-									   [](const Opsiamethystos::Drivers::Mouse::Buttons) {
-										   return false;
+									   [this](const Mouse::Buttons button) {
+										   return button == Mouse::Buttons::LEFT && left_pressed;
 									   },
 								   .is_down =
 									   [](const Opsiamethystos::Drivers::Mouse::Buttons) {
@@ -45,6 +51,17 @@ namespace {
 									   [this] {
 										   return wheel;
 									   }};
+			}
+	};
+
+	struct ScriptedKeyboard {
+			bool up_pressed   = false;
+			bool down_pressed = false;
+
+			[[nodiscard]] KeyboardSource source() {
+				return KeyboardSource{.key_pressed = [this](const Keyboard::Key key) {
+					return (key == Keyboard::Key::UP && up_pressed) || (key == Keyboard::Key::DOWN && down_pressed);
+				}};
 			}
 	};
 
@@ -82,12 +99,14 @@ namespace {
 			[[nodiscard]] MediumLevel::Console
 			create_console(const Geometry::Rectangle &bounds,
 						   const std::size_t          max_line_count = MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
-						   MouseSource                mouse = Opsiamethystos::Drivers::Mouse::raylib_source()) const {
+						   MouseSource                mouse          = Mouse::raylib_source(),
+						   KeyboardSource             keyboard       = Keyboard::raylib_source()) const {
 				return MediumLevel::Console{bounds,
 											manager,
 											MediumLevel::Console::Style{.font = font_id},
 											max_line_count,
-											std::move(mouse)};
+											std::move(mouse),
+											std::move(keyboard)};
 			}
 	};
 
@@ -607,4 +626,84 @@ TEST(Console, FollowingTheEndSurvivesADeferredWrapReflow) {
 	console.append_line("line");
 
 	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 6.0F);
+}
+
+TEST(Console, ArrowKeysRequireClickFocusAndFollowNativeKeyRepeat) {
+	ConsoleTestFonts fonts{constant_width()};
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{40}},
+							 MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
+							 mouse.source(),
+							 keyboard.source());
+	for (int line = 0; line < 5; ++line) {
+		console.append_line("line");
+	}
+	mouse.cursor        = {5, 5};
+	keyboard.up_pressed = true;
+	console.handle_input({0, 0});
+	EXPECT_FALSE(console.is_focused());
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 3.0F);
+
+	mouse.left_pressed = true;
+	console.handle_input({0, 0});
+	ASSERT_TRUE(console.is_focused());
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 2.0F);
+
+	mouse.left_pressed  = false;
+	keyboard.up_pressed = true;
+	console.handle_input({0, 0});
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 1.0F);
+
+	keyboard.up_pressed   = false;
+	keyboard.down_pressed = true;
+	console.handle_input({0, 0});
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 2.0F);
+
+	keyboard.up_pressed   = true;
+	keyboard.down_pressed = false;
+	for (int repeat = 0; repeat < 10; ++repeat) {
+		console.handle_input({0, 0});
+	}
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 0.0F);
+
+	keyboard.up_pressed   = false;
+	keyboard.down_pressed = true;
+	for (int repeat = 0; repeat < 10; ++repeat) {
+		console.handle_input({0, 0});
+	}
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 3.0F);
+}
+
+TEST(Console, ClickingOutsideDropsKeyboardFocus) {
+	ConsoleTestFonts fonts{constant_width()};
+	ScriptedMouse    mouse;
+	ScriptedKeyboard keyboard;
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{40}},
+							 MediumLevel::Console::DEFAULT_MAX_LINE_COUNT,
+							 mouse.source(),
+							 keyboard.source());
+	for (int line = 0; line < 5; ++line) {
+		console.append_line("line");
+	}
+	mouse.cursor       = {5, 5};
+	mouse.left_pressed = true;
+	console.handle_input({0, 0});
+	ASSERT_TRUE(console.is_focused());
+
+	mouse.left_pressed  = false;
+	keyboard.up_pressed = true;
+	console.handle_input({0, 0});
+	ASSERT_FLOAT_EQ(console.get_scroll_offset(), 2.0F);
+
+	mouse.cursor          = {500, 500};
+	mouse.left_pressed    = true;
+	keyboard.up_pressed   = false;
+	keyboard.down_pressed = true;
+	console.handle_input({0, 0});
+
+	EXPECT_FALSE(console.is_focused());
+	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 2.0F);
 }
