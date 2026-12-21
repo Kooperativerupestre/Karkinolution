@@ -13,6 +13,7 @@
 #include <karkinolution/organism/entities/creature/creature.hpp>
 #include <karkinolution/organism/entities/creature/ontology.hpp>
 #include <karkinolution/organism/values.hpp>
+#include <optional>
 #include <shared/functional/k_random.hpp>
 #include <utility>
 #include <variant>
@@ -109,7 +110,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 			perception,
 			FIND_FOOD_RADIUS);
 
-		FoodCandidate*                                                                    food_canditate = nullptr;
+		std::optional<FoodCandidate>                                                      food_canditate = std::nullopt;
 		NormalizedValue<float>                                                            best_score{0.0};
 		std::optional<std::variant<EntityId, Karkinolution::Organisms::Nature::NatureId>> id = std::nullopt;
 
@@ -124,8 +125,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 				const auto current_score = MetabolismInstincts::preference(current_f_c, creature, perception);
 
 
-				if (food_canditate == nullptr || best_score < current_score) {
-					food_canditate = &current_f_c;
+				if (!food_canditate || best_score < current_score) {
+					food_canditate = current_f_c;
 					best_score     = current_score;
 					id             = corpse.id;
 				}
@@ -143,16 +144,16 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 				const auto current_score = MetabolismInstincts::preference(current_f_c, creature, perception);
 
 
-				if (food_canditate == nullptr || best_score < current_score) {
-					food_canditate = &current_f_c;
+				if (!food_canditate || best_score < current_score) {
+					food_canditate = current_f_c;
 					best_score = current_score, id = grass.id;
 					id = grass.id;
 				}
 			}
 		}
 
-		if (food_canditate == nullptr) {
-			throw SimulationError("Food candidate cannot be null");
+		if (!food_canditate) {
+			return std::nullopt;
 		}
 
 		if (!id.has_value()) {

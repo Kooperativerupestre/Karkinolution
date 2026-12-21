@@ -276,8 +276,8 @@ TEST(CreatureSerializeDeserializeRoundtrip, FullCreatureSerialization) {
 	EXPECT_FLOAT_EQ(copy.metabolism.reserved_energy.max, creature.body.metabolism.reserved.max());
 	EXPECT_FLOAT_EQ(copy.metabolism.reserved_energy.min, 0.0f);
 	EXPECT_FLOAT_EQ(copy.age, creature.body.age.value);
-	EXPECT_EQ(copy.brain.intent.time, creature.brain.intent().time);
-	EXPECT_EQ(copy.brain.intent.type, creature.brain.intent().type);
+	EXPECT_EQ(copy.brain.intent.time, creature.brain.intent.time);
+	EXPECT_EQ(copy.brain.intent.type, creature.brain.intent.type);
 }
 
 TEST(CreatureOntology, RandomGenderSelectionProducesBothGenders) {

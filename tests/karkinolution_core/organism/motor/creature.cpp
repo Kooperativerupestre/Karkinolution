@@ -32,5 +32,5 @@ TEST(CreatureMotor, intent_time_increases_one_every_tick) {
 	WorldInterface interface{world};
 	auto          &stored_creature = world.at_creature(id);
 	CreatureMotor::CreatureMotor::run(stored_creature, interface);
-	EXPECT_EQ(stored_creature.brain.intent().time, 1);
+	EXPECT_EQ(stored_creature.brain.intent.time, 1);
 }

@@ -29,12 +29,12 @@ TEST(CreatureAPI, CreatesAndTicksCreatureThroughOptionalReferences) {
 
 	const auto before_tick = see_creature(world, creature_id);
 	ASSERT_TRUE(before_tick);
-	const auto intent_time_before_tick = before_tick->brain.intent().time;
+	const auto intent_time_before_tick = before_tick->brain.intent.time;
 	const auto ticked                  = tick(world, creature_id);
 
 	ASSERT_TRUE(ticked);
 	EXPECT_EQ(ticked.get(), before_tick.get());
-	EXPECT_GT(ticked->brain.intent().time, intent_time_before_tick);
+	EXPECT_GT(ticked->brain.intent.time, intent_time_before_tick);
 }
 
 TEST(CreatureAPI, EraseReturnsWhetherCreatureWasRemoved) {
