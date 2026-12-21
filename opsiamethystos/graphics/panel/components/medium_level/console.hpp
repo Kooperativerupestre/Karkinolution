@@ -8,6 +8,7 @@
 #include "shared/core/color.hpp"
 
 #include <cstddef>
+#include <deque>
 #include <optional>
 #include <string>
 #include <vector>
@@ -21,7 +22,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 	class Console : public BaseComponent<ComponentType::CONSOLE> {
 		public:
 
-			static constexpr int FONT_SIZE = 20;
+			static constexpr int         FONT_SIZE              = 20;
+			static constexpr std::size_t DEFAULT_MAX_LINE_COUNT = 5000;
 
 			struct Style {
 					Drivers::Font::FontId font      = 0;
@@ -35,24 +37,25 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		private:
 
 			struct VisualLine {
-					std::size_t logical_line;
-					// Half-open byte offsets into lines_[logical_line], always on UTF-8 boundaries.
+					const std::string* logical_line;
+					// Half-open byte offsets into the logical line, always on UTF-8 boundaries.
 					std::size_t begin;
 					std::size_t end;
 			};
 
 			Math::Geometry::Rectangle          bounds_;
 			const Drivers::Font::FontsManager &fonts_manager_;
-			std::vector<std::string>           lines_;
+			std::deque<std::string>            lines_;
 			Style                              style_;
+			std::size_t                        max_line_count_ = DEFAULT_MAX_LINE_COUNT;
 			// Each cached slice maps to one logical line and remains valid until text or width changes.
-			mutable std::vector<VisualLine> visual_lines_;
+			mutable std::deque<VisualLine> visual_lines_;
 			// A dirty cache is rebuilt lazily so appending text does not reflow the full history each frame.
 			mutable bool visual_layout_dirty_ = true;
 
 			// Greedily takes the longest measured UTF-8 prefix that fits. A single oversized
 			// character remains whole and is clipped by the viewport rather than split.
-			[[nodiscard]] std::vector<VisualLine> wrap_line(std::size_t logical_line, const std::string &text) const;
+			[[nodiscard]] std::vector<VisualLine> wrap_line(const std::string &text) const;
 			// Builds a replacement cache locally so a failed measurement leaves the old cache intact.
 			void                ensure_visual_layout() const;
 			[[nodiscard]] float resolved_letter_spacing() const noexcept;
@@ -63,7 +66,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			// Font ownership stays with the application; the Console keeps a non-owning manager reference.
 			explicit Console(const Math::Geometry::Rectangle   &bounds,
 							 const Drivers::Font::FontsManager &fonts_manager,
-							 Style                              style);
+							 Style                              style,
+							 std::size_t                        max_line_count = DEFAULT_MAX_LINE_COUNT);
 
 			// Returns the fixed outer rectangle used for panel indexing and clipping.
 			[[nodiscard]] Math::Geometry::Rectangle get_bounds() const noexcept {
@@ -71,7 +75,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			}
 
 			// Returns the unchanged lines supplied by the application, not their visual fragments.
-			[[nodiscard]] const std::vector<std::string> &get_lines() const noexcept {
+			[[nodiscard]] const std::deque<std::string> &get_lines() const noexcept {
 				return lines_;
 			}
 
@@ -92,6 +96,18 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 			// Validates the font before replacing style and reflows only when text metrics change.
 			void set_style(Style style);
+
+			// Removal counts logical lines and clamps n to the retained history size.
+			void remove_front(std::size_t n);
+			void remove_back(std::size_t n);
+			void clear() noexcept;
+
+			// A positive capacity keeps the newest logical lines and trims immediately when reduced.
+			void set_max_line_count(std::size_t max_line_count);
+
+			[[nodiscard]] std::size_t max_line_count() const noexcept {
+				return max_line_count_;
+			}
 
 			// Rejects malformed UTF-8 so wrapping can preserve whole characters.
 			// Adds one logical line and updates only its visual cache entry when layout is current.

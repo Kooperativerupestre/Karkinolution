@@ -103,6 +103,12 @@ black text, Raylib's size-derived letter spacing and no extra line spacing. Text
 so tests can inject a deterministic font backend without a Raylib window. The Console is read-only to users and stays on
 the main thread because drawing uses Raylib.
 
+The Console keeps at most 5,000 logical lines by default and drops the oldest lines when new input exceeds its capacity.
+Applications may set a positive per-instance limit; lowering it immediately removes oldest lines, while a zero limit is
+rejected without changing the current capacity or text. Explicit front/back removal counts logical lines added by the
+application, so reflowing text does not change what a removal count means. `clear()` removes all text while preserving
+the configured capacity and style.
+
 ## Table
 
 `MediumLevel::Table` displays application-owned rows under named columns. It

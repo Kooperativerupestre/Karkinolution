@@ -3,6 +3,7 @@
 #include "opsiamethystos/graphics/panel/components/utf8.hpp"
 #include "opsiamethystos/graphics/renderer/renderer.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 #include <utility>
@@ -10,10 +11,15 @@
 namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 	Console::Console(const Math::Geometry::Rectangle   &bounds,
 					 const Drivers::Font::FontsManager &fonts_manager,
-					 Style                              style)
+					 Style                              style,
+					 const std::size_t                  max_line_count)
 		: bounds_(bounds)
 		, fonts_manager_(fonts_manager)
-		, style_(std::move(style)) {
+		, style_(std::move(style))
+		, max_line_count_(max_line_count) {
+		if (max_line_count_ == 0) {
+			throw std::invalid_argument("Console maximum line count must be positive");
+		}
 		validate_style(style_);
 	}
 
@@ -47,10 +53,10 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		}
 	}
 
-	std::vector<Console::VisualLine> Console::wrap_line(const std::size_t logical_line, const std::string &text) const {
+	std::vector<Console::VisualLine> Console::wrap_line(const std::string &text) const {
 		if (text.empty()) {
 			// Preserve blank logical lines as rows instead of making them disappear from the view.
-			return {{logical_line, 0, 0}};
+			return {{&text, 0, 0}};
 		}
 
 		std::vector<VisualLine> wrapped;
@@ -81,7 +87,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 				// Progress by one complete code point even when it cannot fit by itself.
 				fitting_end = Utf8::next_boundary(text, begin);
 			}
-			wrapped.push_back({logical_line, begin, fitting_end});
+			wrapped.push_back({&text, begin, fitting_end});
 			begin = fitting_end;
 		}
 		return wrapped;
@@ -93,9 +99,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		}
 
 		// Keep the published cache untouched until every line has measured successfully.
-		std::vector<VisualLine> rebuilt;
-		for (std::size_t logical_line = 0; logical_line < lines_.size(); ++logical_line) {
-			auto wrapped = wrap_line(logical_line, lines_[logical_line]);
+		std::deque<VisualLine> rebuilt;
+		for (const auto &logical_line : lines_) {
+			auto wrapped = wrap_line(logical_line);
 			rebuilt.insert(rebuilt.end(), wrapped.begin(), wrapped.end());
 		}
 
@@ -109,8 +115,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		result.reserve(visual_lines_.size());
 		for (const auto &visual_line : visual_lines_) {
 			result.emplace_back(
-				std::string_view{lines_[visual_line.logical_line]}.substr(visual_line.begin,
-																		  visual_line.end - visual_line.begin));
+				std::string_view{*visual_line.logical_line}.substr(visual_line.begin,
+																   visual_line.end - visual_line.begin));
 		}
 		return result;
 	}
@@ -120,18 +126,83 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			throw std::invalid_argument("Console lines must be well-formed UTF-8");
 		}
 
-		if (visual_layout_dirty_) {
-			lines_.push_back(std::move(line));
+		lines_.push_back(std::move(line));
+		if (!visual_layout_dirty_) {
+			const auto* appended_line = &lines_.back();
+			try {
+				auto wrapped = wrap_line(*appended_line);
+				visual_lines_.insert(visual_lines_.end(), wrapped.begin(), wrapped.end());
+			} catch (...) {
+				while (!visual_lines_.empty() && visual_lines_.back().logical_line == appended_line) {
+					visual_lines_.pop_back();
+				}
+				lines_.pop_back();
+				throw;
+			}
+		}
+		if (lines_.size() > max_line_count_) {
+			remove_front(lines_.size() - max_line_count_);
+		}
+	}
+
+	void Console::remove_front(std::size_t n) {
+		n = std::min(n, lines_.size());
+		if (n == 0) {
 			return;
 		}
+		if (visual_layout_dirty_) {
+			visual_lines_.clear();
+			for (std::size_t removed = 0; removed < n; ++removed) {
+				lines_.pop_front();
+			}
+			visual_layout_dirty_ = !lines_.empty();
+			return;
+		}
+		for (std::size_t removed = 0; removed < n; ++removed) {
+			const auto* logical_line = &lines_.front();
+			while (!visual_lines_.empty() && visual_lines_.front().logical_line == logical_line) {
+				visual_lines_.pop_front();
+			}
+			lines_.pop_front();
+		}
+	}
 
-		// When the cache is valid, prepare just this line and reserve both vectors first;
-		// that keeps logical lines and their visual slices in sync if allocation fails.
-		auto wrapped = wrap_line(lines_.size(), line);
-		lines_.reserve(lines_.size() + 1);
-		visual_lines_.reserve(visual_lines_.size() + wrapped.size());
-		lines_.push_back(std::move(line));
-		visual_lines_.insert(visual_lines_.end(), wrapped.begin(), wrapped.end());
+	void Console::remove_back(std::size_t n) {
+		n = std::min(n, lines_.size());
+		if (n == 0) {
+			return;
+		}
+		if (visual_layout_dirty_) {
+			visual_lines_.clear();
+			for (std::size_t removed = 0; removed < n; ++removed) {
+				lines_.pop_back();
+			}
+			visual_layout_dirty_ = !lines_.empty();
+			return;
+		}
+		for (std::size_t removed = 0; removed < n; ++removed) {
+			const auto* logical_line = &lines_.back();
+			while (!visual_lines_.empty() && visual_lines_.back().logical_line == logical_line) {
+				visual_lines_.pop_back();
+			}
+			lines_.pop_back();
+		}
+	}
+
+	void Console::clear() noexcept {
+		visual_lines_.clear();
+		lines_.clear();
+		visual_layout_dirty_ = false;
+	}
+
+	void Console::set_max_line_count(const std::size_t max_line_count) {
+		if (max_line_count == 0) {
+			throw std::invalid_argument("Console maximum line count must be positive");
+		}
+		max_line_count_ = max_line_count;
+		if (lines_.size() > max_line_count_) {
+			remove_front(lines_.size() - max_line_count_);
+		}
 	}
 
 	std::size_t Console::visible_line_count() const {
@@ -170,8 +241,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		for (std::size_t index = 0; index < visible_lines; ++index) {
 			const auto       &visual_line = visual_lines_[index];
 			const std::string line{
-				std::string_view{lines_[visual_line.logical_line]}.substr(visual_line.begin,
-																		  visual_line.end - visual_line.begin)};
+				std::string_view{*visual_line.logical_line}.substr(visual_line.begin,
+																   visual_line.end - visual_line.begin)};
 			fonts_manager_.draw(style_.font,
 								line,
 								{clip_bounds.left().value, y},

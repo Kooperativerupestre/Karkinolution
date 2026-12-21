@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <functional>
 #include <gtest/gtest.h>
@@ -53,8 +54,13 @@ namespace {
 				: manager{make_font_backend(std::move(measure))}
 				, font_id{manager.load("test-font", {}, 32)} {}
 
-			[[nodiscard]] MediumLevel::Console create_console(const Geometry::Rectangle &bounds) const {
-				return MediumLevel::Console{bounds, manager, MediumLevel::Console::Style{.font = font_id}};
+			[[nodiscard]] MediumLevel::Console
+			create_console(const Geometry::Rectangle &bounds,
+						   const std::size_t max_line_count = MediumLevel::Console::DEFAULT_MAX_LINE_COUNT) const {
+				return MediumLevel::Console{bounds,
+											manager,
+											MediumLevel::Console::Style{.font = font_id},
+											max_line_count};
 			}
 	};
 
@@ -83,7 +89,7 @@ TEST(Console, AppendsLinesInOrderAndReportsTheirCount) {
 	console.append_line("second");
 
 	ASSERT_EQ(console.line_count(), 2U);
-	EXPECT_EQ(console.get_lines(), (std::vector<std::string>{"first", "second"}));
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"first", "second"}));
 }
 
 TEST(Console, CountsPartiallyVisibleRowsButNeverExceedsTheAvailableRows) {
@@ -116,7 +122,7 @@ TEST(Console, WrapsLogicalLinesAtTheLargestCharacterPrefixThatFits) {
 
 	console.append_line("abcde");
 
-	EXPECT_EQ(console.get_lines(), (std::vector<std::string>{"abcde"}));
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"abcde"}));
 	EXPECT_EQ(console.get_visual_lines(), (std::vector<std::string>{"ab", "cd", "e"}));
 }
 
@@ -136,7 +142,7 @@ TEST(Console, WrapsOnlyAtUtf8CharacterBoundaries) {
 	console.append_line(logical_line);
 
 	EXPECT_EQ(console.get_visual_lines(), (std::vector<std::string>{"a\xc3\xa9", "\xe6\xb0\xb4\xf0\x9f\x99\x82", "b"}));
-	EXPECT_EQ(console.get_lines(), (std::vector<std::string>{logical_line}));
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{logical_line}));
 }
 
 TEST(Console, PreservesEmptyLinesAndKeepsAnOversizedCharacterWhole) {
@@ -272,5 +278,125 @@ TEST(Console, ReportsInvalidFontMeasurementsWithoutPublishingAnIncompleteLayout)
 	console.append_line("line");
 
 	EXPECT_THROW(static_cast<void>(console.get_visual_lines()), std::invalid_argument);
-	EXPECT_EQ(console.get_lines(), (std::vector<std::string>{"line"}));
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"line"}));
+}
+
+TEST(Console, RemovesFrontAndBackByLogicalLineAndClampsOversizedCounts) {
+	ConsoleTestFonts fonts{[](const std::string_view text, const int32_t, const float) {
+		return Font::TextMeasurement{static_cast<float>(text.size() * 10U), 20.0F};
+	}};
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{20}, Geometry::Height{100}});
+	console.append_line("abcd");
+	console.append_line("xy");
+	console.append_line("z");
+	ASSERT_EQ(console.get_visual_lines(), (std::vector<std::string>{"ab", "cd", "xy", "z"}));
+
+	console.remove_front(1);
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"xy", "z"}));
+	EXPECT_EQ(console.get_visual_lines(), (std::vector<std::string>{"xy", "z"}));
+
+	console.remove_back(1);
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"xy"}));
+	console.remove_front(0);
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"xy"}));
+
+	console.remove_back(std::numeric_limits<std::size_t>::max());
+	EXPECT_TRUE(console.get_lines().empty());
+	EXPECT_TRUE(console.get_visual_lines().empty());
+}
+
+TEST(Console, RemovingLinesWhileLayoutIsDirtyRebuildsOnlyRetainedText) {
+	ConsoleTestFonts fonts{[](const std::string_view text, const int32_t, const float) {
+		return Font::TextMeasurement{static_cast<float>(text.size() * 10U), 20.0F};
+	}};
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{20}, Geometry::Height{100}});
+	console.append_line("remove me");
+	console.append_line("stay");
+	ASSERT_TRUE(
+		console.set_slot(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{40}, Geometry::Height{100}}));
+
+	console.remove_front(1);
+
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"stay"}));
+	EXPECT_EQ(console.get_visual_lines(), (std::vector<std::string>{"stay"}));
+}
+
+TEST(Console, ClearDropsLogicalAndVisualLinesAndAllowsAppendingAgain) {
+	ConsoleTestFonts fonts{constant_width()};
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}},
+							 2);
+	console.append_line("first");
+	console.append_line("second");
+	static_cast<void>(console.get_visual_lines());
+
+	console.clear();
+
+	EXPECT_TRUE(console.get_lines().empty());
+	EXPECT_TRUE(console.get_visual_lines().empty());
+	EXPECT_EQ(console.max_line_count(), 2U);
+	console.append_line("after clear");
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"after clear"}));
+}
+
+TEST(Console, CapacityKeepsNewestLogicalLinesAndTrimsImmediatelyWhenReduced) {
+	ConsoleTestFonts fonts{constant_width()};
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}},
+							 3);
+	EXPECT_EQ(MediumLevel::Console::DEFAULT_MAX_LINE_COUNT, 5000U);
+
+	console.append_line("one");
+	console.append_line("two");
+	console.append_line("three");
+	static_cast<void>(console.get_visual_lines());
+	console.append_line("four");
+
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"two", "three", "four"}));
+	EXPECT_EQ(console.get_visual_lines(), (std::vector<std::string>{"two", "three", "four"}));
+
+	console.set_max_line_count(2);
+	EXPECT_EQ(console.max_line_count(), 2U);
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"three", "four"}));
+}
+
+TEST(Console, ZeroCapacityIsRejectedWithoutChangingCapacityOrLines) {
+	ConsoleTestFonts fonts{constant_width()};
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}},
+							 2);
+	console.append_line("first");
+	console.append_line("second");
+
+	EXPECT_THROW(console.set_max_line_count(0), std::invalid_argument);
+	EXPECT_EQ(console.max_line_count(), 2U);
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"first", "second"}));
+	EXPECT_THROW((MediumLevel::Console{
+					 Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}},
+					 fonts.manager,
+					 MediumLevel::Console::Style{.font = fonts.font_id},
+					 0}),
+				 std::invalid_argument);
+}
+
+TEST(Console, FailedAppendKeepsLogicalAndVisualCachesInSync) {
+	bool             reject_measurement = false;
+	ConsoleTestFonts fonts{[&reject_measurement](const std::string_view, const int32_t, const float) {
+		if (reject_measurement) {
+			return Font::TextMeasurement{std::numeric_limits<float>::quiet_NaN(), 20.0F};
+		}
+		return Font::TextMeasurement{10.0F, 20.0F};
+	}};
+	auto             console = fonts.create_console(
+        Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}});
+	console.append_line("kept");
+	ASSERT_EQ(console.get_visual_lines(), (std::vector<std::string>{"kept"}));
+	reject_measurement = true;
+
+	EXPECT_THROW(console.append_line("rejected"), std::invalid_argument);
+
+	EXPECT_EQ(console.get_lines(), (std::deque<std::string>{"kept"}));
+	EXPECT_EQ(console.get_visual_lines(), (std::vector<std::string>{"kept"}));
 }
