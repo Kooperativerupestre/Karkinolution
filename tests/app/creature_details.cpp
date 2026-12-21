@@ -1,6 +1,7 @@
 #include "app/creature_details.hpp"
 
 #include "app/aliases.hpp"
+#include "karkinolution/organism/entities/creature/brain/intents.hpp"
 
 #include <gtest/gtest.h>
 #include <string>
@@ -21,7 +22,7 @@ namespace {
 				KShared::Math::Units::Mass{7.5}},
 			Model::VitalData{Model::StatValue{0.75F, 0.0F, 1.0F}, Model::StatValue{0.5F, 0.0F, 1.0F}},
 			Model::MetabolismData{Model::StatValue{0.8F, 0.0F, 1.0F}, Model::StatValue{0.2F, 0.0F, 1.0F}},
-			Model::BrainData{Model::IntentData{13, Species::Brain::Intents::IntentTypes::FIND_FOOD}},
+			Model::BrainData{Model::IntentData{13, Species::Brain::Intents::Types::FIND_FOOD}},
 			4.25F};
 	}
 
