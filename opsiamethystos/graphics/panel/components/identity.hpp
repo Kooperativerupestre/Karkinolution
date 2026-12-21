@@ -21,7 +21,8 @@ namespace Opsiamethystos {
 					TEXT_INPUT,
 					LIST_BOX,
 					DROP_BOX,
-					TABLE
+					TABLE,
+					CONSOLE
 				};
 
 				struct ComponentId {
