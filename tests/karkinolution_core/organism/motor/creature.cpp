@@ -1,3 +1,4 @@
+#include "karkinolution/organism/entities/creature/brain/intents.hpp"
 #include "karkinolution/organism/world_interface.hpp"
 
 #include <gtest/gtest.h>
@@ -33,4 +34,23 @@ TEST(CreatureMotor, intent_time_increases_one_every_tick) {
 	auto          &stored_creature = world.at_creature(id);
 	CreatureMotor::CreatureMotor::run(stored_creature, interface);
 	EXPECT_EQ(stored_creature.brain.intent.time, 1);
+}
+
+TEST(BrainMotor, switch_intent_is_idempotent) {
+	auto world    = Karkinolution::Testing::World::make_small_world();
+	auto creature = Karkinolution::Testing::World::make_random_creature();
+	auto id       = creature.build_id();
+
+	EXPECT_TRUE(world.add(std::move(creature)));
+
+	WorldInterface interface{world};
+	auto          &stored_creature = world.at_creature(id);
+
+	stored_creature.brain.intent.time += 3;
+
+	stored_creature.brain.intent.type = Karkinolution::Organisms::Entities::Creature::Brain::Intents::Types::NOTHING;
+	EXPECT_FALSE(Karkinolution::Organisms::Entities::Creature::Brain::Motor::BrainMotor::switch_intent(
+		stored_creature.brain,
+		Karkinolution::Organisms::Entities::Creature::Brain::Intents::Types::NOTHING));
+	EXPECT_EQ(stored_creature.brain.intent.time, 3);
 }
