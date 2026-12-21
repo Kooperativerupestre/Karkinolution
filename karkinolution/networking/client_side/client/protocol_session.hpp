@@ -43,7 +43,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			std::optional<Frames::EndOfFrame>     get_end_of_frame(std::span<const std::byte> new_bytes);
 	};
 
-	class SendingFrameState {
+	class ReceivingFrameScopeState {
 		private:
 
 			std::optional<Scope::Scope> current_scope_      = std::nullopt;
@@ -51,7 +51,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 		public:
 
-			SendingFrameState() {}
+			ReceivingFrameScopeState() {}
 
 			std::optional<Scope::Scope> current_scope() const;
 
@@ -235,8 +235,8 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 		private:
 
-			SendingFrameState  receiving_frame_state;
-			SimulationSessions sessions;
+			ReceivingFrameScopeState receiving_frame_state;
+			SimulationSessions       sessions;
 
 			// returns whether it set the scope or not
 			bool set_current_scope(std::byte byte);

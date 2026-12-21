@@ -40,19 +40,19 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		return get_end_of_frame_(new_bytes);
 	}
 
-	std::optional<Scope::Scope> SendingFrameState::current_scope() const {
+	std::optional<Scope::Scope> ReceivingFrameScopeState::current_scope() const {
 		return current_scope_;
 	}
 
-	bool SendingFrameState::is_receiving_frame() const {
+	bool ReceivingFrameScopeState::is_receiving_frame() const {
 		return is_receiving_frame_;
 	}
 
-	bool SendingFrameState::is_reseted() const {
+	bool ReceivingFrameScopeState::is_reseted() const {
 		return !current_scope_ || !is_receiving_frame_;
 	}
 
-	bool SendingFrameState::reset() {
+	bool ReceivingFrameScopeState::reset() {
 		if (is_reseted()) {
 			return false;
 		}
@@ -62,7 +62,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		return true;
 	}
 
-	bool SendingFrameState::emplace(Scope::Scope new_scope) {
+	bool ReceivingFrameScopeState::emplace(Scope::Scope new_scope) {
 		if (!is_reseted()) {
 			return false;
 		}
