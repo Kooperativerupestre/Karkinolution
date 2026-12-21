@@ -31,9 +31,10 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 					Drivers::Font::FontId font      = 0;
 					int32_t               font_size = FONT_SIZE;
 					// Empty uses the Raylib default spacing of one tenth of the font size.
-					std::optional<float>   letter_spacing;
-					float                  line_spacing = 0.0F;
-					KShared::Colors::Color color        = KShared::Colors::Presets::Black;
+					std::optional<float> letter_spacing;
+					float                line_spacing = 0.0F;
+					// A line without an explicit color captures this default when it is appended.
+					KShared::Colors::Color color = KShared::Colors::Presets::Black;
 			};
 
 		private:
@@ -41,8 +42,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			struct VisualLine {
 					const std::string* logical_line;
 					// Half-open byte offsets into the logical line, always on UTF-8 boundaries.
-					std::size_t begin;
-					std::size_t end;
+					std::size_t            begin;
+					std::size_t            end;
+					KShared::Colors::Color color;
 			};
 
 			Math::Geometry::Rectangle          bounds_;
@@ -50,6 +52,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			Drivers::Mouse::Source             mouse_;
 			Drivers::Keyboard::Source          keyboard_;
 			std::deque<std::string>            lines_;
+			// Parallel to lines_; storing color per logical line keeps later style changes from recoloring history.
+			std::deque<KShared::Colors::Color> line_colors_;
 			Style                              style_;
 			std::size_t                        max_line_count_ = DEFAULT_MAX_LINE_COUNT;
 			// Each cached slice maps to one logical line and remains valid until text or width changes.
@@ -64,7 +68,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 			// Greedily takes the longest measured UTF-8 prefix that fits. A single oversized
 			// character remains whole and is clipped by the viewport rather than split.
-			[[nodiscard]] std::vector<VisualLine> wrap_line(const std::string &text) const;
+			[[nodiscard]] std::vector<VisualLine> wrap_line(const std::string            &text,
+															const KShared::Colors::Color &color) const;
 			// Builds a replacement cache locally so a failed measurement leaves the old cache intact.
 			void                ensure_visual_layout() const;
 			[[nodiscard]] float maximum_scroll_offset() const noexcept;
@@ -102,6 +107,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 			// Returns a derived snapshot for inspection; changing it cannot alter logical text.
 			[[nodiscard]] std::vector<std::string> get_visual_lines() const;
+			// Returns one color for each visual row, including rows created by wrapping.
+			[[nodiscard]] std::vector<KShared::Colors::Color> get_visual_line_colors() const;
 
 			// Counts visual rows intersecting the viewport, including a partially visible last row.
 			[[nodiscard]] std::size_t visible_line_count() const;
@@ -135,6 +142,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			// Rejects malformed UTF-8 so wrapping can preserve whole characters.
 			// Adds one logical line and updates only its visual cache entry when layout is current.
 			void append_line(std::string line);
+			// The supplied color applies to every visual row derived from this logical line.
+			void append_line(std::string line, KShared::Colors::Color color);
 
 			// A width change invalidates wrapping; a height-only change affects visibility, not layout.
 			bool set_slot(const Math::Geometry::Rectangle &slot) noexcept;

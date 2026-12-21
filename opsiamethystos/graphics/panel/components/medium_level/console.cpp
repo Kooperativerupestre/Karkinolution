@@ -63,10 +63,11 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		}
 	}
 
-	std::vector<Console::VisualLine> Console::wrap_line(const std::string &text) const {
+	std::vector<Console::VisualLine> Console::wrap_line(const std::string            &text,
+														const KShared::Colors::Color &color) const {
 		if (text.empty()) {
 			// Preserve blank logical lines as rows instead of making them disappear from the view.
-			return {{&text, 0, 0}};
+			return {{&text, 0, 0, color}};
 		}
 
 		std::vector<VisualLine> wrapped;
@@ -97,7 +98,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 				// Progress by one complete code point even when it cannot fit by itself.
 				fitting_end = Utf8::next_boundary(text, begin);
 			}
-			wrapped.push_back({&text, begin, fitting_end});
+			wrapped.push_back({&text, begin, fitting_end, color});
 			begin = fitting_end;
 		}
 		return wrapped;
@@ -110,8 +111,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 		// Keep the published cache untouched until every line has measured successfully.
 		std::deque<VisualLine> rebuilt;
-		for (const auto &logical_line : lines_) {
-			auto wrapped = wrap_line(logical_line);
+		for (std::size_t index = 0; index < lines_.size(); ++index) {
+			auto wrapped = wrap_line(lines_[index], line_colors_[index]);
 			rebuilt.insert(rebuilt.end(), wrapped.begin(), wrapped.end());
 		}
 
@@ -137,22 +138,43 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		return result;
 	}
 
+	std::vector<KShared::Colors::Color> Console::get_visual_line_colors() const {
+		ensure_visual_layout();
+		std::vector<KShared::Colors::Color> result;
+		result.reserve(visual_lines_.size());
+		for (const auto &visual_line : visual_lines_) {
+			result.push_back(visual_line.color);
+		}
+		return result;
+	}
+
 	void Console::append_line(std::string line) {
+		append_line(std::move(line), style_.color);
+	}
+
+	void Console::append_line(std::string line, KShared::Colors::Color color) {
 		if (!Utf8::is_valid(line)) {
 			throw std::invalid_argument("Console lines must be well-formed UTF-8");
 		}
 
 		const bool was_following_end = follow_end_;
 		lines_.push_back(std::move(line));
+		try {
+			line_colors_.push_back(color);
+		} catch (...) {
+			lines_.pop_back();
+			throw;
+		}
 		if (!visual_layout_dirty_) {
 			const auto* appended_line = &lines_.back();
 			try {
-				auto wrapped = wrap_line(*appended_line);
+				auto wrapped = wrap_line(*appended_line, line_colors_.back());
 				visual_lines_.insert(visual_lines_.end(), wrapped.begin(), wrapped.end());
 			} catch (...) {
 				while (!visual_lines_.empty() && visual_lines_.back().logical_line == appended_line) {
 					visual_lines_.pop_back();
 				}
+				line_colors_.pop_back();
 				lines_.pop_back();
 				throw;
 			}
@@ -179,6 +201,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 				++removed_visual_lines;
 			}
 			lines_.pop_front();
+			line_colors_.pop_front();
 		}
 		if (follow_end_) {
 			scroll_offset_ = maximum_scroll_offset();
@@ -201,6 +224,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 				visual_lines_.pop_back();
 			}
 			lines_.pop_back();
+			line_colors_.pop_back();
 		}
 		if (follow_end_) {
 			scroll_offset_ = maximum_scroll_offset();
@@ -213,6 +237,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 	void Console::clear() noexcept {
 		visual_lines_.clear();
 		lines_.clear();
+		line_colors_.clear();
 		scroll_offset_       = 0.0F;
 		follow_end_          = true;
 		visual_layout_dirty_ = false;
@@ -318,7 +343,7 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 								{clip_bounds.left().value, y},
 								style_.font_size,
 								resolved_letter_spacing(),
-								style_.color);
+								visual_line.color);
 			y += line_advance;
 		}
 	}

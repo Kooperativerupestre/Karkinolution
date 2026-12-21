@@ -104,10 +104,12 @@ to the end. `Up` and `Down` also move one visual row, but only while a click ins
 focus; clicking outside removes that focus. Held keys use the repeat events supplied by `Keyboard::Source`.
 The visual-row cache is rebuilt when the viewport width changes, while appending to a valid cache lays out only the new
 line. A `Style` selects a font owned by the supplied `FontsManager`, text size, letter spacing, extra line spacing and
-color. The manager and selected font must outlive the Console because it retains only non-owning references; using the
-same manager for measurement and drawing keeps wrapping aligned with the selected font. The default style uses size 20,
-black text, Raylib's size-derived letter spacing and no extra line spacing. Text measurement is supplied by that manager,
-so tests can inject a deterministic font backend without a Raylib window. The Console is read-only to users and stays on
+default line color. `append_line(text, color)` assigns a color to one logical line, and every wrapped visual row keeps
+that color. A one-argument append captures the current style's color, so changing the default affects only later lines.
+The manager and selected font must outlive the Console because it retains only non-owning references; using the same
+manager for measurement and drawing keeps wrapping aligned with the selected font. The default style uses size 20, black
+text, Raylib's size-derived letter spacing and no extra line spacing. Text measurement is supplied by that manager, so
+tests can inject a deterministic font backend without a Raylib window. The Console is read-only to users and stays on
 the main thread because drawing uses Raylib.
 
 The Console keeps at most 5,000 logical lines by default and drops the oldest lines when new input exceeds its capacity.

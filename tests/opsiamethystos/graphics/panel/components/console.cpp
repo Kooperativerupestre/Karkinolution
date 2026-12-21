@@ -707,3 +707,31 @@ TEST(Console, ClickingOutsideDropsKeyboardFocus) {
 	EXPECT_FALSE(console.is_focused());
 	EXPECT_FLOAT_EQ(console.get_scroll_offset(), 2.0F);
 }
+
+TEST(Console, EveryWrappedVisualRowKeepsItsLogicalLineColor) {
+	ConsoleTestFonts fonts{[](const std::string_view text, const int32_t, const float) {
+		return Font::TextMeasurement{static_cast<float>(text.size() * 10U), 20.0F};
+	}};
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{20}, Geometry::Height{100}});
+	console.append_line("abcd", KShared::Colors::Presets::Red);
+	auto style  = console.get_style();
+	style.color = KShared::Colors::Presets::Green;
+	console.set_style(style);
+	console.append_line("wxyz", KShared::Colors::Presets::Blue);
+	console.append_line("last");
+
+	EXPECT_EQ(console.get_visual_lines(), (std::vector<std::string>{"ab", "cd", "wx", "yz", "la", "st"}));
+	EXPECT_EQ(console.get_visual_line_colors(),
+			  (std::vector<KShared::Colors::Color>{KShared::Colors::Presets::Red,
+												   KShared::Colors::Presets::Red,
+												   KShared::Colors::Presets::Blue,
+												   KShared::Colors::Presets::Blue,
+												   KShared::Colors::Presets::Green,
+												   KShared::Colors::Presets::Green}));
+
+	console.remove_front(1);
+	console.remove_back(1);
+	EXPECT_EQ(console.get_visual_line_colors(),
+			  (std::vector<KShared::Colors::Color>{KShared::Colors::Presets::Blue, KShared::Colors::Presets::Blue}));
+}
