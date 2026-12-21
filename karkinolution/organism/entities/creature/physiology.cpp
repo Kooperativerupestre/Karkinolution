@@ -89,14 +89,14 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 	}
 
 	bool BrainPhysiology::should_stop_intent(const Brain::Brain &brain) {
-		const auto intent = brain.intent();
+		const auto intent = brain.intent;
 
-		if (intent.type == Brain::Intents::IntentTypes::FIND_FOOD) {
+		if (intent.type == Brain::Intents::Types::FIND_FOOD) {
 			if (intent.time > 7) {
 				return true;
 			}
 			return false;
-		} else if (intent.type == Brain::Intents::IntentTypes::NOTHING) {
+		} else if (intent.type == Brain::Intents::Types::NOTHING) {
 			if (intent.time > 1) {
 				return true;
 			}

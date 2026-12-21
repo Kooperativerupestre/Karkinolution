@@ -78,37 +78,16 @@ namespace Karkinolution {
 						BaseIdType  id;
 				};
 
-				struct Creature;
-
 				namespace Brain {
 					class Brain {
-							friend class Creature;
-
-						private:
-
-							Intents::Intent intent_;
-
 						public:
 
-							Brain() {
-								intent_.type = Intents::IntentTypes::NOTHING, intent_.time = 0;
-							}
+							Brain();
 
 							std::optional<AttackedEvent> last_attack = std::nullopt;
 							NormalizedValue<float>       sociability;
 
-							const Intents::Intent &intent() const {
-								return intent_;
-							}
-
-							void pass_intent() {
-								intent_.time++;
-							}
-
-							void switch_intent(Intents::IntentTypes type) {
-								intent_.type = type;
-								intent_.time = 0;
-							}
+							Intents::Intent intent;
 					};
 				} // namespace Brain
 

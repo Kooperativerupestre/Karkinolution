@@ -14,12 +14,21 @@
 #include <variant>
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor {
-	void BrainMotor::run(Karkinolution::Organisms::Entities::Creature::Brain::Brain &brain, const Creature &creature) {
-		brain.pass_intent();
-		const auto stop = Physiology::BrainPhysiology::should_stop_intent(brain);
+	bool BrainMotor::switch_intent(Entities::Creature::Brain::Brain &brain, Intents::Types intent_type) {
+		if (brain.intent.type == intent_type) {
+			return false;
+		}
+
+		brain.intent.type = intent_type;
+		brain.intent.time = 0;
+		return true;
+	}
+
+	void BrainMotor::run(Creature &creature) {
+		creature.brain.intent.time++;
+		const auto stop = Physiology::BrainPhysiology::should_stop_intent(creature.brain);
 		if (stop) {
-			brain.switch_intent(
-				Karkinolution::Organisms::Entities::Creature::Brain::Instincts::Instincts::take(creature));
+			switch_intent(creature.brain, Instincts::Instincts::take(creature));
 		}
 	}
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor
@@ -90,9 +99,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 			Reproduction::State::Motor::run(creature);
 		}
 
-		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception perception =
-			Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perceiver::perceive(creature, world);
-		Karkinolution::Organisms::Entities::Creature::Brain::Motor::BrainMotor::run(creature.brain, creature);
+		const Brain::Perception::Perception perception = Brain::Perception::Perceiver::perceive(creature, world);
+		Brain::Motor::BrainMotor::run(creature);
 
 		const auto preset = resolve_presets(creature, perception, world);
 	}

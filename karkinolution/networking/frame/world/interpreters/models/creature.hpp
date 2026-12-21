@@ -34,8 +34,8 @@ namespace Karkinolution {
 					};
 
 					struct IntentData {
-							std::uint32_t                                                             time;
-							Karkinolution::Organisms::Entities::Creature::Brain::Intents::IntentTypes type;
+							std::uint32_t                                                       time;
+							Karkinolution::Organisms::Entities::Creature::Brain::Intents::Types type;
 					};
 
 					struct BrainData {

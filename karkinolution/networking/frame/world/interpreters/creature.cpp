@@ -101,11 +101,11 @@ CreatureSRI::serialize_creature(const Karkinolution::Organisms::Entities::Creatu
 										 Layout::Age::OFFSET);
 
 	KShared::Binary::Utils::append_bytes(bytes,
-										 KShared::Binary::Serializer::convert_uint32_t(creature.brain.intent().time),
+										 KShared::Binary::Serializer::convert_uint32_t(creature.brain.intent.time),
 										 Layout::IntentTime::OFFSET);
 	KShared::Binary::Utils::append_bytes(
 		bytes,
-		KShared::Binary::Serializer::convert_uint8_t(static_cast<std::uint8_t>(creature.brain.intent().type)),
+		KShared::Binary::Serializer::convert_uint8_t(static_cast<std::uint8_t>(creature.brain.intent.type)),
 		Layout::IntentType::OFFSET);
 
 	return bytes;
@@ -190,7 +190,7 @@ CreatureDSI::get_intent(const std::vector<std::byte> &payload, std::size_t offse
 	const auto raw_type = KShared::Binary::Deserializer::read_uint8_t(payload,
 																	  offset + CreatureSRI::Layout::IntentType::OFFSET
 																		  - CreatureSRI::Layout::IntentTime::OFFSET);
-	const auto type     = Karkinolution::Organisms::Entities::Creature::Brain::Intents::IntentTypes(raw_type);
+	const auto type     = Karkinolution::Organisms::Entities::Creature::Brain::Intents::Types(raw_type);
 	if (!magic_enum::enum_contains(type)) {
 		throw KShared::Binary::ByteError(std::format("Invalid creature intent type: {}", raw_type));
 	}

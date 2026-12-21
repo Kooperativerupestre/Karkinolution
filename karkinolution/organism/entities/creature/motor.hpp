@@ -1,5 +1,6 @@
 #pragma once
 #include "karkinolution/organism/entities/creature/actions/presets.hpp"
+#include "karkinolution/organism/entities/creature/brain/intents.hpp"
 
 #include <karkinolution/organism/entities/creature/brain/perception/perception.hpp>
 #include <karkinolution/organism/entities/creature/creature.hpp>
@@ -8,7 +9,10 @@
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor {
 	namespace BrainMotor {
-		void run(Karkinolution::Organisms::Entities::Creature::Brain::Brain &brain, const Creature &creature);
+		// idempotent, returns if switched
+		// TODO: test for idempotency
+		bool switch_intent(Brain &brain, Intents::Types intent_type);
+		void run(Creature &creature);
 	} // namespace BrainMotor
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor
 

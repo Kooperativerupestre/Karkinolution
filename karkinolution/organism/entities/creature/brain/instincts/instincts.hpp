@@ -25,12 +25,12 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	} // namespace ScorerIntents
 
 	struct ScoredIntent {
-			Intents::IntentTypes type;
-			float                score;
+			Intents::Types type;
+			float          score;
 	};
 
 	namespace Instincts {
-		Intents::IntentTypes take(const Creature &creature);
+		Intents::Types take(const Creature &creature);
 	} // namespace Instincts
 
 	struct FindFoodPresets {

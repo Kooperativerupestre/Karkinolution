@@ -4,14 +4,14 @@
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Intents {
 
-	enum class IntentTypes {
+	enum class Types {
 		FIND_FOOD,
 		NOTHING
 	};
 
 	struct Intent {
-			uint32_t    time;
-			IntentTypes type;
+			uint32_t time;
+			Types    type;
 	};
 
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Intents

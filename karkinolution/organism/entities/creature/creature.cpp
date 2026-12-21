@@ -18,15 +18,17 @@ namespace Karkinolution::Organisms::Entities::Creature {
 	}
 								*/
 
-
+	// MetabolismPart
 	[[nodiscard]] NormalizedValue<float> MetabolismPart::hungry() const {
 		return 1.0f - energy.ratio().value();
 	}
 
+	// Body
 	[[nodiscard]] NormalizedValue<float> Body::hungry() const noexcept {
 		return metabolism.hungry();
 	}
 
+	// MorphologyPart
 	[[nodiscard]] KShared::Math::Units::Mass MorphologyPart::density() const noexcept {
 		if (area().value == KShared::Math::Approx<float>(0.0f)) {
 			return 0.0f;
@@ -38,6 +40,12 @@ namespace Karkinolution::Organisms::Entities::Creature {
 		return size.area();
 	}
 
+	// Brain
+
+	Brain::Brain::Brain()
+		: intent{.time = 0, .type = Intents::Types::NOTHING} {}
+
+	// Creature
 	[[nodiscard]] Strength Creature::strength() const noexcept {
 		float specie_strength = 0.0f;
 		switch (genome.core_genome.specie) {

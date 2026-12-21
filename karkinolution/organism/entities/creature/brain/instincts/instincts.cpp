@@ -1,3 +1,4 @@
+#include "karkinolution/logger.hpp"
 #include "karkinolution/organism/entities/creature/actions/presets.hpp"
 #include "karkinolution/organism/entities/creature/brain/instincts/metabolism.hpp"
 #include "karkinolution/organism/reproduction/state/validator.hpp"
@@ -5,6 +6,7 @@
 #include "shared/math/physic/vec/model.hpp"
 #include "shared/math/stats/compile_values.hpp"
 
+#include <format>
 #include <karkinolution/organism/entities/creature/brain/instincts/instincts.hpp>
 #include <karkinolution/organism/entities/creature/brain/intents.hpp>
 #include <karkinolution/organism/entities/creature/brain/perception/perception.hpp>
@@ -72,7 +74,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	}
 
 	float ScorerIntents::score_nothing(const Creature &creature) {
-		const float base = 0.6;
+		const float base = 0.3;
 
 		NormalizedValue<float> factor{base};
 
@@ -80,19 +82,18 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 		return factor.value();
 	}
 
-	Intents::IntentTypes Instincts::take(const Creature &creature) {
+	Intents::Types Instincts::take(const Creature &creature) {
 		std::array<ScoredIntent, 2> scored_intents;
 
 		// 0 -> Nothing
 		// 1 -> Find Food
 
 		scored_intents[0] =
-			ScoredIntent{.type = Intents::IntentTypes::NOTHING, .score = ScorerIntents::score_nothing(creature)};
+			ScoredIntent{.type = Intents::Types::NOTHING, .score = ScorerIntents::score_nothing(creature)};
 		scored_intents[1] =
-			ScoredIntent{.type = Intents::IntentTypes::FIND_FOOD, .score = ScorerIntents::score_find_food(creature)};
+			ScoredIntent{.type = Intents::Types::FIND_FOOD, .score = ScorerIntents::score_find_food(creature)};
 
-
-		ScoredIntent best_s_i{.type = Intents::IntentTypes::NOTHING, .score = std::numeric_limits<float>().lowest()};
+		ScoredIntent best_s_i{.type = Intents::Types::NOTHING, .score = std::numeric_limits<float>().lowest()};
 		for (auto s_i : scored_intents) {
 			if (s_i.score > best_s_i.score) {
 				best_s_i = s_i;
@@ -194,9 +195,9 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 		std::mt19937_64                                                                   &engine,
 		const Creature                                                                    &creature,
 		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception) {
-		if (creature.brain.intent().type == Intents::IntentTypes::NOTHING) {
+		if (creature.brain.intent.type == Intents::Types::NOTHING) {
 			return PlannerNothing::plan(engine, creature, perception);
-		} else if (creature.brain.intent().type == Intents::IntentTypes::FIND_FOOD) {
+		} else if (creature.brain.intent.type == Intents::Types::FIND_FOOD) {
 			return PlannerFindFood::plan(creature, perception);
 		}
 
