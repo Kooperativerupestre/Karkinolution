@@ -44,7 +44,7 @@ namespace Karkinolution {
 						   server-side classes, especially Connection) rely on the assumption that the same thread
 						   processing the world's frames will also process the io_context.
 						*/
-						std::uint64_t count_;
+						std::uint64_t count_ = 0;
 						WorldSlot    &world_slot_;
 
 					public:

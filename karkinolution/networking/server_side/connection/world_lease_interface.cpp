@@ -8,8 +8,7 @@
 
 namespace Karkinolution::Networking::ServerSide::Connection {
 	WorldLeaseInterface::WorldLeaseInterface(WorldSlot &world_slot)
-		: count_(0)
-		, world_slot_(world_slot) {}
+		: world_slot_(world_slot) {}
 
 	bool WorldLeaseInterface::has_world() const {
 		return world_slot_.world.has_value();
