@@ -2,18 +2,48 @@
 
 #include "opsiamethystos/graphics/panel/components/utf8.hpp"
 #include "opsiamethystos/graphics/renderer/renderer.hpp"
-#include "shared/core/color.hpp"
 
 #include <cmath>
 #include <stdexcept>
 #include <utility>
 
 namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
-	Console::Console(const Math::Geometry::Rectangle &bounds, TextMeasure measure)
+	Console::Console(const Math::Geometry::Rectangle   &bounds,
+					 const Drivers::Font::FontsManager &fonts_manager,
+					 Style                              style)
 		: bounds_(bounds)
-		, measure_(std::move(measure)) {
-		if (!measure_) {
-			throw std::invalid_argument("Console needs a text measure function");
+		, fonts_manager_(fonts_manager)
+		, style_(std::move(style)) {
+		validate_style(style_);
+	}
+
+	float Console::resolved_letter_spacing() const noexcept {
+		return style_.letter_spacing.value_or(static_cast<float>(style_.font_size) / 10.0F);
+	}
+
+	void Console::validate_style(const Style &style) const {
+		if (!fonts_manager_.contains(style.font)) {
+			throw std::invalid_argument("Console style needs a loaded font id");
+		}
+		if (style.font_size <= 0) {
+			throw std::invalid_argument("Console font size must be positive");
+		}
+		if (style.letter_spacing && !std::isfinite(*style.letter_spacing)) {
+			throw std::invalid_argument("Console letter spacing must be finite");
+		}
+		if (!std::isfinite(style.line_spacing)
+			|| static_cast<double>(style.font_size) + static_cast<double>(style.line_spacing) <= 0.0) {
+			throw std::invalid_argument("Console line spacing must leave a positive line advance");
+		}
+	}
+
+	void Console::set_style(Style style) {
+		validate_style(style);
+		const bool text_metrics_changed = style.font != style_.font || style.font_size != style_.font_size
+			|| style.letter_spacing != style_.letter_spacing;
+		style_ = std::move(style);
+		if (text_metrics_changed) {
+			visual_layout_dirty_ = true;
 		}
 	}
 
@@ -30,8 +60,9 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			std::size_t candidate_end = Utf8::next_boundary(text, begin);
 
 			while (true) {
-				const auto  candidate      = std::string_view{text}.substr(begin, candidate_end - begin);
-				const float measured_width = measure_(candidate, FONT_SIZE).width;
+				const auto  candidate = std::string_view{text}.substr(begin, candidate_end - begin);
+				const float measured_width =
+					fonts_manager_.measure(style_.font, candidate, style_.font_size, resolved_letter_spacing()).width;
 				if (!std::isfinite(measured_width) || measured_width < 0.0F) {
 					throw std::invalid_argument("Console text measure must return a finite non-negative width");
 				}
@@ -110,7 +141,8 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 		}
 
 		// Count a partially visible final row; the scissor clips its glyph to the box.
-		const double visible_rows = std::ceil(bounds_.height.value() / static_cast<double>(FONT_SIZE));
+		const double line_advance = static_cast<double>(style_.font_size) + static_cast<double>(style_.line_spacing);
+		const double visible_rows = std::ceil(bounds_.height.value() / line_advance);
 		if (visible_rows >= static_cast<double>(visual_lines_.size())) {
 			return visual_lines_.size();
 		}
@@ -140,11 +172,13 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			const std::string line{
 				std::string_view{lines_[visual_line.logical_line]}.substr(visual_line.begin,
 																		  visual_line.end - visual_line.begin)};
-			Renderer::draw_simple_text(line,
-									   {clip_bounds.left().value, y},
-									   KShared::Math::LV::CT::GreaterThanZeroValue<int>{FONT_SIZE},
-									   KShared::Colors::Presets::Black);
-			y += static_cast<float>(FONT_SIZE);
+			fonts_manager_.draw(style_.font,
+								line,
+								{clip_bounds.left().value, y},
+								style_.font_size,
+								resolved_letter_spacing(),
+								style_.color);
+			y += static_cast<float>(style_.font_size) + style_.line_spacing;
 		}
 	}
 } // namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel

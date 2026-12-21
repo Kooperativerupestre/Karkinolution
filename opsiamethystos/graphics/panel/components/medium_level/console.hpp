@@ -1,25 +1,36 @@
 #pragma once
 
 #include "opsiamethystos/drivers/font.hpp"
+#include "opsiamethystos/drivers/font_manager.hpp"
 #include "opsiamethystos/graphics/panel/components/base_component.hpp"
 #include "opsiamethystos/graphics/panel/components/identity.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
+#include "shared/core/color.hpp"
 
 #include <cstddef>
-#include <functional>
+#include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
+	// TODO(console, #38): Reflow only viewport rows to avoid a large one-time layout cost on long histories.
+	// Extend per-line visual metadata as scrolling exposes uncached rows.
 	// Logical lines are the source of truth; wrapped lines are byte ranges into them so
-	// rendering can wrap without changing application text or splitting UTF-8 characters.
-	// Console is main-thread-only because drawing uses Raylib.
+	// rendering can wrap without changing application text or splitting UTF-8 characters. The
+	// supplied FontsManager and its selected FontId must outlive this main-thread-only component.
 	class Console : public BaseComponent<ComponentType::CONSOLE> {
 		public:
 
-			// Widths must match drawing metrics; tests can inject deterministic measurements without a window.
-			using TextMeasure = std::function<Drivers::Font::TextMeasurement(std::string_view, int32_t)>;
+			static constexpr int FONT_SIZE = 20;
+
+			struct Style {
+					Drivers::Font::FontId font      = 0;
+					int32_t               font_size = FONT_SIZE;
+					// Empty uses the Raylib default spacing of one tenth of the font size.
+					std::optional<float>   letter_spacing;
+					float                  line_spacing = 0.0F;
+					KShared::Colors::Color color        = KShared::Colors::Presets::Black;
+			};
 
 		private:
 
@@ -30,9 +41,10 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 					std::size_t end;
 			};
 
-			Math::Geometry::Rectangle bounds_;
-			std::vector<std::string>  lines_;
-			TextMeasure               measure_;
+			Math::Geometry::Rectangle          bounds_;
+			const Drivers::Font::FontsManager &fonts_manager_;
+			std::vector<std::string>           lines_;
+			Style                              style_;
 			// Each cached slice maps to one logical line and remains valid until text or width changes.
 			mutable std::vector<VisualLine> visual_lines_;
 			// A dirty cache is rebuilt lazily so appending text does not reflow the full history each frame.
@@ -42,15 +54,16 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 			// character remains whole and is clipped by the viewport rather than split.
 			[[nodiscard]] std::vector<VisualLine> wrap_line(std::size_t logical_line, const std::string &text) const;
 			// Builds a replacement cache locally so a failed measurement leaves the old cache intact.
-			void ensure_visual_layout() const;
+			void                ensure_visual_layout() const;
+			[[nodiscard]] float resolved_letter_spacing() const noexcept;
+			void                validate_style(const Style &style) const;
 
 		public:
 
-			static constexpr int FONT_SIZE = 20;
-
-			// Uses the standard font measurement by default; rejects an empty provider.
-			explicit Console(const Math::Geometry::Rectangle &bounds,
-							 TextMeasure                      measure = Drivers::Font::measure_text);
+			// Font ownership stays with the application; the Console keeps a non-owning manager reference.
+			explicit Console(const Math::Geometry::Rectangle   &bounds,
+							 const Drivers::Font::FontsManager &fonts_manager,
+							 Style                              style);
 
 			// Returns the fixed outer rectangle used for panel indexing and clipping.
 			[[nodiscard]] Math::Geometry::Rectangle get_bounds() const noexcept {
@@ -72,6 +85,13 @@ namespace Opsiamethystos::Graphics::Panel::Components::MediumLevel {
 
 			// Counts visual rows intersecting the viewport, including a partially visible last row.
 			[[nodiscard]] std::size_t visible_line_count() const;
+
+			[[nodiscard]] const Style &get_style() const noexcept {
+				return style_;
+			}
+
+			// Validates the font before replacing style and reflows only when text metrics change.
+			void set_style(Style style);
 
 			// Rejects malformed UTF-8 so wrapping can preserve whole characters.
 			// Adds one logical line and updates only its visual cache entry when layout is current.

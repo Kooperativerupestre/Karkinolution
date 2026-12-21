@@ -1,29 +1,83 @@
+#include <cstdint>
+#include <filesystem>
+#include <functional>
 #include <gtest/gtest.h>
 #include <limits>
-#include <opsiamethystos/drivers/font.hpp>
+#include <opsiamethystos/drivers/font_manager.hpp>
 #include <opsiamethystos/graphics/panel/components/medium_level/console.hpp>
 #include <opsiamethystos/graphics/panel/components/utf8.hpp>
 #include <opsiamethystos/math/geometry/geometry.hpp>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace Geometry    = Opsiamethystos::Math::Geometry;
 namespace Components  = Opsiamethystos::Graphics::Panel::Components;
 namespace MediumLevel = Components::MediumLevel;
+namespace Font        = Opsiamethystos::Drivers::Font;
+
+namespace {
+	using Measure = std::function<Font::TextMeasurement(std::string_view, int32_t, float)>;
+
+	Font::FontBackend make_font_backend(Measure measure) {
+		return {.load =
+					[](const std::filesystem::path &, const std::span<const int32_t>, const int32_t) {
+						return Font::FontBackend::Handle{1};
+					},
+				.unload = [](const Font::FontBackend::Handle) {},
+				.measure =
+					[measure = std::move(measure)](const Font::FontBackend::Handle,
+												   const std::string_view text,
+												   const int32_t          font_size,
+												   const float            spacing) {
+						return measure(text, font_size, spacing);
+					},
+				.draw = [](const Font::FontBackend::Handle,
+						   const std::string_view,
+						   const Geometry::Position &,
+						   const int32_t,
+						   const float,
+						   const KShared::Colors::Color &) {}};
+	}
+
+	class ConsoleTestFonts {
+		public:
+
+			Font::FontsManager manager;
+			Font::FontId       font_id;
+
+			explicit ConsoleTestFonts(Measure measure)
+				: manager{make_font_backend(std::move(measure))}
+				, font_id{manager.load("test-font", {}, 32)} {}
+
+			[[nodiscard]] MediumLevel::Console create_console(const Geometry::Rectangle &bounds) const {
+				return MediumLevel::Console{bounds, manager, MediumLevel::Console::Style{.font = font_id}};
+			}
+	};
+
+	Measure constant_width(const float width = 10.0F) {
+		return [width](const std::string_view, const int32_t, const float) {
+			return Font::TextMeasurement{width, 20.0F};
+		};
+	}
+} // namespace
 
 TEST(Console, StartsEmpty) {
-	const MediumLevel::Console console{
-		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{200}, Geometry::Height{100}}};
+	ConsoleTestFonts fonts{constant_width()};
+	const auto       console = fonts.create_console(
+        Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{200}, Geometry::Height{100}});
 
 	EXPECT_TRUE(console.get_lines().empty());
 	EXPECT_EQ(console.line_count(), 0U);
 }
 
 TEST(Console, AppendsLinesInOrderAndReportsTheirCount) {
-	MediumLevel::Console console{
-		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{200}, Geometry::Height{100}}};
+	ConsoleTestFonts fonts{constant_width()};
+	auto             console = fonts.create_console(
+        Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{200}, Geometry::Height{100}});
 
 	console.append_line("first");
 	console.append_line("second");
@@ -33,12 +87,10 @@ TEST(Console, AppendsLinesInOrderAndReportsTheirCount) {
 }
 
 TEST(Console, CountsPartiallyVisibleRowsButNeverExceedsTheAvailableRows) {
-	MediumLevel::Console console{Geometry::Rectangle{Geometry::Position{0, 0},
-													 Geometry::Width{200},
-													 Geometry::Height{2 * MediumLevel::Console::FONT_SIZE}},
-								 [](const std::string_view, const int32_t) {
-									 return Opsiamethystos::Drivers::Font::TextMeasurement{10.0F, 20.0F};
-								 }};
+	ConsoleTestFonts fonts{constant_width()};
+	auto             console = fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0},
+                                                            Geometry::Width{200},
+                                                            Geometry::Height{2 * MediumLevel::Console::FONT_SIZE}});
 	console.append_line("first");
 	console.append_line("second");
 	console.append_line("third");
@@ -56,11 +108,11 @@ TEST(Console, CountsPartiallyVisibleRowsButNeverExceedsTheAvailableRows) {
 }
 
 TEST(Console, WrapsLogicalLinesAtTheLargestCharacterPrefixThatFits) {
-	MediumLevel::Console console{
-		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{20}, Geometry::Height{100}},
-		[](const std::string_view text, const int32_t) {
-			return Opsiamethystos::Drivers::Font::TextMeasurement{static_cast<float>(text.size() * 10U), 20.0F};
-		}};
+	ConsoleTestFonts fonts{[](const std::string_view text, const int32_t, const float) {
+		return Font::TextMeasurement{static_cast<float>(text.size() * 10U), 20.0F};
+	}};
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{20}, Geometry::Height{100}});
 
 	console.append_line("abcde");
 
@@ -69,15 +121,15 @@ TEST(Console, WrapsLogicalLinesAtTheLargestCharacterPrefixThatFits) {
 }
 
 TEST(Console, WrapsOnlyAtUtf8CharacterBoundaries) {
-	MediumLevel::Console console{
-		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{20}, Geometry::Height{100}},
-		[](const std::string_view text, const int32_t) {
-			std::size_t characters = 0;
-			for (std::size_t offset = 0; offset < text.size(); ++characters) {
-				offset = Components::Utf8::next_boundary(text, offset);
-			}
-			return Opsiamethystos::Drivers::Font::TextMeasurement{static_cast<float>(characters * 10U), 20.0F};
-		}};
+	ConsoleTestFonts fonts{[](const std::string_view text, const int32_t, const float) {
+		std::size_t characters = 0;
+		for (std::size_t offset = 0; offset < text.size(); ++characters) {
+			offset = Components::Utf8::next_boundary(text, offset);
+		}
+		return Font::TextMeasurement{static_cast<float>(characters * 10U), 20.0F};
+	}};
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{20}, Geometry::Height{100}});
 	const std::string logical_line{"a\xc3\xa9\xe6\xb0\xb4\xf0\x9f\x99\x82"
 								   "b"};
 
@@ -88,11 +140,9 @@ TEST(Console, WrapsOnlyAtUtf8CharacterBoundaries) {
 }
 
 TEST(Console, PreservesEmptyLinesAndKeepsAnOversizedCharacterWhole) {
-	MediumLevel::Console console{
-		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{1}, Geometry::Height{100}},
-		[](const std::string_view, const int32_t) {
-			return Opsiamethystos::Drivers::Font::TextMeasurement{10.0F, 20.0F};
-		}};
+	ConsoleTestFonts fonts{constant_width()};
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{1}, Geometry::Height{100}});
 
 	console.append_line("");
 	console.append_line("\xc3\xa9");
@@ -101,21 +151,22 @@ TEST(Console, PreservesEmptyLinesAndKeepsAnOversizedCharacterWhole) {
 }
 
 TEST(Console, RejectsMalformedUtf8WithoutChangingLogicalLines) {
-	MediumLevel::Console console{
-		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}}};
+	ConsoleTestFonts fonts{constant_width()};
+	auto             console = fonts.create_console(
+        Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}});
 
 	EXPECT_THROW(console.append_line(std::string{"\xc3"}), std::invalid_argument);
 	EXPECT_TRUE(console.get_lines().empty());
 }
 
 TEST(Console, ReflowsOnlyOnNewLinesUntilTheWidthChanges) {
-	std::size_t          measurements = 0;
-	MediumLevel::Console console{
-		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{20}, Geometry::Height{100}},
-		[&measurements](const std::string_view text, const int32_t) {
-			++measurements;
-			return Opsiamethystos::Drivers::Font::TextMeasurement{static_cast<float>(text.size() * 10U), 20.0F};
-		}};
+	std::size_t      measurements = 0;
+	ConsoleTestFonts fonts{[&measurements](const std::string_view text, const int32_t, const float) {
+		++measurements;
+		return Font::TextMeasurement{static_cast<float>(text.size() * 10U), 20.0F};
+	}};
+	auto             console =
+		fonts.create_console(Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{20}, Geometry::Height{100}});
 
 	console.append_line("abc");
 	EXPECT_EQ(console.get_visual_lines(), (std::vector<std::string>{"ab", "c"}));
@@ -131,18 +182,93 @@ TEST(Console, ReflowsOnlyOnNewLinesUntilTheWidthChanges) {
 	EXPECT_EQ(measurements, 11U);
 }
 
-TEST(Console, RejectsAnEmptyMeasurementProvider) {
-	const Geometry::Rectangle bounds{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}};
+TEST(Console, StyleMetricsReflowTextAndLineSpacingControlsVisibleRows) {
+	std::size_t      measurements = 0;
+	ConsoleTestFonts fonts{[&measurements](const std::string_view text, const int32_t font_size, const float) {
+		++measurements;
+		return Font::TextMeasurement{static_cast<float>(text.size() * static_cast<std::size_t>(font_size)),
+									 static_cast<float>(font_size)};
+	}};
+	auto             console =
+		MediumLevel::Console{Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{40}, Geometry::Height{60}},
+							 fonts.manager,
+							 MediumLevel::Console::Style{.font = fonts.font_id}};
+	console.append_line("abcd");
+	console.append_line("abcd");
+	console.append_line("abcd");
+	console.append_line("abcd");
+	EXPECT_EQ(console.get_visual_lines(), (std::vector<std::string>{"ab", "cd", "ab", "cd", "ab", "cd", "ab", "cd"}));
+	ASSERT_EQ(console.visible_line_count(), 3U);
+	const auto measurements_before_style_change = measurements;
 
-	EXPECT_THROW((MediumLevel::Console{bounds, MediumLevel::Console::TextMeasure{}}), std::invalid_argument);
+	auto style           = console.get_style();
+	style.font           = fonts.manager.load("alternate-test-font", {}, 32);
+	style.font_size      = 10;
+	style.line_spacing   = 10.0F;
+	style.letter_spacing = 1.0F;
+	console.set_style(style);
+
+	EXPECT_EQ(console.get_visual_lines(), (std::vector<std::string>{"abcd", "abcd", "abcd", "abcd"}));
+	EXPECT_EQ(console.visible_line_count(), 3U);
+	EXPECT_GT(measurements, measurements_before_style_change);
+	EXPECT_EQ(console.get_style().font, style.font);
+	EXPECT_EQ(console.get_style().font_size, 10);
+	EXPECT_EQ(console.get_style().letter_spacing, 1.0F);
+
+	const auto measurements_after_metric_change = measurements;
+	style.line_spacing                          = 0.0F;
+	style.color                                 = KShared::Colors::Presets::Red;
+	console.set_style(style);
+	EXPECT_EQ(console.visible_line_count(), 4U);
+	EXPECT_EQ(measurements, measurements_after_metric_change);
 }
 
-TEST(Console, ReportsInvalidMeasurementInsteadOfPublishingAnIncompleteLayout) {
-	MediumLevel::Console console{
-		Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}},
-		[](const std::string_view, const int32_t) {
-			return Opsiamethystos::Drivers::Font::TextMeasurement{std::numeric_limits<float>::quiet_NaN(), 20.0F};
-		}};
+TEST(Console, UsesTheRaylibDefaultLetterSpacingForTheSelectedSize) {
+	float            measured_spacing = 0.0F;
+	ConsoleTestFonts fonts{[&measured_spacing](const std::string_view, const int32_t, const float spacing) {
+		measured_spacing = spacing;
+		return Font::TextMeasurement{10.0F, 20.0F};
+	}};
+	auto             console = fonts.create_console(
+        Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}});
+	console.append_line("text");
+	static_cast<void>(console.get_visual_lines());
+
+	EXPECT_EQ(measured_spacing, static_cast<float>(MediumLevel::Console::FONT_SIZE) / 10.0F);
+}
+
+TEST(Console, RejectsInvalidStylesWithoutReplacingTheCurrentStyle) {
+	ConsoleTestFonts fonts{constant_width()};
+	auto             console = fonts.create_console(
+        Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}});
+	const auto initial_style = console.get_style();
+
+	auto invalid_font = initial_style;
+	invalid_font.font = 0;
+	EXPECT_THROW(console.set_style(invalid_font), std::invalid_argument);
+
+	auto invalid_size      = initial_style;
+	invalid_size.font_size = 0;
+	EXPECT_THROW(console.set_style(invalid_size), std::invalid_argument);
+
+	auto invalid_letter_spacing           = initial_style;
+	invalid_letter_spacing.letter_spacing = std::numeric_limits<float>::infinity();
+	EXPECT_THROW(console.set_style(invalid_letter_spacing), std::invalid_argument);
+
+	auto invalid_line_spacing         = initial_style;
+	invalid_line_spacing.line_spacing = -static_cast<float>(MediumLevel::Console::FONT_SIZE);
+	EXPECT_THROW(console.set_style(invalid_line_spacing), std::invalid_argument);
+
+	EXPECT_EQ(console.get_style().font, initial_style.font);
+	EXPECT_EQ(console.get_style().font_size, initial_style.font_size);
+}
+
+TEST(Console, ReportsInvalidFontMeasurementsWithoutPublishingAnIncompleteLayout) {
+	ConsoleTestFonts fonts{[](const std::string_view, const int32_t, const float) {
+		return Font::TextMeasurement{std::numeric_limits<float>::quiet_NaN(), 20.0F};
+	}};
+	auto             console = fonts.create_console(
+        Geometry::Rectangle{Geometry::Position{0, 0}, Geometry::Width{100}, Geometry::Height{100}});
 	console.append_line("line");
 
 	EXPECT_THROW(static_cast<void>(console.get_visual_lines()), std::invalid_argument);

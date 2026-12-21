@@ -96,8 +96,12 @@ logical text stays unchanged when wrapping changes, so callers can keep event fo
 and later operations can refer to the original lines. Character wrapping measures complete UTF-8 prefixes and never
 splits a code point; a single glyph wider than the viewport remains intact and is clipped by the Console's scissor.
 The visual-row cache is rebuilt when the viewport width changes, while appending to a valid cache lays out only the new
-line. Text measurement can be injected for deterministic tests without a Raylib window. The component is read-only to
-users and main-thread-only because drawing uses Raylib.
+line. A `Style` selects a font owned by the supplied `FontsManager`, text size, letter spacing, extra line spacing and
+color. The manager and selected font must outlive the Console because it retains only non-owning references; using the
+same manager for measurement and drawing keeps wrapping aligned with the selected font. The default style uses size 20,
+black text, Raylib's size-derived letter spacing and no extra line spacing. Text measurement is supplied by that manager,
+so tests can inject a deterministic font backend without a Raylib window. The Console is read-only to users and stays on
+the main thread because drawing uses Raylib.
 
 ## Table
 
