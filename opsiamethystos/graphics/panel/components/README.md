@@ -89,6 +89,16 @@ continues while `Mouse::Source::is_down` reports the left button held, even
 outside the box, and ends when that state becomes false so a missed release
 cannot leave the component dragging.
 
+## Console
+
+`MediumLevel::Console` stores the logical lines supplied by application code and derives visual rows for drawing. The
+logical text stays unchanged when wrapping changes, so callers can keep event formatting outside the graphics library
+and later operations can refer to the original lines. Character wrapping measures complete UTF-8 prefixes and never
+splits a code point; a single glyph wider than the viewport remains intact and is clipped by the Console's scissor.
+The visual-row cache is rebuilt when the viewport width changes, while appending to a valid cache lays out only the new
+line. Text measurement can be injected for deterministic tests without a Raylib window. The component is read-only to
+users and main-thread-only because drawing uses Raylib.
+
 ## Table
 
 `MediumLevel::Table` displays application-owned rows under named columns. It
