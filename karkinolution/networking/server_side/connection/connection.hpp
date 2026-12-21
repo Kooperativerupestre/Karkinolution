@@ -44,6 +44,10 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 	/*
 	The connection gives top priority to events. Even when requests arrive, it will prioritize draining and sending all
 	events before starting to process requests.
+
+	The event-first policy can make it impossible to test pending-event clearing through network requests because those
+	requests are processed only after queued events. The policy was chosen to preserve event ordering, but this tradeoff
+	should be revisited if it prevents meaningful tests.
 	*/
 	class Connection : public std::enable_shared_from_this<Connection> {
 			friend class Karkinolution::Testing::Brokers::Networking::ConnectionAccess;
@@ -82,9 +86,10 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 			WorldSlot                            world_;
 			void                                 clear_sending_state();
 
-			std::uint64_t  seen_world_generation_ = 0;
-			SessionManager protocol_session;
-			Socket         socket_;
+			// Nullopt means no world generation has been observed yet.
+			std::optional<std::uint64_t> seen_world_generation_ = std::nullopt;
+			SessionManager               protocol_session;
+			Socket                       socket_;
 
 			std::atomic<bool> wake_peding_{
 				false}; // Tracks whether the connection is already scheduled/awake to drain events.

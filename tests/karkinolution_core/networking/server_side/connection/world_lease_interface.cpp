@@ -29,10 +29,10 @@ TEST(WorldLeaseInterfaceTest, attach_increments_count_and_updates_generation_id)
 
 	EXPECT_TRUE(lease_interface.has_world());
 	EXPECT_EQ(lease_interface.count(), 1);
-	EXPECT_EQ(slot.generation_id, 0);
+	EXPECT_EQ(slot.generation_id, 1);
 }
 
-TEST(WorldLeaseInterfaceTest, detach_increments_count_and_keeps_generation_id) {
+TEST(WorldLeaseInterfaceTest, detach_increments_count_and_clears_generation_id) {
 	KShared::Ownership::UniqueGift<Karkinolution::World::World> world_owner{
 		Karkinolution::Testing::World::make_small_world()};
 
@@ -47,7 +47,8 @@ TEST(WorldLeaseInterfaceTest, detach_increments_count_and_keeps_generation_id) {
 	EXPECT_FALSE(lease_interface.has_world());
 	EXPECT_TRUE(detached.has_value());
 	EXPECT_EQ(lease_interface.count(), 2);
-	EXPECT_EQ(slot.generation_id, generation_after_attach);
+	EXPECT_TRUE(generation_after_attach.has_value());
+	EXPECT_EQ(slot.generation_id, std::nullopt);
 }
 
 TEST(WorldLeaseInterfaceTest, reattaching_same_world_produces_new_generation_id) {
@@ -65,12 +66,12 @@ TEST(WorldLeaseInterfaceTest, reattaching_same_world_produces_new_generation_id)
 		auto detached = lease_interface.detach();
 		ASSERT_TRUE(detached.has_value());
 		EXPECT_EQ(lease_interface.count(), cycle * 2);
-		EXPECT_EQ(slot.generation_id, previous_generation);
+		EXPECT_EQ(slot.generation_id, std::nullopt);
 
 		lease_interface.attach(std::move(*detached));
 		EXPECT_EQ(lease_interface.count(), cycle * 2 + 1);
 		EXPECT_NE(slot.generation_id, previous_generation);
-		EXPECT_EQ(slot.generation_id, cycle * 2);
+		EXPECT_EQ(slot.generation_id, cycle * 2 + 1);
 
 		previous_generation = slot.generation_id;
 	}

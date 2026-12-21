@@ -10,9 +10,16 @@ namespace Karkinolution {
 	namespace Networking {
 		namespace ServerSide {
 			struct WorldSlot {
+				public:
+
+
 					std::optional<KShared::Ownership::GiftLease<World::World>> world;
-					std::uint64_t                                              generation_id;
+
+					// nullopt means no world is attached.
+					std::optional<std::uint64_t> generation_id;
 			};
+
+
 		} // namespace ServerSide
 	} // namespace Networking
 } // namespace Karkinolution

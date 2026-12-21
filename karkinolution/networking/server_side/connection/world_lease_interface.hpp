@@ -29,20 +29,20 @@ namespace Karkinolution {
 					private:
 
 						/*
-						O count aqui resolve um problema da Connection. Como a connection basea a sincronização de
-						eventos de um world específico, a gente precisa de alguma forma de pegar todo attach/detach de
-						world, e atribuir à ele um id único. A primeira hipótese que foi formulada, foi utilizar um
-						ponteiro cru que guardava o endereço do mundo registrado. Porém, por conta do ponteiro ter um
-						World, e por conta de casos excepcionais onde o endereço de memória de um world anterior pode
-						ser igual ao próximo, foi pensando em utilizar o próprio id do mundo. Porém, tem casos aonde,
-						uma mesma conexão, pode se desconectar e conectar no mesmo mundo. E ainda sim, os eventos não
-						seriam limpados, o que tá errado. Trocou de mundo, limpa evento. A solução foi criar esse
-						contador, que é aumentado a cada operação, fazendo com que, todo attach produza um identificador
-						novo.
+							The count here solves a problem with Connection. Since Connection bases its event
+						   synchronization on a specific world, we need a way to track every world attach/detach
+						   operation and assign each one a unique ID. The first approach considered was using a raw
+						   pointer to store the address of the registered world. However, due to the possibility of
+						   a world being destroyed and a subsequent world occupying the same memory address in
+						   exceptional cases, we considered using the world's own ID instead. However, there are
+							cases where the same connection can disconnect from and reconnect to the very same
+						   world. Even then, the events would not be cleared, which is incorrect. Switching worlds
+						   must clear the events. The solution was to introduce this counter, which is incremented
+						   on every operation, ensuring that every attach produces a new identifier.
 
-						Atualmente, não precisamos deixar esse count thread-safe porque essa classe (e todas as classes
-						de server-side, principalmente connection), se baseiam na premissa que a mesma thread que
-						processa os frames do world, vai processar o io_context.
+							We currently don't need to make this counter thread-safe because this class (and all
+						   server-side classes, especially Connection) rely on the assumption that the same thread
+						   processing the world's frames will also process the io_context.
 						*/
 						std::uint64_t count_;
 						WorldSlot    &world_slot_;

@@ -66,8 +66,8 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 
 	void Connection::drain_world_events() {
 		if (!world_.world) {
-			logger.log<LogLevel::Warning>("Conexão foi pedida para drenar os eventos do world, porém quando foi drenar "
-										  "ela não estava mais com o mundo");
+			logger.log<LogLevel::Warning>("Connection was asked to drain world events, but it no longer has a world "
+										  "attached");
 			return;
 		}
 
@@ -77,23 +77,31 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 	}
 
 	void Connection::sync_world_subscription() {
-		if (world_.generation_id == seen_world_generation_) {
+		const auto generation_id = world_.generation_id;
+		if (seen_world_generation_ == generation_id) {
 			return;
 		}
-		pending_events.clear();
-		seen_world_generation_ = world_.generation_id;
 
-		if (world_.world) {
-			// Why not `this`? The connection can be destroyed while the world still holds the callback ->
-			// use-after-destroy. Why not `shared_from_this()`? That would keep the connection alive as long as the
-			// world holds the callback. Why `weak_ptr`? It allows the connection to be destroyed at any time while
-			// preventing use-after-destroy.
-			world_.world->get().on_event_push_do([weak = weak_from_this()] {
-				if (auto self = weak.lock()) {
-					self->on_world_event();
-				}
-			});
+		// A generation identifies one attachment, including reconnects to the same world. Clear queued events only
+		// after leaving a previously observed attachment; an initial connection has nothing stale to clear.
+		if (seen_world_generation_) {
+			pending_events.clear();
 		}
+
+		// nullopt means disconnected. Store it too, so reconnecting to the same world gets a fresh subscription.
+		seen_world_generation_ = generation_id;
+		if (!generation_id || !world_.world) {
+			return;
+		}
+
+		// Capturing `this` could outlive the connection; capturing `shared_from_this()` would keep it alive as long as
+		// the world retains this callback. A weak pointer avoids both problems, and the generation check rejects stale
+		// callbacks after a detach or a later attachment.
+		world_.world->get().on_event_push_do([weak = weak_from_this(), generation_id] {
+			if (auto self = weak.lock(); self && self->seen_world_generation_ == generation_id) {
+				self->on_world_event();
+			}
+		});
 	}
 
 	Connection::Connection(Socket                  socket,

@@ -2,6 +2,7 @@
 
 #include "karkinolution/networking/server_side/connection/world_slot.hpp"
 
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -37,18 +38,20 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 			throw std::logic_error("Cannot attach a new world lease while one is already active");
 		}
 		world_slot_.world.emplace(std::move(lease));
-		world_slot_.generation_id = count_;
 		count_++;
+		world_slot_.generation_id = count_;
 	}
 
 	std::optional<KShared::Ownership::GiftLease<World::World>> WorldLeaseInterface::detach() {
+		if (!world_slot_.world) {
+			return std::nullopt;
+		}
 		world_slot_.world->get()
 			.on_event_push_do_nothing(); // Necessary to clear the event callback so another connection can use it.
 		count_++;
+		world_slot_.generation_id.reset();
 
-		// Detach must not reset the slot's generation ID, even though it might be tempting to do so, because the
-		// connection needs a way to know which world it was connected to in order to synchronize the events it has to
-		// send properly.
+		// Clearing the generation marks the detached state; the next attachment receives a new ID from count_.
 		return std::exchange(world_slot_.world, std::nullopt);
 	}
 } // namespace Karkinolution::Networking::ServerSide::Connection
