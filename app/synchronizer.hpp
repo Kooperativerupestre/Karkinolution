@@ -6,11 +6,15 @@
 #include "app/input_dispatcher.hpp"
 #include "app/logger.hpp"
 #include "app/theme.hpp"
+#include "opsiamethystos/drivers/font.hpp"
+#include "opsiamethystos/drivers/font_manager.hpp"
 #include "opsiamethystos/graphics/panel/components/board.hpp"
 #include "opsiamethystos/graphics/panel/components/component.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/button.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/drop_box.hpp"
+#include "opsiamethystos/graphics/panel/components/low_level/rectangle.hpp"
 #include "opsiamethystos/graphics/panel/components/low_level/text_input.hpp"
+#include "opsiamethystos/graphics/panel/components/medium_level/console.hpp"
 #include "opsiamethystos/graphics/panel/components/medium_level/table.hpp"
 #include "opsiamethystos/graphics/panel/layout/layout.hpp"
 #include "opsiamethystos/graphics/panel/tabs_manager.hpp"
@@ -21,8 +25,10 @@
 #include <app/commanders/creature.hpp>
 #include <app/commanders/world.hpp>
 #include <app/creature_details.hpp>
+#include <app/event_formatter.hpp>
 #include <app/world_environment.hpp>
 #include <cassert>
+#include <chrono>
 #include <cstddef>
 #include <format>
 #include <iostream>
@@ -35,6 +41,7 @@
 #include <shared/math/physic/vec/model.hpp>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -52,11 +59,49 @@ namespace KApp {
 	class MainTabViewer {
 		private:
 
+			using Console   = Opsiamethystos::Graphics::Panel::Components::MediumLevel::Console;
+			using Rectangle = Opsiamethystos::Graphics::Panel::Components::LowLevel::Rectangle;
+
+			static constexpr std::size_t               EVENT_BATCH_LIMIT  = 200;
+			static constexpr std::chrono::milliseconds EVENT_WAIT_TIMEOUT = std::chrono::milliseconds{75};
+			static constexpr float                     CONSOLE_WIDTH      = 400.0F;
+			static constexpr float                     CONSOLE_BORDER     = 2.0F;
+			static constexpr float                     CONSOLE_TITLE_H    = 36.0F;
+			static constexpr float                     CONSOLE_BODY_H     = 440.0F;
+
 			WorldEnvironment &environment;
+
+			const Opsiamethystos::Drivers::Font::FontsManager &fonts_manager_;
+			Opsiamethystos::Drivers::Font::FontId              font_id_;
 
 			ComponentsStorage components;
 
 			Panel &panel;
+
+			void tick_and_collect_events() {
+				environment.throw_if_no_connected("To tick the world, the environment should be connected");
+
+				auto current_world = environment.take_current_world();
+				if (!current_world) {
+					throw std::runtime_error("No current world is selected");
+				}
+
+				// Snapshot names before ticking because sync() removes creatures that die on this tick.
+				std::unordered_map<OrganismId, std::string> creature_names;
+				for (const auto &creature : current_world->get().get_creatures()) {
+					if (!creature.name.empty()) {
+						creature_names.emplace(creature.id, creature.name);
+					}
+				}
+
+				Commanders::World::tick_world(environment, current_world->get());
+
+				const auto events  = environment.pop_n_for(EVENT_BATCH_LIMIT, EVENT_WAIT_TIMEOUT);
+				auto      &console = get_console();
+				for (const auto &event : events) {
+					console.append_line(format_event(event, creature_names));
+				}
+			}
 
 			void reserve_components() {
 				// Connection status label -> Label
@@ -77,23 +122,63 @@ namespace KApp {
 					2,
 					Component{Button{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 160, 100},
 									 [this]() {
-										 environment.throw_if_no_connected(
-											 "To tick the world, the environment should be connected");
-
-										 auto current_world = environment.take_current_world();
-										 if (!current_world) {
-											 throw std::runtime_error("No current world is selected");
-										 }
-										 Commanders::World::tick_world(environment, current_world->get());
+										 tick_and_collect_events();
 									 },
 									 Theme::button_styles(),
 									 "Tick world",
 									 Theme::text_primary,
 									 24}});
+
+				// Events console
+				components.emplace(3,
+								   Component{Console{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
+																			   CONSOLE_WIDTH - 2.0F * CONSOLE_BORDER,
+																			   CONSOLE_BODY_H},
+													 fonts_manager_,
+													 Console::Style{.font           = font_id_,
+																	.font_size      = 24,
+																	.letter_spacing = std::nullopt,
+																	.line_spacing   = 4.0F,
+																	.color          = Theme::text_primary}}});
+
+				// Events console title & border frame
+				components.emplace(
+					4,
+					Component{Label{
+						Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, CONSOLE_WIDTH, CONSOLE_TITLE_H},
+						"Events",
+						Theme::table_header,
+						Theme::text_primary,
+						24}});
+
+				components.emplace(
+					5,
+					Component{Rectangle{
+						Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, CONSOLE_WIDTH, CONSOLE_BORDER},
+						Theme::border}});
+				components.emplace(
+					6,
+					Component{Rectangle{
+						Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, CONSOLE_WIDTH, CONSOLE_BORDER},
+						Theme::border}});
+				components.emplace(
+					7,
+					Component{Rectangle{
+						Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, CONSOLE_BORDER, CONSOLE_BODY_H},
+						Theme::border}});
+				components.emplace(
+					8,
+					Component{Rectangle{
+						Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, CONSOLE_BORDER, CONSOLE_BODY_H},
+						Theme::border}});
 			}
 
 			template <typename T> T &get_component(std::size_t index) {
 				return std::get<T>(components.share(index).value()->get_data());
+			}
+
+			Console &get_console() {
+				return get_component<Console>(3);
 			}
 
 			void update_components() {
@@ -112,15 +197,20 @@ namespace KApp {
 
 		public:
 
-			MainTabViewer(WorldEnvironment &environment, Panel &panel)
+			MainTabViewer(WorldEnvironment                                  &environment,
+						  Panel                                             &panel,
+						  const Opsiamethystos::Drivers::Font::FontsManager &fonts_manager,
+						  Opsiamethystos::Drivers::Font::FontId              font_id)
 				: environment(environment)
-				, components(3)
+				, fonts_manager_(fonts_manager)
+				, font_id_(font_id)
+				, components(9)
 				, panel(panel) {
 				reserve_components();
 
-				panel.add(components.share(0).value());
-				panel.add(components.share(1).value());
-				panel.add(components.share(2).value());
+				for (std::size_t i = 0; i < 9; ++i) {
+					panel.add(components.share(i).value());
+				}
 
 				update_components();
 
@@ -139,11 +229,30 @@ namespace KApp {
 				const auto controls =
 					Layout::column({status_label}, {.padding = {.right = 30}, .cross_align = Layout::CrossAlign::END});
 
+				// Frame the events console with a "Events" header and a 2px border box (400x480 total).
+				const auto console_middle = Layout::row(
+					{Layout::content(components.share(7).value(), {.width = CONSOLE_BORDER, .height = CONSOLE_BODY_H}),
+					 Layout::content(components.share(3).value(),
+									 {.width = CONSOLE_WIDTH - 2.0F * CONSOLE_BORDER, .height = CONSOLE_BODY_H}),
+					 Layout::content(components.share(8).value(), {.width = CONSOLE_BORDER, .height = CONSOLE_BODY_H})},
+					{.cross_align = Layout::CrossAlign::CENTER});
+
+				const auto events_panel = Layout::column(
+					{Layout::content(components.share(4).value(), {.width = CONSOLE_WIDTH, .height = CONSOLE_TITLE_H}),
+					 Layout::content(components.share(5).value(), {.width = CONSOLE_WIDTH, .height = CONSOLE_BORDER}),
+					 Layout::content(console_middle),
+					 Layout::content(components.share(6).value(), {.width = CONSOLE_WIDTH, .height = CONSOLE_BORDER})},
+					{.cross_align = Layout::CrossAlign::CENTER});
+
 				// Keep the 480x480 map centered horizontally (left edge at 460 in 1400px) while placing
-				// Tick world vertically centered on the left with 40px left padding.
+				// Tick world on the left and the 400x480 events console box on the right with 30px right margin.
+				const auto map_and_console =
+					Layout::row({Layout::content(components.share(1).value(), {.width = 480, .height = 480}),
+								 Layout::content(events_panel)},
+								{.spacing = 30, .cross_align = Layout::CrossAlign::CENTER});
+
 				const auto main_area =
-					Layout::row({Layout::content(components.share(2).value()),
-								 Layout::content(components.share(1).value(), {.width = 480, .height = 480})},
+					Layout::row({Layout::content(components.share(2).value()), Layout::content(map_and_console)},
 								{.padding = {.left = 40}, .spacing = 260, .cross_align = Layout::CrossAlign::CENTER});
 
 				panel.set_layout(Layout::column({Layout::content(controls), Layout::content(main_area)},
@@ -454,8 +563,9 @@ namespace KApp {
 
 		public:
 
-			Synchronizer()
-				: main_tab_viewer(environment, tabs_manager.get_current_panel())
+			Synchronizer(const Opsiamethystos::Drivers::Font::FontsManager &fonts_manager,
+						 Opsiamethystos::Drivers::Font::FontId              font_id)
+				: main_tab_viewer(environment, tabs_manager.get_current_panel(), fonts_manager, font_id)
 				, creating_tab_viewer(environment)
 				, drawer(480, 480, main_tab_viewer.get_board()) {
 				tabs_manager.add(creatures_tab_viewer.create_panel(), "Creatures");

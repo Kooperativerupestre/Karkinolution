@@ -80,7 +80,7 @@ void KApp::run_app() {
 	const auto font_id = fonts_manager.load(assets_directory / "fonts" / "NotoSansCJKsc-Bold.otf", font_codepoints, 24);
 	Opsiamethystos::Drivers::Font::DefaultFont default_font{fonts_manager, font_id};
 
-	KApp::Synchronizer synchronizer;
+	KApp::Synchronizer synchronizer{fonts_manager, font_id};
 
 
 	app_logger.log<LogLevel::Debug>("The windows is initializing");
