@@ -89,6 +89,12 @@ namespace Karkinolution {
 					void sync_after_client_connects() {
 						worlds_storage.sync_after_client_connects();
 					}
+
+					Protocol::EventReceiver take_world_receiver()
+						requires requires(T &client) { client.take_world_receiver(); }
+					{
+						return client_->take_world_receiver();
+					}
 			};
 
 

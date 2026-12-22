@@ -2,7 +2,10 @@
 #include "shared/ownership/unique_gift.hpp"
 
 #include <app/world_environment.hpp>
+#include <chrono>
+#include <cstddef>
 #include <optional>
+#include <vector>
 
 namespace KApp {
 	void WorldEnvironment::connect() {
@@ -34,6 +37,10 @@ namespace KApp {
 
 	WorldResponseResult WorldEnvironment::request_world_scope(const WorldRequestData &data) {
 		return environment.request_world_scope(data);
+	}
+
+	std::vector<Event> WorldEnvironment::pop_n_for(std::size_t n, std::chrono::milliseconds timeout) {
+		return event_receiver.pop_n_for(n, timeout);
 	}
 
 } // namespace KApp

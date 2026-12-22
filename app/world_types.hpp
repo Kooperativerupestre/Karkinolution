@@ -6,6 +6,7 @@ namespace KApp {
 	using Karkinolution::Networking::ClientSide::World::Corpse;
 	using Karkinolution::Networking::ClientSide::World::Creature;
 	using Karkinolution::Networking::ClientSide::World::CreatureSpecies;
+	using Karkinolution::Networking::ClientSide::World::Event;
 	using Karkinolution::Networking::ClientSide::World::Gender;
 	using Karkinolution::Networking::ClientSide::World::OrganismId;
 	using Karkinolution::Networking::ClientSide::World::Soil;

@@ -2,30 +2,37 @@
 
 #include "app/errors.hpp"
 #include "app/logger.hpp"
+#include "app/world_types.hpp"
 #include "karkinolution/networking/client_side/client/client.hpp"
+#include "karkinolution/networking/client_side/client/protocol/events_queue.hpp"
 #include "karkinolution/world/world.hpp"
 #include "shared/math/units.hpp"
 
 #include <app/aliases.hpp>
 #include <app/commanders/concepts.hpp>
 #include <cassert>
+#include <chrono>
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <shared/ownership/unique_gift.hpp>
 #include <utility>
+#include <vector>
 
 namespace KApp {
 	class WorldEnvironment {
 		private:
 
 			SynchronizedEnvironment<Karkinolution::Networking::ClientSide::Client::RuntimeClient> environment;
+			Karkinolution::Networking::ClientSide::Protocol::EventReceiver                        event_receiver;
 
 		public:
 
 			WorldEnvironment()
 				: environment(std::make_unique<Karkinolution::Networking::ClientSide::Client::RuntimeClient>(
 					  Karkinolution::Networking::ClientSide::Client::Config{},
-					  "KApp client")) {
+					  "KApp client"))
+				, event_receiver(environment.take_world_receiver()) {
 
 				environment.connect();
 				const auto has_created =
@@ -64,6 +71,8 @@ namespace KApp {
 			std::optional<KShared::Ownership::GiftLease<World>>       take_current_world();
 
 			WorldResponseResult request_world_scope(const WorldRequestData &data);
+
+			std::vector<Event> pop_n_for(std::size_t n, std::chrono::milliseconds timeout);
 	};
 
 	static_assert(Commanders::CanHandleConnectionsAndRequestWorld<WorldEnvironment>);
