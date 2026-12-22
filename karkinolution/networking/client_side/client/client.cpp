@@ -165,6 +165,7 @@ namespace Karkinolution::Networking::ClientSide {
 				throw ClientError(message);
 			}
 			connected = true;
+			stopped_new_async_operations.store(false);
 			logger.log<LogLevel::Info>(
 				std::format("Client {} connected to {}:{}", get_nickname(), config.host, config.port));
 			asio::post(strand_, [this] {
@@ -176,6 +177,8 @@ namespace Karkinolution::Networking::ClientSide {
 				logger.log<LogLevel::Error>(
 					std::format("Client {} failed to complete the initial handshake", get_nickname()));
 				disconnect();
+				stop_new_async_operations();
+				wait_until_zero_async_operations();
 				throw ClientError("Failed to complete the initial system handshake");
 			}
 		}
@@ -446,6 +449,15 @@ namespace Karkinolution::Networking::ClientSide {
 		}
 
 		void Client::stop_new_async_operations() {
+			if (io_context_.stopped()) {
+				// The io_context has no running executor (e.g. during RuntimeClient teardown after runner.join()),
+				// so posting to the strand would never execute and future.get() would deadlock.
+				stopped_new_async_operations.store(true);
+				asio::error_code ec;
+				socket_.cancel(ec);
+				return;
+			}
+
 			auto promise = std::make_shared<std::promise<void>>();
 			auto future  = promise->get_future();
 
@@ -465,7 +477,7 @@ namespace Karkinolution::Networking::ClientSide {
 			, guard(io.get_executor())
 			, config(std::move(config))
 			, name(std::move(name))
-			, client(std::in_place, io, this->config, this->name)
+			, client(io, this->config, this->name)
 			, runner([this] {
 				io.run();
 			}) {}
@@ -479,7 +491,7 @@ namespace Karkinolution::Networking::ClientSide {
 		}
 
 		bool RuntimeClient::is_connected() const noexcept {
-			return client.has_value() && client->is_connected();
+			return client.is_connected();
 		}
 
 		bool RuntimeClient::connect() noexcept {
@@ -487,45 +499,43 @@ namespace Karkinolution::Networking::ClientSide {
 				if (is_connected()) {
 					return true;
 				}
-				client.emplace(io, config, name);
-				client->connect();
-				return client->is_connected();
+				client.connect();
+				return client.is_connected();
 			} catch (const std::exception &exception) {
-				client.reset();
+				if (client.is_connected()) {
+					client.disconnect();
+				}
+				client.stop_new_async_operations();
+				client.wait_until_zero_async_operations();
 				logger.log<LogLevel::Error>(
 					std::format("RuntimeClient {} failed to connect: {}", name, exception.what()));
 				return false;
 			} catch (...) {
-				client.reset();
+				if (client.is_connected()) {
+					client.disconnect();
+				}
+				client.stop_new_async_operations();
+				client.wait_until_zero_async_operations();
 				logger.log<LogLevel::Error>(std::format("RuntimeClient {} failed to connect: unknown exception", name));
 				return false;
 			}
 		}
 
 		bool RuntimeClient::has_event_receiver() const {
-			if (!client) {
-				throw ClientError{"RuntimeClient:has_event_receiver called with client disconnected"};
-			}
-			return client->has_event_receiver();
+			return client.has_event_receiver();
 		}
 
 		Protocol::EventReceiver RuntimeClient::take_world_receiver() {
-			if (!client) {
-				throw ClientError{"RuntimeClient::take_world_receiver called with client disconnected"};
-			}
-			return client->take_event_receiver();
+			return client.take_event_receiver();
 		}
 
 		bool RuntimeClient::disconnect() noexcept {
 			try {
-				if (client) {
-					if (client->is_connected()) {
-						client->disconnect();
-					}
-					client->stop_new_async_operations();
-					client->wait_until_zero_async_operations();
-					client.reset();
+				if (client.is_connected()) {
+					client.disconnect();
 				}
+				client.stop_new_async_operations();
+				client.wait_until_zero_async_operations();
 				return true;
 			} catch (const std::exception &exception) {
 				logger.log<LogLevel::Error>(
@@ -541,46 +551,46 @@ namespace Karkinolution::Networking::ClientSide {
 		SystemResponseResult RuntimeClient::pop_response_system_scope(RequestId id) {
 			Validator::validate_is_connected(*this);
 
-			return client->pop_response_system_scope(id);
+			return client.pop_response_system_scope(id);
 		}
 
 		SystemResponseResult RuntimeClient::request_system_scope(const SystemRequestData &data) {
 			Validator::validate_is_connected(*this);
 
-			return client->request_system_scope(data);
+			return client.request_system_scope(data);
 		}
 
 		RequestId RuntimeClient::handshake() {
 			Validator::validate_is_connected(*this);
 
-			return client->handshake();
+			return client.handshake();
 		}
 
 		SystemResponseResult RuntimeClient::handshake_and_await() {
 			Validator::validate_is_connected(*this);
 
-			return client->handshake_and_await();
+			return client.handshake_and_await();
 		}
 
 		RequestId RuntimeClient::send_without_waiting_system_scope(const SystemRequestData &data) {
 			Validator::validate_is_connected(*this);
 
-			return client->send_without_waiting_system_scope(data);
+			return client.send_without_waiting_system_scope(data);
 		}
 
 		WorldResponseResult RuntimeClient::pop_response_world_scope(Frames::World::RequestId id) {
 			Validator::validate_is_connected(*this);
-			return client->pop_response_world_scope(id);
+			return client.pop_response_world_scope(id);
 		}
 
 		WorldResponseResult RuntimeClient::request_world_scope(const WorldRequestData &data) {
 			Validator::validate_is_connected(*this);
-			return client->request_world_scope(data);
+			return client.request_world_scope(data);
 		}
 
 		Frames::World::RequestId RuntimeClient::send_without_waiting_world_scope(const WorldRequestData &data) {
 			Validator::validate_is_connected(*this);
-			return client->send_without_waiting_world_scope(data);
+			return client.send_without_waiting_world_scope(data);
 		}
 
 	} // namespace Client

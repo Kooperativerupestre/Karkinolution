@@ -243,12 +243,12 @@ namespace Karkinolution::Networking::ClientSide {
 				}
 
 				KShared::Core::Id::BaseIdType get_id() const {
-					return client->get_id();
+					return client.get_id();
 				}
 
 				/// Returns the active connection ID, or no value before connection or after disconnection.
 				std::optional<ConnectionId> get_connection_id() const {
-					return client ? client->get_connection_id() : std::nullopt;
+					return client.get_connection_id();
 				}
 
 				WorldResponseResult  request_world_scope(const WorldRequestData &data);
@@ -264,9 +264,9 @@ namespace Karkinolution::Networking::ClientSide {
 				SystemResponseResult pop_response_system_scope(RequestId id);
 
 
-				// Can only be called while the client is connected, and at most once.
+				// Can be called at most once.
 				bool has_event_receiver() const;
-				// Can only be called while the client is connected, and at most once.
+				// Can be called at most once.
 				Protocol::EventReceiver take_world_receiver();
 
 			private:
@@ -275,7 +275,7 @@ namespace Karkinolution::Networking::ClientSide {
 				asio::executor_work_guard<asio::io_context::executor_type> guard;
 				Config                                                     config;
 				std::string                                                name;
-				std::optional<Client>                                      client;
+				Client                                                     client;
 				std::thread                                                runner;
 		};
 
