@@ -20,3 +20,4 @@ a41f9083f136f2d32341b48c82f2a0ae36875df7 # style(apply): tests
 22aac1466f55c7ae7d5793f7bf4e61db9954564d # style(opsiamethystos): format list box files
 f134796cfce25198fc3d8b0ee4c77d27183fb72a # style(git): ignore formatted list box revision
 21585b9e0745cdf8029521746c12c01476d9908f # style(logging): format async worker error messages
+974cc877f417401efde25775def84f1d61b27a84 # style(client): format modified client and test files
