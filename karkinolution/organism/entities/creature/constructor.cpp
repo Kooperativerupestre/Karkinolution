@@ -24,9 +24,9 @@ namespace Karkinolution::Organisms::Entities::Creature::Constructor {
 		const auto        gender   = blueprint.gender.value_or(choose_random_gender());
 		const Vec2        position = blueprint.position.value_or(Vec2{0.0, 0.0});
 
-		const float initial_max_energy   = genome.calculate_embryo_average_max_energy();
-		const float initial_energy_value = initial_max_energy * NEONATE_FRACTION;
-		const float initial_max_reserved = cg.metabolism.max_reserved_energy * NEONATE_FRACTION;
+		const float initial_max_energy   = genome.creature_genome.metabolism.max_energy;
+		const float initial_energy_value = initial_max_energy * 0.7;
+		const float initial_max_reserved = cg.metabolism.max_reserved_energy * 0.7;
 
 		MetabolismPart metabolism{
 			Energy{initial_energy_value, initial_max_energy},
