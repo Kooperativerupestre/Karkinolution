@@ -1,0 +1,1 @@
+# Read and follow the instructions defined in the root `AGENTS.yaml`.
