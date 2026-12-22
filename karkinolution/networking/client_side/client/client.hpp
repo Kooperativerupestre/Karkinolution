@@ -1,31 +1,35 @@
 #pragma once
 
+#include "karkinolution/networking/asio_types.hpp"
 #include "karkinolution/networking/async_operations_running.hpp"
+#include "karkinolution/networking/client_side/client/protocol/events_queue.hpp"
 #include "karkinolution/networking/client_side/client/protocol_session.hpp"
-#include "karkinolution/networking/client_side/client/request_queue.hpp"
 #include "karkinolution/networking/client_side/error.hpp"
 #include "karkinolution/networking/connection_id.hpp"
 #include "karkinolution/networking/frame/system/contract.hpp"
 #include "karkinolution/networking/frame/system/core_aliases.hpp"
+#include "karkinolution/networking/frame/system/models.hpp"
+#include "karkinolution/networking/frame/world/core_aliases.hpp"
+#include "karkinolution/networking/frame/world/models.hpp"
 #include "karkinolution/networking/port.hpp"
 #include "karkinolution/networking/scope/layout.hpp"
-#include "shared/core/error.hpp"
 #include "shared/core/id.hpp"
 
+#include <array>
 #include <asio/buffer.hpp>
 #include <asio/executor_work_guard.hpp>
 #include <asio/io_context.hpp>
 #include <asio/ip/tcp.hpp>
 #include <asio/strand.hpp>
 #include <atomic>
-#include <cmath>
-#include <condition_variable>
-#include <karkinolution/networking/asio_types.hpp>
-#include <karkinolution/networking/frame/world/core_aliases.hpp>
-#include <mutex>
+#include <cstddef>
+#include <cstdint>
+#include <format>
 #include <optional>
+#include <span>
 #include <string>
 #include <thread>
+#include <variant>
 #include <vector>
 
 namespace Karkinolution::Networking::ClientSide {
@@ -67,7 +71,7 @@ namespace Karkinolution::Networking::ClientSide {
 
 			bool prepare_sending_state(Scope::Scope scope);
 
-			// retorna se realmente adicionou os novos bytes
+			// Returns whether the new bytes were actually appended.
 			bool enqueue_raw_bytes(std::span<const std::byte> new_bytes);
 
 			bool mark_as_finished();
@@ -102,18 +106,16 @@ namespace Karkinolution::Networking::ClientSide {
 
 				explicit Client(Karkinolution::Networking::IoContext &io,
 								Config                                config = {},
-								const std::string                    &name   = "Client")
-					: io_context_(io)
-					, socket_(io_context_)
-					, strand_(asio::make_strand(io_context_))
-					, config(config) {
-					id = client_count.fetch_add(1);
-				}
+								const std::string                    &name   = "Client");
 
 				~Client();
 
 				void connect();
 				void disconnect();
+
+				bool has_event_receiver() const;
+				// throws at the second call
+				Protocol::EventReceiver take_event_receiver();
 
 				[[nodiscard]]
 				bool is_connected() const noexcept {
@@ -253,6 +255,12 @@ namespace Karkinolution::Networking::ClientSide {
 
 				WorldResponseResult  pop_response_world_scope(RequestId id);
 				SystemResponseResult pop_response_system_scope(RequestId id);
+
+
+				// Can only be called while the client is connected, and at most once.
+				bool has_event_receiver() const;
+				// Can only be called while the client is connected, and at most once.
+				Protocol::EventReceiver take_world_receiver();
 
 			private:
 

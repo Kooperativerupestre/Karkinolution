@@ -1,8 +1,8 @@
 #pragma once
 
-#include "karkinolution/networking/client_side/client/pending_request.hpp"
-#include "karkinolution/networking/client_side/client/request_queue.hpp"
-#include "karkinolution/networking/client_side/error.hpp"
+#include "karkinolution/networking/client_side/client/abstract_session.hpp"
+#include "karkinolution/networking/client_side/client/protocol/event_receiver_slot.hpp"
+#include "karkinolution/networking/client_side/client/protocol/events_queue.hpp"
 #include "karkinolution/networking/frame/base/contract.hpp"
 #include "karkinolution/networking/frame/system/contract.hpp"
 #include "karkinolution/networking/frame/system/models.hpp"
@@ -11,12 +11,10 @@
 #include "karkinolution/networking/frame/world/models.hpp"
 #include "karkinolution/networking/scope/layout.hpp"
 #include "shared/binary/byte_range.hpp"
+#include "shared/functional/unreachable_or_throw.hpp"
 
-#include <cassert>
 #include <cstddef>
 #include <functional>
-#include <karkinolution/networking/client_side/client/abstract_session.hpp>
-#include <karkinolution/networking/client_side/client/protocol/events_queue.hpp>
 #include <optional>
 #include <span>
 #include <variant>
@@ -81,7 +79,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			SystemSession system_session;
 
 			// Whenever an event becomes ready in WorldSession, it must be moved here
-			EventsQueue events;
+			EventSender event_sender;
 
 			void server_receive(std::span<const std::byte> new_bytes);
 
@@ -153,7 +151,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 			void fail_pending_requests();
 
-			SimulationSessions() {}
+			SimulationSessions(EventSender &&event_sender);
 
 			void register_world_request(Frames::Base::RequestId id);
 
@@ -166,12 +164,6 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			std::optional<std::vector<std::byte>> pop_world_request_front();
 
 			std::optional<std::vector<std::byte>> pop_system_request_front();
-
-			std::optional<Frames::World::Interpreters::Models::Events::Event> pop_event();
-
-			constexpr std::size_t max_events_size() const {
-				return events.max_size();
-			}
 	};
 
 	class GenericRawFrame {
@@ -211,7 +203,12 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		private:
 
 			ReceivingFrameScopeState receiving_frame_state;
-			SimulationSessions       sessions;
+			// Declared before `sessions` because `SessionManager()` initializes `sessions` via
+			// `give_sender_and_store_receiver()`, which calls `event_receiver.construct(...)`.
+			// The event receiver is created in SessionManager to avoid adding complexity to the
+			// Client constructor, ensuring the client is always initialized with a valid channel.
+			EventReceiverSlot  event_receiver;
+			SimulationSessions sessions;
 
 			// returns whether it set the scope or not
 			bool set_current_scope(std::byte byte);
@@ -227,6 +224,9 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			// look only at the buffer. If it returns null, it means there was no current scope
 			std::optional<BufferExistence> has_frame_on_current_scoped_session();
 
+			// Must only be called in the constructor; initializes the channel, stores the receiver,
+			// and returns the sender.
+			EventSender give_sender_and_store_receiver();
 
 		public:
 
@@ -250,7 +250,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 			void register_system_request(Frames::Base::RequestId id);
 
-			SessionManager() {}
+			SessionManager(EventSender &&event_sender);
 
 			void fail_pending_requests();
 
@@ -265,6 +265,12 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			GenericRawFrame pop_request_front();
 
 			std::optional<Frames::World::Interpreters::Models::Events::Event> pop_event();
+
+
+			// throws at the second call
+			EventReceiver take_event_receiver();
+			bool          has_event_receiver() const;
+			SessionManager();
 	};
 
 

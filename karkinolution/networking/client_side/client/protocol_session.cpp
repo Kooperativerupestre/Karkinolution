@@ -3,19 +3,26 @@
 #include "karkinolution/networking/client_side/client/protocol_session.hpp"
 
 #include "karkinolution/logger.hpp"
+#include "karkinolution/networking/client_side/client/protocol/events_queue.hpp"
+#include "karkinolution/networking/client_side/error.hpp"
 #include "karkinolution/networking/frame/base/contract.hpp"
+#include "karkinolution/networking/frame/system/parser/internal.hpp"
+#include "karkinolution/networking/frame/system/parser/parser.hpp"
 #include "karkinolution/networking/frame/world/core_aliases.hpp"
 #include "karkinolution/networking/frame/world/models.hpp"
 #include "karkinolution/networking/frame/world/parser/internal.hpp"
 #include "karkinolution/networking/frame/world/parser/parser.hpp"
+#include "karkinolution/networking/scope/parser.hpp"
 #include "shared/functional/unreachable_or_throw.hpp"
 
+#include <cassert>
 #include <format>
-#include <karkinolution/networking/scope/parser.hpp>
-#include <shared/core/error.hpp>
+#include <utility>
 
 namespace Karkinolution::Networking::ClientSide::Protocol {
 
+
+	// WorldSession
 	BufferExistence WorldSession::has_frame() const {
 		return has_frame_();
 	}
@@ -28,6 +35,8 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		return get_end_of_frame_(new_bytes);
 	}
 
+	// SystemSession
+
 	BufferExistence SystemSession::has_frame() const {
 		return has_frame_();
 	}
@@ -39,6 +48,8 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 	std::optional<Frames::EndOfFrame> SystemSession::get_end_of_frame(std::span<const std::byte> new_bytes) {
 		return get_end_of_frame_(new_bytes);
 	}
+
+	// ReceivingFrameScopeState
 
 	std::optional<Scope::Scope> ReceivingFrameScopeState::current_scope() const {
 		return current_scope_;
@@ -71,6 +82,11 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		return true;
 	}
 
+	// SimulationSessions
+
+	SimulationSessions::SimulationSessions(EventSender &&event_sender)
+		: event_sender(std::move(event_sender)) {}
+
 	void SimulationSessions::server_receive(std::span<const std::byte> new_bytes) {
 		system_session.receive(new_bytes);
 	}
@@ -86,7 +102,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			const auto type = Frames::World::Parser::Internal::get_type(raw_frame.value());
 
 			if (type == Frames::World::BinaryTypes::Event) {
-				events.push(raw_frame.value());
+				event_sender.push(raw_frame.value());
 				continue;
 			}
 
@@ -392,12 +408,22 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		return GenericRawFrame();
 	}
 
-	std::optional<Frames::World::Interpreters::Models::Events::Event> SimulationSessions::pop_event() {
-		return events.pop();
+	EventReceiver SessionManager::take_event_receiver() {
+		return event_receiver.take();
 	}
 
-	std::optional<Frames::World::Interpreters::Models::Events::Event> SessionManager::pop_event() {
-		return sessions.pop_event();
+	bool SessionManager::has_event_receiver() const {
+		return event_receiver.has_value();
 	}
 
+	EventSender SessionManager::give_sender_and_store_receiver() {
+		auto chanel = make_event_channel();
+
+		event_receiver.construct(std::move(chanel.second));
+
+		return std::move(chanel.first);
+	}
+
+	SessionManager::SessionManager()
+		: sessions(give_sender_and_store_receiver()) {}
 } // namespace Karkinolution::Networking::ClientSide::Protocol

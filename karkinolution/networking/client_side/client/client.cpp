@@ -5,6 +5,7 @@
 #include "karkinolution/logger.hpp"
 #include "karkinolution/networking/client_side/client/alias.hpp"
 #include "karkinolution/networking/client_side/client/pending_request.hpp"
+#include "karkinolution/networking/client_side/client/protocol/events_queue.hpp"
 #include "karkinolution/networking/client_side/client/protocol_session.hpp"
 #include "karkinolution/networking/client_side/error.hpp"
 #include "karkinolution/networking/frame/system/contract.hpp"
@@ -14,13 +15,16 @@
 #include <asio/connect.hpp>
 #include <asio/post.hpp>
 #include <asio/write.hpp>
+#include <cassert>
 #include <chrono>
 #include <exception>
 #include <format>
+#include <future>
 #include <karkinolution/networking/asio_types.hpp>
 #include <karkinolution/networking/frame/system/motor.hpp>
 #include <karkinolution/networking/frame/world/motor.hpp>
 #include <karkinolution/networking/scope/motor.hpp>
+#include <memory>
 #include <shared/functional/scope_guard.hpp>
 #include <thread>
 
@@ -85,6 +89,15 @@ namespace Karkinolution::Networking::ClientSide {
 	}
 
 	namespace Client {
+
+		Client::Client(Karkinolution::Networking::IoContext &io, Config config, const std::string &name)
+			: name(name)
+			, config(std::move(config))
+			, io_context_(io)
+			, strand_(asio::make_strand(io_context_))
+			, socket_(io_context_) {
+			id = client_count.fetch_add(1);
+		}
 
 		Client::~Client() {
 			stop_new_async_operations();
@@ -411,6 +424,14 @@ namespace Karkinolution::Networking::ClientSide {
 			}
 		}
 
+		bool Client::has_event_receiver() const {
+			return session.has_event_receiver();
+		}
+
+		Protocol::EventReceiver Client::take_event_receiver() {
+			return session.take_event_receiver();
+		}
+
 		void Client::stop_new_async_operations() {
 			auto promise = std::make_shared<std::promise<void>>();
 			auto future  = promise->get_future();
@@ -423,6 +444,8 @@ namespace Karkinolution::Networking::ClientSide {
 			});
 			future.get();
 		}
+
+		// RuntimeClient
 
 		RuntimeClient::RuntimeClient(Config config, std::string name)
 			: io()
@@ -464,6 +487,20 @@ namespace Karkinolution::Networking::ClientSide {
 				logger.log<LogLevel::Error>(std::format("RuntimeClient {} failed to connect: unknown exception", name));
 				return false;
 			}
+		}
+
+		bool RuntimeClient::has_event_receiver() const {
+			if (!client) {
+				throw ClientError{"RuntimeClient:has_event_receiver called with client disconnected"};
+			}
+			return client->has_event_receiver();
+		}
+
+		Protocol::EventReceiver RuntimeClient::take_world_receiver() {
+			if (!client) {
+				throw ClientError{"RuntimeClient::take_world_receiver called with client disconnected"};
+			}
+			return client->take_event_receiver();
 		}
 
 		bool RuntimeClient::disconnect() noexcept {

@@ -68,3 +68,14 @@ TEST_F(ClientTest, PendingRequestFailsWhenServerDrops) {
 	}
 	EXPECT_TRUE(failed);
 }
+
+TEST_F(ClientTest, take_event_receiver_returns_receiver_once_and_throws_on_second_call) {
+	KarkinolutionClient client{
+		io,
+		Karkinolution::Networking::ClientSide::Client::Config{.host = "127.0.0.1", .port = server.port()}};
+
+	EXPECT_TRUE(client.has_event_receiver());
+	(void)client.take_event_receiver();
+	EXPECT_FALSE(client.has_event_receiver());
+	EXPECT_THROW((void)client.take_event_receiver(), ClientError);
+}
