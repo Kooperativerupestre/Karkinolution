@@ -30,7 +30,7 @@
 
 namespace Karkinolution::Networking::ClientSide {
 
-	void SendingState::reset_() {
+	void SendingState::reset() {
 		raw_frame_.reset();
 		is_sending_ = false;
 		scope_.reset();
@@ -45,7 +45,7 @@ namespace Karkinolution::Networking::ClientSide {
 		if (!has_finished_.value_or(false)) {
 			return false;
 		}
-		reset_();
+		reset();
 		return true;
 	}
 
@@ -114,6 +114,12 @@ namespace Karkinolution::Networking::ClientSide {
 			disconnect();
 		}
 
+		void Client::reset() {
+			sending_state.reset();
+			session.reset();
+			connection_id.reset();
+		}
+
 		void Client::disconnect() {
 			asio::post(strand_, [this] {
 				asio::error_code ec;
@@ -123,7 +129,7 @@ namespace Karkinolution::Networking::ClientSide {
 					connection_id.reset();
 					logger.log<LogLevel::Info>(std::format("Client {} disconnected", get_nickname()));
 				}
-				session.fail_pending_requests();
+				reset();
 			});
 		}
 
@@ -359,9 +365,16 @@ namespace Karkinolution::Networking::ClientSide {
 											}};
 											if (error) {
 												if (error == asio::error::operation_aborted) {
+													sending_state.reset();
 													return;
 												}
 												on_error(error.message());
+												return;
+											}
+											if (!connected) {
+												// `disconnect()` may have already run `reset()` on the strand while
+												// this `async_write` was completing, so `sending_state` can already be cleared.
+												sending_state.reset();
 												return;
 											}
 											const auto has_reseted = sending_state.reset_if_finished();

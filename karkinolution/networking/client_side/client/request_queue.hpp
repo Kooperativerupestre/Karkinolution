@@ -25,5 +25,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			bool add(std::span<const std::byte> bytes);
 
 			std::optional<std::vector<std::byte>> pop_front();
+
+			void clear();
 	};
 } // namespace Karkinolution::Networking::ClientSide::Protocol

@@ -7,11 +7,16 @@
 #include <karkinolution/networking/scope/layout.hpp>
 #include <optional>
 
+namespace Karkinolution::Testing::Brokers::Networking {
+	class ClientAccess;
+}
+
 namespace Karkinolution::Networking::ClientSide::Protocol {
 	using BufferExistence = Frames::FrameExistence;
 
 	// AbstractSession provides a way of synchronize pending request responses and raw requests
 	template <typename Response, Scope::Scope scope> class AbstractSession {
+			friend class Karkinolution::Testing::Brokers::Networking::ClientAccess;
 
 
 		public:
@@ -84,6 +89,14 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 			void fail_pending_requests() {
 				pendings.fail_all_by_disconnection();
+			}
+
+			void reset() {
+				// Do not clear `pendings` here: `send_without_waiting_*` callers still need their
+				// request IDs in the map to observe `RequestFailure::DISCONNECTION` via `pop_response`.
+				pendings.fail_all_by_disconnection();
+				incoming_responses.clear();
+				requests.clear();
 			}
 
 			bool deliver_response(const Response &response, RequestId request_id) {

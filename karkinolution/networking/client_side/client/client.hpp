@@ -32,6 +32,10 @@
 #include <variant>
 #include <vector>
 
+namespace Karkinolution::Testing::Brokers::Networking {
+	class ClientAccess;
+}
+
 namespace Karkinolution::Networking::ClientSide {
 	using RequestId       = Karkinolution::Networking::Frames::World::RequestId;
 	using RequestSubTypes = Karkinolution::Networking::Frames::World::RequestSubTypes;
@@ -47,11 +51,11 @@ namespace Karkinolution::Networking::ClientSide {
 			// bytes.
 			std::optional<Scope::Scope> scope_;
 
-			void reset_();
-
 		public:
 
 			explicit operator bool() const noexcept;
+
+			void reset();
 
 			bool constexpr is_sending() const noexcept {
 				return is_sending_;
@@ -102,6 +106,7 @@ namespace Karkinolution::Networking::ClientSide {
 		using SystemResponseResult = Protocol::SessionManager::SystemResponseResult;
 
 		class Client {
+				friend class Karkinolution::Testing::Brokers::Networking::ClientAccess;
 			public:
 
 				explicit Client(Karkinolution::Networking::IoContext &io,
@@ -175,6 +180,8 @@ namespace Karkinolution::Networking::ClientSide {
 				void on_error(const std::string &nessage);
 				void receive();
 				void send();
+				/// Clears the connection state for any new data it may receive.
+				void reset();
 
 
 				KShared::Core::Id::BaseIdType id;

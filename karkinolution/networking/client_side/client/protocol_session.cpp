@@ -194,6 +194,11 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 		world_session.fail_pending_requests();
 	}
 
+	void SimulationSessions::reset() {
+		system_session.reset();
+		world_session.reset();
+	}
+
 	void SimulationSessions::register_world_request(Frames::Base::RequestId id) {
 		return world_session.register_request(id);
 	}
@@ -374,6 +379,11 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 	void SessionManager::fail_pending_requests() {
 		sessions.fail_pending_requests();
+	}
+
+	void SessionManager::reset() {
+		receiving_frame_state.reset();
+		sessions.reset();
 	}
 
 	void SessionManager::enqueue_world_request(std::span<const std::byte> new_request) {

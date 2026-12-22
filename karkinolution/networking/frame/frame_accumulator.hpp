@@ -44,6 +44,10 @@ namespace Karkinolution::Networking::Frames {
 
 			FrameAccumulator() {}
 
+			void clear() {
+				buffer.clear();
+			}
+
 			bool constexpr empty() const {
 				return buffer.empty();
 			}

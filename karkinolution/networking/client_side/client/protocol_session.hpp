@@ -20,6 +20,10 @@
 #include <variant>
 #include <vector>
 
+namespace Karkinolution::Testing::Brokers::Networking {
+	class ClientAccess;
+}
+
 namespace Karkinolution::Networking::ClientSide::Protocol {
 
 
@@ -63,6 +67,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 	};
 
 	class SimulationSessions {
+			friend class Karkinolution::Testing::Brokers::Networking::ClientAccess;
 		public:
 
 			using WorldResponseResult  = WorldSession::ResponseResult;
@@ -151,6 +156,8 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 			void fail_pending_requests();
 
+			void reset();
+
 			SimulationSessions(EventSender &&event_sender);
 
 			void register_world_request(Frames::Base::RequestId id);
@@ -194,6 +201,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 	};
 
 	class SessionManager {
+			friend class Karkinolution::Testing::Brokers::Networking::ClientAccess;
 		public:
 
 
@@ -253,6 +261,8 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 			SessionManager(EventSender &&event_sender);
 
 			void fail_pending_requests();
+
+			void reset();
 
 			void enqueue_world_request(std::span<const std::byte> new_request);
 
