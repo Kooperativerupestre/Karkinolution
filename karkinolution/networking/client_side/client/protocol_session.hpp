@@ -22,7 +22,7 @@
 
 namespace Karkinolution::Testing::Brokers::Networking {
 	class ClientAccess;
-}
+} // namespace Karkinolution::Testing::Brokers::Networking
 
 namespace Karkinolution::Networking::ClientSide::Protocol {
 
@@ -68,6 +68,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 	class SimulationSessions {
 			friend class Karkinolution::Testing::Brokers::Networking::ClientAccess;
+
 		public:
 
 			using WorldResponseResult  = WorldSession::ResponseResult;
@@ -202,6 +203,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 
 	class SessionManager {
 			friend class Karkinolution::Testing::Brokers::Networking::ClientAccess;
+
 		public:
 
 

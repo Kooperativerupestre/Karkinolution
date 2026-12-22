@@ -34,7 +34,7 @@
 
 namespace Karkinolution::Testing::Brokers::Networking {
 	class ClientAccess;
-}
+} // namespace Karkinolution::Testing::Brokers::Networking
 
 namespace Karkinolution::Networking::ClientSide {
 	using RequestId       = Karkinolution::Networking::Frames::World::RequestId;
@@ -107,6 +107,7 @@ namespace Karkinolution::Networking::ClientSide {
 
 		class Client {
 				friend class Karkinolution::Testing::Brokers::Networking::ClientAccess;
+
 			public:
 
 				explicit Client(Karkinolution::Networking::IoContext &io,

@@ -109,8 +109,9 @@ TEST_F(ClientTest, runtime_client_event_channel_remains_valid_across_disconnect_
 	const auto events = receiver.pop_n_for(1, std::chrono::milliseconds(500));
 	ASSERT_EQ(events.size(), 1U);
 	EXPECT_EQ(events[0].creation_number(), 5);
-	const auto &death = std::get<Karkinolution::Networking::Frames::World::Interpreters::Models::Events::DeathEvent::Death>(
-		events[0].value());
+	const auto &death =
+		std::get<Karkinolution::Networking::Frames::World::Interpreters::Models::Events::DeathEvent::Death>(
+			events[0].value());
 	EXPECT_EQ(death.tick_that_happened, 88);
 	EXPECT_EQ(death.id, 321);
 }

@@ -9,7 +9,7 @@
 
 namespace Karkinolution::Testing::Brokers::Networking {
 	class ClientAccess;
-}
+} // namespace Karkinolution::Testing::Brokers::Networking
 
 namespace Karkinolution::Networking::ClientSide::Protocol {
 	using BufferExistence = Frames::FrameExistence;

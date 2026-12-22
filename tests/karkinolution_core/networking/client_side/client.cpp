@@ -1,3 +1,5 @@
+#include "karkinolution/testing/brokers/client.hpp"
+
 #include "karkinolution/networking/client_side/client/alias.hpp"
 #include "karkinolution/networking/client_side/error.hpp"
 #include "karkinolution/networking/frame/world/contract.hpp"
@@ -5,7 +7,6 @@
 #include "karkinolution/networking/frame/world/parser/parser.hpp"
 #include "karkinolution/networking/scope/motor.hpp"
 #include "karkinolution/organism/entities/identity.hpp"
-#include "karkinolution/testing/brokers/client.hpp"
 #include "karkinolution/testing/helpers/frame.hpp"
 #include "karkinolution/world/events/event.hpp"
 #include "shared/binary/byte_utils.hpp"
@@ -153,7 +154,8 @@ TEST_F(ClientTest, client_reset_clears_transport_and_session_state_while_preserv
 	auto &manager = ClientAccess::session(client);
 	manager.register_world_request(7);
 	manager.enqueue_world_request(std::array{std::byte{0x01}, std::byte{0x02}});
-	manager.receive(std::array{static_cast<std::byte>(Karkinolution::Networking::Scope::Scope::WORLD), std::byte{0x05}});
+	manager.receive(
+		std::array{static_cast<std::byte>(Karkinolution::Networking::Scope::Scope::WORLD), std::byte{0x05}});
 	ClientAccess::connection_id(client) = 42;
 
 	ClientAccess::reset(client);

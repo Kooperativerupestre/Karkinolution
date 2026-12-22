@@ -376,7 +376,8 @@ namespace Karkinolution::Networking::ClientSide {
 											}
 											if (!connected) {
 												// `disconnect()` may have already run `reset()` on the strand while
-												// this `async_write` was completing, so `sending_state` can already be cleared.
+												// this `async_write` was completing, so `sending_state` can already be
+												// cleared.
 												sending_state.reset();
 												return;
 											}

@@ -32,7 +32,7 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 	}
 
 	void RequestQueue::clear() {
-		std::lock_guard lock{mutex};
+		std::lock_guard                    lock{mutex};
 		std::queue<std::vector<std::byte>> empty;
 		std::swap(queue, empty);
 	}
