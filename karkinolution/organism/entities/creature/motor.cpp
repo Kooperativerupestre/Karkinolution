@@ -95,6 +95,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 
 		grow(creature);
 
+		creature.body.metabolism.energy -= 0.5;
+
 		if (creature.body.reproduction.state.is_pregnant()) {
 			Reproduction::State::Motor::run(creature);
 		}
