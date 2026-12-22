@@ -28,9 +28,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 
 		const NormalizedValue<float> remaining = 1.0f - metabolism.energy.max() / max_energy;
 
-		const GrowthRate growth = metabolism_genome.growth_rates.max_energy;
 
-		const float gain = remaining.value() * max_energy * growth.value;
+		const float gain = remaining.value() * max_energy * 0.2f;
 
 		const float reserved_energy_cost = gain;
 
@@ -45,9 +44,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 
 		const NormalizedValue<float> remaining = 1.0f - metabolism.reserved.max() / max_reserved_energy;
 
-		const GrowthRate growth = metabolism_genome.growth_rates.max_reserved_energy;
 
-		const float gain = remaining.value() * max_reserved_energy * growth.value;
+		const float gain = remaining.value() * max_reserved_energy * 0.2f;
 
 		const float reserved_energy_cost = gain;
 

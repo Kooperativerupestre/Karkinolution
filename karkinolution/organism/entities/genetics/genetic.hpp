@@ -21,25 +21,16 @@ namespace Karkinolution {
 		namespace Entities {
 			namespace Genetic {
 
-				enum class Resource : uint8_t {
-					RESERVED_ENERGY
-				};
 
 				namespace CreatureGenomes {
 
 					namespace Metabolism {
 
-						struct GrowthRates {
-								GrowthRate max_energy;
-								GrowthRate energy;
-								GrowthRate max_reserved_energy;
-						};
 
 						struct MetabolismGenome {
 								float          max_energy;
 								float          max_reserved_energy;
 								Creature::Diet diet;
-								GrowthRates    growth_rates;
 						};
 
 					} // namespace Metabolism
@@ -47,16 +38,12 @@ namespace Karkinolution {
 					// 3.2: Vital
 					namespace Vital {
 
-						struct GrowthRates {
-								GrowthRate life;
-						};
 
 						struct VitalGenome {
-								float       max_life;
-								Immunity    average_immunity;
-								Health      average_health;
-								Age         average_age;
-								GrowthRates growth_rates;
+								float    max_life;
+								Immunity average_immunity;
+								Health   average_health;
+								Age      average_age;
 						};
 
 					} // namespace Vital

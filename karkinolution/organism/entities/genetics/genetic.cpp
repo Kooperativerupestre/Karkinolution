@@ -44,29 +44,28 @@ namespace Karkinolution::Organisms::Entities::Genetic {
 		using namespace CreatureGenomes;
 		creature_genomes.add(
 			Creature::CreatureSpecies::CROCODILE,
-			CreatureGenome{.metabolism =
-							   Metabolism::MetabolismGenome{
-								   .max_energy          = 100.0f,
-								   .max_reserved_energy = 40.0f,
-								   .diet = Creature::Diet{NormalizedValue<float>{0.05f}, NormalizedValue<float>{0.85f}},
-								   .growth_rates = Metabolism::GrowthRates{.max_energy          = 0.30f,
-																		   .energy              = 0.45f,
-																		   .max_reserved_energy = 0.25f}},
-						   .vital = Vital::VitalGenome{.max_life         = 100.0f,
-													   .average_immunity = Immunity{0.65f},
-													   .average_health   = Health{0.85f},
-													   .average_age      = Age{50.0f},
-													   .growth_rates     = Vital::GrowthRates{.life = 0.30f}},
+			CreatureGenome{
+				.metabolism = Metabolism::MetabolismGenome{.max_energy          = 100.0f,
+														   .max_reserved_energy = 40.0f,
+														   .diet = Creature::Diet{NormalizedValue<float>{0.05f},
+																				  NormalizedValue<float>{0.85f}}},
+				.vital =
+					Vital::VitalGenome{
+						.max_life         = 100.0f,
+						.average_immunity = Immunity{0.65f},
+						.average_health   = Health{0.85f},
+						.average_age      = Age{50.0f},
+					},
 
-						   .morphology   = Morphology::MorphologyGenome{.average_width  = Width{2.20f},
-																		.average_height = Height{0.80f},
-																		.average_mass   = Mass{1.25f}},
-						   .reproductive = Reproduction::ReproductiveGenome{.reproductive_way_genome =
-																				Reproduction::OviparousOrganismGenome{},
-																			.average_children_count  = 40,
-																			.average_gestation_limit = 0,
-																			.fertility_limit         = 2,
-																			.reproduction_cost       = 0.25f}});
+				.morphology = Morphology::MorphologyGenome{.average_width  = Width{2.20f},
+														   .average_height = Height{0.80f},
+														   .average_mass   = Mass{1.25f}},
+				.reproductive =
+					Reproduction::ReproductiveGenome{.reproductive_way_genome = Reproduction::OviparousOrganismGenome{},
+													 .average_children_count  = 40,
+													 .average_gestation_limit = 0,
+													 .fertility_limit         = 2,
+													 .reproduction_cost       = 0.25f}});
 
 		creature_genomes.add(
 			Creature::CreatureSpecies::CROCODILE,
@@ -94,31 +93,27 @@ namespace Karkinolution::Organisms::Entities::Genetic {
 		using namespace CreatureGenomes;
 		genome_database.add(
 			Creature::CreatureSpecies::FISH,
-			CreatureGenome{.metabolism =
-							   Metabolism::MetabolismGenome{
-								   .max_energy          = 10.0f,
-								   .max_reserved_energy = 4.0f,
-								   .diet = Creature::Diet{NormalizedValue<float>{0.20f}, NormalizedValue<float>{0.70f}},
-								   .growth_rates = Metabolism::GrowthRates{.max_energy          = 0.55f,
-																		   .energy              = 0.70f,
-																		   .max_reserved_energy = 0.45f}},
-						   .vital = Vital::VitalGenome{.max_life         = 9.0f,
-													   .average_immunity = Immunity{0.35f},
-													   .average_health   = Health{0.45f},
-													   .average_age      = Age{10.0f},
-													   .growth_rates     = Vital::GrowthRates{.life = 0.50f}},
-						   .morphology =
-							   Morphology::MorphologyGenome{
-								   .average_width  = Width{1.20f},
-								   .average_height = Height{0.45f},
-								   .average_mass   = Mass{1.0f},
-							   },
-						   .reproductive = Reproduction::ReproductiveGenome{.reproductive_way_genome =
-																				Reproduction::OviparousOrganismGenome{},
-																			.average_children_count  = 1000,
-																			.average_gestation_limit = 0,
-																			.fertility_limit         = 10,
-																			.reproduction_cost       = 0.05f}});
+			CreatureGenome{
+				.metabolism = Metabolism::MetabolismGenome{.max_energy          = 10.0f,
+														   .max_reserved_energy = 4.0f,
+														   .diet = Creature::Diet{NormalizedValue<float>{0.20f},
+																				  NormalizedValue<float>{0.70f}}},
+				.vital      = Vital::VitalGenome{.max_life         = 9.0f,
+												 .average_immunity = Immunity{0.35f},
+												 .average_health   = Health{0.45f},
+												 .average_age      = Age{10.0f}},
+				.morphology =
+					Morphology::MorphologyGenome{
+						.average_width  = Width{1.20f},
+						.average_height = Height{0.45f},
+						.average_mass   = Mass{1.0f},
+					},
+				.reproductive =
+					Reproduction::ReproductiveGenome{.reproductive_way_genome = Reproduction::OviparousOrganismGenome{},
+													 .average_children_count  = 1000,
+													 .average_gestation_limit = 0,
+													 .fertility_limit         = 10,
+													 .reproduction_cost       = 0.05f}});
 
 		genome_database.add(Creature::CreatureSpecies::FISH,
 							EmbryoGenome{.body       = Genetic::EmbryoGenomes::BodyGenome{.average_max_energy = 0.35f,
@@ -143,30 +138,24 @@ namespace Karkinolution::Organisms::Entities::Genetic {
 
 		genome_database.add(
 			Creature::CreatureSpecies::CRAB,
-			CreatureGenome{.metabolism =
-							   Metabolism::MetabolismGenome{
-								   .max_energy          = 40.0f,
-								   .max_reserved_energy = 15.0f,
-								   .diet = Creature::Diet{NormalizedValue<float>{0.45f}, NormalizedValue<float>{0.35f}},
-								   .growth_rates = Metabolism::GrowthRates{.max_energy          = 0.40f,
-																		   .energy              = 0.60f,
-																		   .max_reserved_energy = 0.35f}},
-						   .vital        = Vital::VitalGenome{.max_life         = 30.0f,
-															  .average_immunity = Immunity{0.45f},
-															  .average_health   = Health{0.55f},
-															  .average_age      = Age{30.0f},
-
-
-															  .growth_rates = Vital::GrowthRates{.life = 0.40f}},
-						   .morphology   = Morphology::MorphologyGenome{.average_width  = Width{1.40f},
-																		.average_height = Height{0.55f},
-																		.average_mass   = Mass{1.10f}},
-						   .reproductive = Reproduction::ReproductiveGenome{.reproductive_way_genome =
-																				Reproduction::OviparousOrganismGenome{},
-																			.average_children_count  = 1000000,
-																			.average_gestation_limit = 0,
-																			.fertility_limit         = 20,
-																			.reproduction_cost       = 0.03f}});
+			CreatureGenome{
+				.metabolism = Metabolism::MetabolismGenome{.max_energy          = 40.0f,
+														   .max_reserved_energy = 15.0f,
+														   .diet = Creature::Diet{NormalizedValue<float>{0.45f},
+																				  NormalizedValue<float>{0.35f}}},
+				.vital      = Vital::VitalGenome{.max_life         = 30.0f,
+												 .average_immunity = Immunity{0.45f},
+												 .average_health   = Health{0.55f},
+												 .average_age      = Age{30.0f}},
+				.morphology = Morphology::MorphologyGenome{.average_width  = Width{1.40f},
+														   .average_height = Height{0.55f},
+														   .average_mass   = Mass{1.10f}},
+				.reproductive =
+					Reproduction::ReproductiveGenome{.reproductive_way_genome = Reproduction::OviparousOrganismGenome{},
+													 .average_children_count  = 1000000,
+													 .average_gestation_limit = 0,
+													 .fertility_limit         = 20,
+													 .reproduction_cost       = 0.03f}});
 
 		genome_database.add(Creature::CreatureSpecies::CRAB,
 							EmbryoGenome{.body       = Genetic::EmbryoGenomes::BodyGenome{.average_max_energy = 0.45f,
@@ -191,31 +180,27 @@ namespace Karkinolution::Organisms::Entities::Genetic {
 
 		genome_database.add(
 			Creature::CreatureSpecies::HIPPOPOTAMUS,
-			CreatureGenome{.metabolism =
-							   Metabolism::MetabolismGenome{
-								   .max_energy          = 85.0f,
-								   .max_reserved_energy = 35.0f,
-								   .diet = Creature::Diet{NormalizedValue<float>{0.80f}, NormalizedValue<float>{0.05f}},
-								   .growth_rates = Metabolism::GrowthRates{.max_energy          = 0.25f,
-																		   .energy              = 0.35f,
-																		   .max_reserved_energy = 0.20f}},
-						   .vital = Vital::VitalGenome{.max_life         = 150.0f,
-													   .average_immunity = Immunity{0.70f},
-													   .average_health   = Health{0.90f},
-													   .average_age      = Age{60.0f},
-													   .growth_rates     = Vital::GrowthRates{.life = 0.25f}},
-						   .morphology =
-							   Morphology::MorphologyGenome{
-								   .average_width  = Width{1.80f},
-								   .average_height = Height{1.30f},
-								   .average_mass   = Mass{1.60f},
-							   },
-						   .reproductive = Reproduction::ReproductiveGenome{
-							   .reproductive_way_genome = Reproduction::ViviparousOrganismGenome{},
-							   .average_children_count  = 1,
-							   .average_gestation_limit = 8,
-							   .fertility_limit         = 1,
-							   .reproduction_cost       = 0.35f}});
+			CreatureGenome{
+				.metabolism = Metabolism::MetabolismGenome{.max_energy          = 85.0f,
+														   .max_reserved_energy = 35.0f,
+														   .diet = Creature::Diet{NormalizedValue<float>{0.80f},
+																				  NormalizedValue<float>{0.05f}}},
+				.vital      = Vital::VitalGenome{.max_life         = 150.0f,
+												 .average_immunity = Immunity{0.70f},
+												 .average_health   = Health{0.90f},
+												 .average_age      = Age{60.0f}},
+				.morphology =
+					Morphology::MorphologyGenome{
+						.average_width  = Width{1.80f},
+						.average_height = Height{1.30f},
+						.average_mass   = Mass{1.60f},
+					},
+				.reproductive = Reproduction::ReproductiveGenome{.reproductive_way_genome =
+																	 Reproduction::ViviparousOrganismGenome{},
+																 .average_children_count  = 1,
+																 .average_gestation_limit = 8,
+																 .fertility_limit         = 1,
+																 .reproduction_cost       = 0.35f}});
 
 		genome_database.add(Creature::CreatureSpecies::HIPPOPOTAMUS,
 							EmbryoGenome{.body       = Genetic::EmbryoGenomes::BodyGenome{.average_max_energy = 0.65f,

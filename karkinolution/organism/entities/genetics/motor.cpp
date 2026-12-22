@@ -24,9 +24,6 @@ namespace Karkinolution::Organisms::Entities::Genetic {
 		using ReproductionOviparous  = CreatureGenomes::Reproduction::OviparousOrganismGenome;
 		using ReproductionViviparous = CreatureGenomes::Reproduction::ViviparousOrganismGenome;
 
-		using MetabolismGrowthRates = CreatureGenomes::Metabolism::GrowthRates;
-		using VitalGrowthRates      = CreatureGenomes::Vital::GrowthRates;
-
 		CreatureMorphologyGenome
 		scramble(std::mt19937_64 &engine, const CreatureMorphologyGenome &g1, const CreatureMorphologyGenome &g2) {
 
@@ -91,28 +88,6 @@ namespace Karkinolution::Organisms::Entities::Genetic {
 				 const CreatureGenomes::Metabolism::MetabolismGenome &g2) {
 
 
-			auto new_growth_rates = MetabolismGrowthRates{
-				.max_energy = Disturbs::scramble(engine,
-												 g1.growth_rates.max_energy.value,
-												 g2.growth_rates.max_energy.value,
-												 Disturbs::ScrambleContext{.max_base            = 1.15f,
-																		   .min_base            = 0.85f,
-																		   .distance_multiplier = 0.7f,
-																		   .inheritance_bias    = 1.0f / 1.9f,
-																		   .mutations_counts    = 2}),
-				.energy     = Disturbs::scramble(
-                    engine,
-                    g1.growth_rates.energy.value,
-                    g2.growth_rates.energy.value,
-                    Disturbs::ScrambleContext{.max_base            = 1.15f,
-												  .min_base            = 0.85f,
-												  .distance_multiplier = Disturbs::MEDIUM_DISTANCE_MULTIPLIER,
-												  .inheritance_bias    = 1.0f / 2.1f}),
-				.max_reserved_energy = Disturbs::scramble(engine,
-														  g1.growth_rates.max_reserved_energy.value,
-														  g2.growth_rates.max_reserved_energy.value,
-														  Disturbs::StandardContexts::metabolism_growth_rates)};
-
 			return CreatureGenomes::Metabolism::MetabolismGenome{
 				.max_energy = Disturbs::scramble(
 					engine,
@@ -124,8 +99,7 @@ namespace Karkinolution::Organisms::Entities::Genetic {
 					g1.max_reserved_energy,
 					g2.max_reserved_energy,
 					Disturbs::ScrambleContext{.max_base = 0.91f, .min_base = 1.09f, .distance_multiplier = 0.1f}),
-				.diet         = scramble(engine, g1.diet, g2.diet),
-				.growth_rates = new_growth_rates};
+				.diet = scramble(engine, g1.diet, g2.diet)};
 		}
 
 		ReproductionViviparous
@@ -216,15 +190,6 @@ namespace Karkinolution::Organisms::Entities::Genetic {
 													 const CreatureGenomes::Vital::VitalGenome &g2) {
 
 
-			auto new_growth_rates = VitalGrowthRates{
-				.life = Disturbs::scramble(
-					engine,
-					g1.growth_rates.life.value,
-					g2.growth_rates.life.value,
-					Disturbs::ScrambleContext{.max_base            = Disturbs::LOW_SCRAMBLE_MAX_BASE,
-											  .min_base            = Disturbs::LOW_SCRAMBLE_MIN_BASE,
-											  .distance_multiplier = Disturbs::MEDIUM_DISTANCE_MULTIPLIER})};
-
 			return CreatureVitalGenome{
 				.max_life = Disturbs::scramble(
 					engine,
@@ -253,8 +218,7 @@ namespace Karkinolution::Organisms::Entities::Genetic {
 					g2.average_age.value,
 					Disturbs::ScrambleContext{.max_base            = Disturbs::LOW_SCRAMBLE_MAX_BASE,
 											  .min_base            = Disturbs::LOW_SCRAMBLE_MIN_BASE,
-											  .distance_multiplier = Disturbs::HIGH_DISTANCE_MULTIPLIER}),
-				.growth_rates = new_growth_rates};
+											  .distance_multiplier = Disturbs::HIGH_DISTANCE_MULTIPLIER})};
 		}
 
 		BrainGenome scramble(std::mt19937_64 &engine, const BrainGenome &g1, const BrainGenome &g2) {
