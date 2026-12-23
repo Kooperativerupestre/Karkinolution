@@ -4,9 +4,9 @@
 #include <karkinolution/organism/foods/foods.hpp>
 #include <karkinolution/organism/nature/grass/grass.hpp>
 
-namespace Karkinolution::Organisms::Entities::Creature::Metabolism::Motor {
+namespace Karkinolution::Organisms::Entities::Creature::Metabolism {
 
-	void MetabolismMotor::eat(Creature &creature, RawMeat &raw_meat) {
+	void Motor::eat(Creature &creature, RawMeat &raw_meat) {
 		const auto food_division = Physiology::divide(raw_meat.value);
 
 		const auto energy_to_reach_max   = creature.body.metabolism.energy.remaining();
@@ -21,7 +21,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Metabolism::Motor {
 		raw_meat.value -= effective_energy + effective_reserved_energy;
 	}
 
-	void MetabolismMotor::eat(Creature &creature, Karkinolution::Organisms::Nature::Grass::GrassMatter &grass) {
+	void Motor::eat(Creature &creature, Karkinolution::Organisms::Nature::Grass::GrassMatter &grass) {
 		const auto food_division = Physiology::divide(grass.value());
 
 		const auto energy_to_reach_max   = creature.body.metabolism.energy.remaining();
@@ -36,4 +36,4 @@ namespace Karkinolution::Organisms::Entities::Creature::Metabolism::Motor {
 		grass -= effective_energy + effective_reserved_energy;
 	}
 
-} // namespace Karkinolution::Organisms::Entities::Creature::Metabolism::Motor
+} // namespace Karkinolution::Organisms::Entities::Creature::Metabolism

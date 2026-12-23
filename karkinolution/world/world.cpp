@@ -2,6 +2,8 @@
 
 #include "karkinolution/organism/entities/entities.hpp"
 #include "karkinolution/organism/entities/identity.hpp"
+#include "karkinolution/organism/nature/identity.hpp"
+#include "karkinolution/organism/nature/natures.hpp"
 #include "karkinolution/terrain/terrain.hpp"
 #include "karkinolution/world/nature_generator.hpp"
 
@@ -115,14 +117,20 @@ namespace Karkinolution::World {
 		return entities_registry_.at(id);
 	}
 
-	const Karkinolution::Organisms::Entities::Entity &
-	World::at_entity(Karkinolution::Organisms::Entities::EntityId id) const {
+	const Organisms::Entities::Entity &World::at_entity(Organisms::Entities::EntityId id) const {
 		return entities_registry_.at(id);
 	}
 
-	Karkinolution::Organisms::Entities::Creature::Creature &
-	World::at_creature(Karkinolution::Organisms::Entities::EntityId id) {
+	Organisms::Entities::Creature::Creature &World::at_creature(Organisms::Entities::EntityId id) {
 		return entities_registry_.at_creature(id);
+	}
+
+	const Organisms::Nature::NatureEntity &World::at_nature(Organisms::Nature::NatureId id) const {
+		return natures_.registry().at(id);
+	}
+
+	Organisms::Nature::NatureEntity &World::at_nature(Organisms::Nature::NatureId id) {
+		return natures_.registry().at(id);
 	}
 
 	const Karkinolution::Organisms::Entities::Creature::Creature &

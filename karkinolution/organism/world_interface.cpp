@@ -1,5 +1,7 @@
 #include "karkinolution/organism/world_interface.hpp"
 
+#include "karkinolution/organism/nature/identity.hpp"
+#include "karkinolution/organism/nature/natures.hpp"
 #include "karkinolution/world/world.hpp"
 #include "shared/core/error.hpp"
 
@@ -75,6 +77,10 @@ namespace Karkinolution::Organisms {
 
 	const Nature::NatureEntity &WorldInterface::at_nature(Nature::NatureId id) const {
 		return world.natures().registry().at(id);
+	}
+
+	Nature::NatureEntity &WorldInterface::at_nature(Nature::NatureId id) {
+		return world.at_nature(id);
 	}
 
 	bool WorldInterface::can_contain(const KShared::Math::Units::Size &size,

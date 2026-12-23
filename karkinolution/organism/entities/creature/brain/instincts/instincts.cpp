@@ -1,6 +1,7 @@
 #include "karkinolution/logger.hpp"
 #include "karkinolution/organism/entities/creature/actions/presets.hpp"
 #include "karkinolution/organism/entities/creature/brain/instincts/metabolism.hpp"
+#include "karkinolution/organism/foods/foods.hpp"
 #include "karkinolution/organism/reproduction/state/validator.hpp"
 #include "shared/core/error.hpp"
 #include "shared/math/physic/vec/model.hpp"

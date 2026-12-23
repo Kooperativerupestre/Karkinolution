@@ -51,6 +51,7 @@ namespace Karkinolution {
 
 				const Terrain::Soil::SoilPiece &at_soil(Terrain::Soil::SoilPieceId id) const;
 				const Nature::NatureEntity     &at_nature(Nature::NatureId id) const;
+				Nature::NatureEntity           &at_nature(Nature::NatureId id);
 
 				bool can_contain(const KShared::Math::Units::Size &size,
 								 const KShared::Math::Vec::Vec2   &position) const;

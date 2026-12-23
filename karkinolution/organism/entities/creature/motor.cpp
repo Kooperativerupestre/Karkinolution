@@ -2,8 +2,12 @@
 
 #include "karkinolution/organism/entities/creature/actions/presets.hpp"
 #include "karkinolution/organism/entities/creature/metabolism/resolver.hpp"
+#include "karkinolution/organism/entities/physic/analyzer.hpp"
 #include "karkinolution/organism/entities/physic/motor.hpp"
+#include "karkinolution/organism/nature/grass/grass.hpp"
+#include "karkinolution/organism/values.hpp"
 
+#include <functional>
 #include <karkinolution/organism/entities/creature/brain/instincts/instincts.hpp>
 #include <karkinolution/organism/entities/creature/brain/perception/perceiver.hpp>
 #include <karkinolution/organism/entities/creature/creature.hpp>
@@ -70,16 +74,20 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 		const auto &preset = preset_.value();
 
 		if (std::holds_alternative<Actions::MovePreset>(preset)) {
-			Karkinolution::Organisms::Entities::Physic::Motor::move(creature.build_id(),
-																	std::get<Actions::MovePreset>(preset).new_coord,
-																	world);
+			const auto output =
+				Karkinolution::Organisms::Entities::Physic::Motor::move(creature.build_id(),
+																		std::get<Actions::MovePreset>(preset).new_coord,
+																		world);
 		} else if (std::holds_alternative<Actions::EatPreset>(preset)) {
-			Karkinolution::Organisms::Entities::Creature::Metabolism::Motor::MetabolismMotor::eat(
-				creature,
-				std::get<std::reference_wrapper<RawMeat>>(
-					Karkinolution::Organisms::Entities::Creature::Metabolism::Resolver::MetabolismResolver::
-						resolve_preset(std::get<Actions::EatPreset>(preset), world))
-					.get());
+			auto target =
+				Metabolism::Resolver::MetabolismResolver::resolve_preset(std::get<Actions::EatPreset>(preset), world);
+
+			if (std::holds_alternative<std::reference_wrapper<RawMeat>>(target)) {
+				Metabolism::Motor::eat(creature, std::get<std::reference_wrapper<RawMeat>>(target).get());
+			} else if (std::holds_alternative<std::reference_wrapper<Nature::Grass::GrassMatter>>(target)) {
+				Metabolism::Motor::eat(creature,
+									   std::get<std::reference_wrapper<Nature::Grass::GrassMatter>>(target).get());
+			}
 		}
 		return preset_;
 	}

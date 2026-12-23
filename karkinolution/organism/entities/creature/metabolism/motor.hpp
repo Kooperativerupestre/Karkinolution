@@ -6,8 +6,6 @@
 #include <karkinolution/organism/nature/grass/grass.hpp>
 
 namespace Karkinolution::Organisms::Entities::Creature::Metabolism::Motor {
-	namespace MetabolismMotor {
-		void eat(Creature &creature, Karkinolution::Organisms::RawMeat &raw_meat);
-		void eat(Creature &creature, Karkinolution::Organisms::Nature::Grass::GrassMatter &grass);
-	} // namespace MetabolismMotor
+	void eat(Creature &creature, Karkinolution::Organisms::RawMeat &raw_meat);
+	void eat(Creature &creature, Karkinolution::Organisms::Nature::Grass::GrassMatter &grass);
 } // namespace Karkinolution::Organisms::Entities::Creature::Metabolism::Motor

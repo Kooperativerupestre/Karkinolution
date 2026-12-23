@@ -3,6 +3,8 @@
 #include "karkinolution/organism/entities/creature/creature.hpp"
 #include "karkinolution/organism/entities/entities.hpp"
 #include "karkinolution/organism/entities/identity.hpp"
+#include "karkinolution/organism/nature/identity.hpp"
+#include "karkinolution/organism/nature/natures.hpp"
 #include "karkinolution/terrain/natures_map.hpp"
 #include "karkinolution/world/events/event.hpp"
 #include "karkinolution/world/events/queue.hpp"
@@ -89,16 +91,17 @@ namespace Karkinolution {
 
 				World(const WorldPreset &preset);
 
-				bool remove(Karkinolution::Organisms::Entities::EntityId id);
-				bool add(Karkinolution::Organisms::Entities::Entity &&entity);
-				bool update(Karkinolution::Organisms::Entities::EntityId id,
-							const KShared::Math::Vec::Vec2              &new_position);
+				bool remove(Organisms::Entities::EntityId id);
+				bool add(Organisms::Entities::Entity &&entity);
+				bool update(Organisms::Entities::EntityId id, const KShared::Math::Vec::Vec2 &new_position);
 
 				bool exists_entity(Karkinolution::Organisms::Entities::EntityId id) const;
 
-				Karkinolution::Organisms::Entities::Entity &at_entity(Karkinolution::Organisms::Entities::EntityId id);
-				const Karkinolution::Organisms::Entities::Entity &
-				at_entity(Karkinolution::Organisms::Entities::EntityId id) const;
+				Organisms::Entities::Entity                      &at_entity(Organisms::Entities::EntityId id);
+				const Karkinolution::Organisms::Entities::Entity &at_entity(Organisms::Entities::EntityId id) const;
+
+				Organisms::Nature::NatureEntity       &at_nature(Organisms::Nature::NatureId id);
+				const Organisms::Nature::NatureEntity &at_nature(Organisms::Nature::NatureId id) const;
 
 				Karkinolution::Organisms::Entities::Creature::Creature &
 				at_creature(Karkinolution::Organisms::Entities::EntityId id);
