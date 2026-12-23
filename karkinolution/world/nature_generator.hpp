@@ -158,7 +158,7 @@ namespace Karkinolution {
 							.quality  = Quality{1.0f},
 							.position = candidate.position,
 							.radius   = candidate.radius,
-							.matter   = Grass::GrassMatter{1.0f, 1.0f},
+							.matter   = Grass::GrassMatter{100.0f, 100.0f},
 						};
 					}
 
