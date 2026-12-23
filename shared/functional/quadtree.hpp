@@ -165,6 +165,7 @@ namespace KShared::Functional::Quadtree {
 				return std::nullopt;
 			}
 
+			// Finds all entries within an area
 			void find_impl(const AABB &area, std::vector<const Entry<IdType>*> &result) const {
 				if (!boundary.intersects(area)) {
 					return;
@@ -180,6 +181,87 @@ namespace KShared::Functional::Quadtree {
 					}
 				}
 			}
+
+			// If an entry is found within the area, returns it. Optimized to avoid traversing the entire tree once a
+			// match is found.
+			std::optional<IdType> if_find_one_stop_impl(const AABB &area) const {
+				if (!boundary.intersects(area)) {
+					return std::nullopt;
+				}
+
+				for (const auto &entry : entries) {
+					if (entry.bounds.intersects(area)) {
+						return entry.component_id;
+					}
+				}
+
+				if (!is_leaf()) {
+					for (const auto quadrant : ALL_QUADRANTS) {
+						if (auto found = child(quadrant)->if_find_one_stop_impl(area)) {
+							return found;
+						}
+					}
+				}
+				return std::nullopt;
+			}
+
+			// If an entry is found within the area whose ID differs from the excluded ID, returns it.
+			// Optimized to stop at the first match.
+			std::optional<IdType> if_find_one_stop_impl(const AABB &area, const IdType &exclude_this_id) const {
+				if (!boundary.intersects(area)) {
+					return std::nullopt;
+				}
+
+				for (const auto &entry : entries) {
+					if (entry.bounds.intersects(area) && entry.component_id != exclude_this_id) {
+						return entry.component_id;
+					}
+				}
+
+				if (!is_leaf()) {
+					for (const auto quadrant : ALL_QUADRANTS) {
+						if (auto found = child(quadrant)->if_find_one_stop_impl(area, exclude_this_id)) {
+							return found;
+						}
+					}
+				}
+				return std::nullopt;
+			}
+
+			// If an entry is found within the area whose ID is not in the excluded IDs, returns it.
+			// Optimized to stop at the first match.
+			std::optional<IdType> if_find_one_stop_impl(const AABB                &area,
+														const std::vector<IdType> &exclude_these_ids) const {
+				if (!boundary.intersects(area)) {
+					return std::nullopt;
+				}
+
+				for (const auto &entry : entries) {
+					if (entry.bounds.intersects(area)) {
+						bool is_excluded = false;
+
+						for (const auto &id : exclude_these_ids) {
+							if (entry.component_id == id) {
+								is_excluded = true;
+							}
+						}
+
+						if (!is_excluded) {
+							return entry.component_id;
+						}
+					}
+				}
+
+				if (!is_leaf()) {
+					for (const auto quadrant : ALL_QUADRANTS) {
+						if (auto found = child(quadrant)->if_find_one_stop_impl(area, exclude_these_ids)) {
+							return found;
+						}
+					}
+				}
+				return std::nullopt;
+			}
+
 
 		public:
 
@@ -381,6 +463,7 @@ namespace KShared::Functional::Quadtree {
 				return true;
 			}
 
+			// Searches within an area and returns the first entry found
 			[[nodiscard]] std::optional<IdType> if_find_one_stop(const AABB &area) const {
 				std::vector<const Entry<IdType>*> found;
 				find_impl(area, found);
@@ -388,6 +471,18 @@ namespace KShared::Functional::Quadtree {
 					return std::nullopt;
 				}
 				return found.front()->component_id;
+			}
+
+			// Searches within an area and returns the first entry whose ID differs from the excluded ID
+			[[nodiscard]] std::optional<IdType> if_find_one_stop(const AABB   &area,
+																 const IdType &exclude_this_id) const {
+				return if_find_one_stop_impl(area, exclude_this_id);
+			}
+
+			// Searches within an area and returns the first entry whose ID is not among the excluded IDs
+			[[nodiscard]] std::optional<IdType> if_find_one_stop(const AABB                &area,
+																 const std::vector<IdType> &exclude_these_ids) const {
+				return if_find_one_stop_impl(area, exclude_these_ids);
 			}
 	};
 
@@ -466,8 +561,24 @@ namespace KShared::Functional::Quadtree {
 				return root_->find(area);
 			}
 
+			// Searches for the first entry within the specified area.
+			// Returns the ID of the first matching entry, or std::nullopt if none is found.
 			[[nodiscard]] std::optional<IdType> if_find_one_stop(const AABB &area) const {
 				return root_->if_find_one_stop(area);
+			}
+
+			// Searches for the first entry within the specified area whose ID differs from the excluded ID.
+			// Returns the matching entry's ID, or std::nullopt if none is found.
+			[[nodiscard]] std::optional<IdType> if_find_one_stop(const AABB   &area,
+																 const IdType &exclude_this_id) const {
+				return root_->if_find_one_stop(area, exclude_this_id);
+			}
+
+			// Searches for the first entry within the specified area whose ID is not among the excluded IDs.
+			// Returns the matching entry's ID, or std::nullopt if none is found.
+			[[nodiscard]] std::optional<IdType> if_find_one_stop(const AABB                &area,
+																 const std::vector<IdType> &exclude_these_ids) const {
+				return root_->if_find_one_stop(area, exclude_these_ids);
 			}
 
 			[[nodiscard]] bool invariants_hold() const {
