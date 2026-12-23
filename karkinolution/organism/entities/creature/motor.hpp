@@ -10,7 +10,6 @@
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor {
 	namespace BrainMotor {
 		// idempotent, returns if switched
-		// TODO: test for idempotency
 		bool switch_intent(Brain &brain, Intents::Types intent_type);
 		void run(Creature &creature);
 	} // namespace BrainMotor
