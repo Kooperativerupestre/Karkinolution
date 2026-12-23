@@ -164,7 +164,8 @@ namespace Karkinolution::World {
 		auto grasses = Organisms::Nature::NatureGenerator::make_grasses(territory_, random_engine_.engine());
 
 		for (auto &grass : grasses) {
-			natures_.add(grass.build_id(), std::move(grass));
+			const auto id = grass.build_id();
+			natures_.add(id, std::move(grass));
 		}
 	}
 } // namespace Karkinolution::World
