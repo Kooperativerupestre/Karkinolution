@@ -59,14 +59,14 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 		body.metabolism.reserved -= max_reserved_grow.cost.reserved_energy;
 	}
 
-	std::optional<Actions::AllPresets> CreatureMotor::resolve_presets(
-		Creature                                                                          &creature,
-		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception,
-		WorldInterface                                                                    &world) {
-		const auto preset_ =
-			Karkinolution::Organisms::Entities::Creature::Brain::Instincts::Planner::plan(world.random_engine_ref(),
-																						  creature,
-																						  perception);
+	std::optional<Actions::AllPresets> CreatureMotor::resolve_presets(Creature                            &creature,
+																	  const Brain::Perception::Perception &perception,
+																	  WorldInterface                      &world) {
+
+		Physics::Analyzer analyzer{world};
+		Physics::Motor    motor = Physics::Motor{world};
+
+		const auto preset_ = Brain::Instincts::Planner::plan(world.random_engine_ref(), creature, perception);
 
 		if (!preset_.has_value()) {
 			return std::nullopt;
@@ -75,9 +75,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 
 		if (std::holds_alternative<Actions::MovePreset>(preset)) {
 			const auto output =
-				Karkinolution::Organisms::Entities::Physic::Motor::move(creature.build_id(),
-																		std::get<Actions::MovePreset>(preset).new_coord,
-																		world);
+				motor.move(creature.build_id(), std::get<Actions::MovePreset>(preset).new_coord, analyzer);
 		} else if (std::holds_alternative<Actions::EatPreset>(preset)) {
 			auto target =
 				Metabolism::Resolver::MetabolismResolver::resolve_preset(std::get<Actions::EatPreset>(preset), world);

@@ -6,24 +6,34 @@
 #include "shared/math/physic/vec/model.hpp"
 
 #include <karkinolution/organism/world_interface.hpp>
+#include <optional>
 
 namespace Karkinolution {
 	namespace Organisms {
 		namespace Entities {
-			namespace Physic {
-				namespace Analyzer {
-					enum class CanBeOutput : uint8_t {
-						OVERLAP     = 1,
-						OUTSIDE_MAP = 2,
-						OK          = 3
-					};
+			namespace Physics {
+				class Analyzer {
+					private:
 
-					CanBeOutput
-					can_be(const Vec2 &position, const Size &size, EntityId exclude_id, const WorldInterface &world);
-					CanBeOutput can_be(const Entity &entity, const WorldInterface &world);
-				} // namespace Analyzer
-			} // namespace Physic
+						const WorldInterface &world;
+
+					public:
+
+						Analyzer(const WorldInterface &world)
+							: world(world) {}
+
+
+						enum class CanBeOutput : uint8_t {
+							OVERLAP     = 1,
+							OUTSIDE_MAP = 2,
+							OK          = 3
+						};
+
+						CanBeOutput
+						can_be(const Vec2 &position, const Size &size, std::optional<EntityId> exclude_id) const;
+						CanBeOutput can_be(const Entity &entity) const;
+				}; // namespace Analyzer
+			} // namespace Physics
 		} // namespace Entities
 	} // namespace Organisms
 } // namespace Karkinolution
-namespace PhysicAnalyzer = Karkinolution::Organisms::Entities::Physic::Analyzer;

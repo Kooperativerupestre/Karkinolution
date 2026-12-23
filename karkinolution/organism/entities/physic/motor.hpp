@@ -7,13 +7,22 @@
 namespace Karkinolution {
 	namespace Organisms {
 		namespace Entities {
-			namespace Physic {
-				namespace Motor {
-					Analyzer::CanBeOutput move(EntityId id, const Vec2 &new_position, WorldInterface &world);
-				} // namespace Motor
-			} // namespace Physic
+			namespace Physics {
+				class Motor {
+					private:
+
+						WorldInterface &world;
+
+					public:
+
+						Motor(WorldInterface &world)
+							: world(world) {}
+
+						Analyzer::CanBeOutput move(EntityId id, const Vec2 &new_position, const Analyzer &analyzer);
+				};
+
+				// namespace Motor
+			} // namespace Physics
 		} // namespace Entities
 	} // namespace Organisms
 } // namespace Karkinolution
-
-namespace PhysicMotor = Karkinolution::Organisms::Entities::Physic::Motor;

@@ -5,17 +5,19 @@
 
 #include <karkinolution/organism/entities/physic/motor.hpp>
 
-PhysicAnalyzer::CanBeOutput PhysicMotor::move(EntityId id, const Vec2 &new_position, WorldInterface &world) {
-	auto &entity = world.at_entity(id);
+namespace Karkinolution::Organisms::Entities::Physics {
+	Analyzer::CanBeOutput Motor::move(EntityId id, const Vec2 &new_position, const Analyzer &analyzer) {
+		auto &entity = world.at_entity(id);
 
-	const auto can_be =
-		Analyzer::can_be(new_position, EntityGetters::get_size(entity), EntityGetters::get_id(entity), world);
+		const auto can_be =
+			analyzer.can_be(new_position, EntityGetters::get_size(entity), EntityGetters::get_id(entity));
 
-	if (can_be != Analyzer::CanBeOutput::OK) {
-		return can_be;
+		if (can_be != Analyzer::CanBeOutput::OK) {
+			return can_be;
+		}
+
+
+		world.move(EntityGetters::get_id(entity), new_position);
+		return Analyzer::CanBeOutput::OK;
 	}
-
-
-	world.move(EntityGetters::get_id(entity), new_position);
-	return Analyzer::CanBeOutput::OK;
-}
+} // namespace Karkinolution::Organisms::Entities::Physics
