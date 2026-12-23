@@ -101,6 +101,10 @@ namespace KShared {
 					Area area() const {
 						return Size::area(width, height);
 					}
+
+					bool can_contain(const Size &other_size) const {
+						return height.value >= other_size.height.value && width.value >= other_size.width.value;
+					}
 			};
 		} // namespace Units
 	} // namespace Math
