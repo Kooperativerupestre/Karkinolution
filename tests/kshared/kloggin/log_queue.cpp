@@ -46,7 +46,7 @@ TEST(KLogginLogQueue, TestsWhetherSizeBytesIsUpdatedCorrectlyWhenAddingAndCleari
 TEST(KLogginLogQueue, TestsWhetherByteAndLengthLimitsAreProperlyEnforced) {
 	KShared::KLoggin::LogQueue<100, 1000> log_queue;
 
-	// Testa o overflow do length
+	// Tests length overflow
 	for (std::size_t i = 0; i < 100; i++) {
 		const auto output = log_queue.push("1");
 
@@ -59,7 +59,7 @@ TEST(KLogginLogQueue, TestsWhetherByteAndLengthLimitsAreProperlyEnforced) {
 
 	log_queue.clear();
 
-	// Testa o overflow do size de bytes
+	// Tests byte size overflow
 
 	output = log_queue.push(std::string(1024 * 1024, 'A'));
 
