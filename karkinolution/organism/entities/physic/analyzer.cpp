@@ -14,8 +14,10 @@ PhysicAnalyzer::CanBeOutput PhysicAnalyzer::can_be(const Entity &entity, const W
 	}
 
 	const auto has_entity = world.if_find_one_entity_stop(size, position);
-
-	if (has_entity) {
+	// The ID must be different from the creature's ID, so that the entry is retained even when picking up the creature
+	// itself. This was discovered through a bug.
+	// TODO: Add a regression test for this bug.
+	if (has_entity && has_entity.value() != EntityGetters::get_id(entity)) {
 		return CanBeOutput::OVERLAP;
 	}
 
