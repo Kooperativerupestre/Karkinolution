@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with: 
+          lfs: true
 
       - name: Build release image
         run: docker build --build-arg JOBS=3 --file Dockerfile.release --tag karkinolution-release .
@@ -26,9 +28,15 @@ jobs:
           mkdir -p release/linux
           docker cp karkinolution-release:/workspace/build-gcc-release/karkinolution_standalone release/linux/
           docker cp karkinolution-release:/workspace/build-gcc-release/assets release/linux/
-          tar -czf karkinolution-linux-x64.tar.gz -C release/linux .
           docker rm karkinolution-release
 
+          if grep -RIl --include='*.png' --include='*.ttf' --include='*.otf' \
+            '^version https://git-lfs.github.com/spec/v1$' release/linux/assets; then
+            echo "ERROR: Git LFS pointer files detected!"
+            exit 1
+          fi
+
+          tar -czf karkinolution-linux-x64.tar.gz -C release/linux .
       - name: Upload Linux package
         uses: actions/upload-artifact@v7
         with:
@@ -43,6 +51,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with: 
+          lfs: true
 
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
@@ -107,6 +117,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          lfs: true
 
       - name: Set up Python
         uses: actions/setup-python@v7
