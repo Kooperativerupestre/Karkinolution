@@ -8,7 +8,8 @@
 PhysicAnalyzer::CanBeOutput PhysicMotor::move(EntityId id, const Vec2 &new_position, WorldInterface &world) {
 	auto &entity = world.at_entity(id);
 
-	const auto can_be = Analyzer::can_be(entity, world);
+	const auto can_be =
+		Analyzer::can_be(new_position, EntityGetters::get_size(entity), EntityGetters::get_id(entity), world);
 
 	if (can_be != Analyzer::CanBeOutput::OK) {
 		return can_be;
