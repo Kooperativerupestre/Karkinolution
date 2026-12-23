@@ -3,10 +3,12 @@
 #include "karkinolution/organism/entities/entities.hpp"
 #include "karkinolution/organism/entities/identity.hpp"
 #include "karkinolution/terrain/terrain.hpp"
+#include "karkinolution/world/nature_generator.hpp"
 
 #include <functional>
 #include <iostream>
 #include <karkinolution/terrain/terrain_gen.hpp>
+#include <utility>
 using namespace Karkinolution::World;
 
 namespace Karkinolution::World {
@@ -149,5 +151,12 @@ namespace Karkinolution::World {
 														  0.55,
 														  0.65,
 														  random_engine_.engine()))
-		, id_(KShared::Core::Id::gen_id()) {}
+		, id_(KShared::Core::Id::gen_id()) {
+
+		auto grasses = Organisms::Nature::NatureGenerator::make_grasses(territory_, random_engine_.engine());
+
+		for (auto &grass : grasses) {
+			natures_.add(grass.build_id(), std::move(grass));
+		}
+	}
 } // namespace Karkinolution::World
