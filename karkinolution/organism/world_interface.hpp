@@ -60,6 +60,16 @@ namespace Karkinolution {
 				if_find_one_entity_stop(const KShared::Math::Units::Size &size,
 										const KShared::Math::Vec::Vec2   &position) const;
 
+				std::optional<Entities::EntityId> if_find_one_entity_stop(const KShared::Math::Units::Size &size,
+																		  const KShared::Math::Vec::Vec2   &position,
+																		  Entities::EntityId exclude_this_id) const;
+
+				std::optional<Entities::EntityId>
+				if_find_one_entity_stop(const KShared::Math::Units::Size      &size,
+										const KShared::Math::Vec::Vec2        &position,
+										const std::vector<Entities::EntityId> &exclude_these_ids) const;
+
+
 				std::vector<Entities::EntityId> find_entities(const KShared::Math::Units::Size &size,
 															  const KShared::Math::Vec::Vec2   &position) const;
 

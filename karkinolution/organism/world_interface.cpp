@@ -1,11 +1,13 @@
 #include "karkinolution/organism/world_interface.hpp"
 
+#include "karkinolution/organism/entities/identity.hpp"
 #include "karkinolution/organism/nature/identity.hpp"
 #include "karkinolution/organism/nature/natures.hpp"
 #include "karkinolution/world/world.hpp"
 #include "shared/core/error.hpp"
 
 #include <format>
+#include <optional>
 
 namespace Karkinolution::Organisms {
 	WorldInterface::WorldInterface(World::World &world)
@@ -92,6 +94,20 @@ namespace Karkinolution::Organisms {
 	WorldInterface::if_find_one_entity_stop(const KShared::Math::Units::Size &size,
 											const KShared::Math::Vec::Vec2   &position) const {
 		return world.entity_map().if_find_one_stop(size, position);
+	}
+
+	std::optional<Entities::EntityId>
+	WorldInterface::if_find_one_entity_stop(const KShared::Math::Units::Size &size,
+											const KShared::Math::Vec::Vec2   &position,
+											Entities::EntityId                exclude_this_id) const {
+		return world.entity_map().if_find_one_stop(size, position, exclude_this_id);
+	}
+
+	std::optional<Entities::EntityId>
+	WorldInterface::if_find_one_entity_stop(const KShared::Math::Units::Size      &size,
+											const KShared::Math::Vec::Vec2        &position,
+											const std::vector<Entities::EntityId> &exclude_these_ids) const {
+		return world.entity_map().if_find_one_stop(size, position, exclude_these_ids);
 	}
 
 	std::vector<Entities::EntityId> WorldInterface::find_entities(const KShared::Math::Units::Size &size,

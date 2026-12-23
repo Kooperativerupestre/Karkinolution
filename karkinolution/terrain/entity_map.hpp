@@ -6,10 +6,12 @@
 #include <karkinolution/organism/entities/corpse/corpse.hpp>
 #include <karkinolution/organism/entities/creature/creature.hpp>
 #include <karkinolution/organism/entities/egg/egg.hpp>
+#include <optional>
 #include <shared/functional/quadtree.hpp>
 #include <shared/math/geometry/models.hpp>
 #include <shared/math/physic/vec/model.hpp>
 #include <shared/math/units.hpp>
+#include <vector>
 
 namespace Karkinolution::Terrain {
 
@@ -33,13 +35,26 @@ namespace Karkinolution::Terrain {
 						const KShared::Math::Vec::Vec2              &old_position);
 			bool remove(Karkinolution::Organisms::Entities::EntityId id);
 
-			std::vector<Karkinolution::Organisms::Entities::EntityId>
-			find(const KShared::Math::Units::Size &size, const KShared::Math::Vec::Vec2 &position) const;
+			std::vector<Organisms::Entities::EntityId> find(const KShared::Math::Units::Size &size,
+															const KShared::Math::Vec::Vec2   &position) const;
 
-			bool has_entity(Karkinolution::Organisms::Entities::EntityId id) const;
+			bool has_entity(Organisms::Entities::EntityId id) const;
 
-			std::optional<Karkinolution::Organisms::Entities::EntityId>
+			std::optional<Organisms::Entities::EntityId>
 			if_find_one_stop(const KShared::Math::Units::Size &size, const KShared::Math::Vec::Vec2 &position) const;
+
+
+			std::optional<Organisms::Entities::EntityId>
+			if_find_one_stop(const KShared::Math::Units::Size &size,
+							 const KShared::Math::Vec::Vec2   &position,
+							 Organisms::Entities::EntityId     exclude_this_id) const;
+
+			std::optional<Organisms::Entities::EntityId>
+			if_find_one_stop(const KShared::Math::Units::Size                 &size,
+							 const KShared::Math::Vec::Vec2                   &position,
+							 const std::vector<Organisms::Entities::EntityId> &exclude_these_ids) const;
+
+
 			bool update_coord(Karkinolution::Organisms::Entities::EntityId id,
 							  const KShared::Math::Units::Size            &current_size,
 							  const KShared::Math::Vec::Vec2              &current_position,

@@ -3,6 +3,7 @@
 #include "karkinolution/organism/entities/entities.hpp"
 
 #include <cassert>
+#include <optional>
 
 namespace Karkinolution::Terrain {
 
@@ -68,6 +69,19 @@ namespace Karkinolution::Terrain {
 
 	std::optional<EntityId> EntityMap::if_find_one_stop(const Size &size, const Vec2 &position) const {
 		return quadtree.if_find_one_stop(to_aabb(size, position));
+	}
+
+	std::optional<EntityId> EntityMap::if_find_one_stop(const KShared::Math::Units::Size &size,
+														const KShared::Math::Vec::Vec2   &position,
+														Organisms::Entities::EntityId     exclude_this_id) const {
+		return quadtree.if_find_one_stop(to_aabb(size, position), exclude_this_id);
+	}
+
+	std::optional<EntityId>
+	EntityMap::if_find_one_stop(const KShared::Math::Units::Size                 &size,
+								const KShared::Math::Vec::Vec2                   &position,
+								const std::vector<Organisms::Entities::EntityId> &exclude_these_ids) const {
+		return quadtree.if_find_one_stop(to_aabb(size, position), exclude_these_ids);
 	}
 
 	bool EntityMap::update_coord(EntityId         id,
