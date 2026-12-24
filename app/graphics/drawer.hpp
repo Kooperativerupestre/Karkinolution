@@ -17,10 +17,9 @@ namespace KApp {
 													 std::shared_ptr<const Opsiamethystos::Graphics::Texture>>;
 
 		CreatureSpriteMap load_creature_sprites();
-		float             creature_sprite_scale(Karkinolution::Organisms::Entities::Creature::CreatureSpecies specie,
-												const Opsiamethystos::Graphics::Texture                      &texture,
-												float                                                         target_width,
-												float                                                         target_height);
+		float             creature_sprite_scale(const Opsiamethystos::Graphics::Texture &texture,
+												float                                    target_width,
+												float                                    target_height);
 
 		class Drawer {
 			private:

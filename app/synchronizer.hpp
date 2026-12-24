@@ -22,6 +22,7 @@
 #include "shared/core/color.hpp"
 #include "shared/functional/optional_reference.hpp"
 
+#include <algorithm>
 #include <app/commanders/creature.hpp>
 #include <app/commanders/world.hpp>
 #include <app/creature_details.hpp>
@@ -29,6 +30,7 @@
 #include <app/world_environment.hpp>
 #include <cassert>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <format>
 #include <iostream>
@@ -68,6 +70,14 @@ namespace KApp {
 			static constexpr float                     CONSOLE_BORDER     = 2.0F;
 			static constexpr float                     CONSOLE_TITLE_H    = 36.0F;
 			static constexpr float                     CONSOLE_BODY_H     = 440.0F;
+			static constexpr float                     STATS_WIDTH        = 140.0F;
+			static constexpr float                     STATS_LINE_HEIGHT  = 30.0F;
+			static constexpr float                     ACTION_HEIGHT      = 100.0F;
+			static constexpr float                     MAP_AREA_RATIO     = 0.7F;
+			static constexpr float                     PANEL_HEIGHT       = 800.0F;
+			static constexpr float                     STATUS_HEIGHT      = 40.0F;
+			static constexpr float                     HEADER_SPACING     = 10.0F;
+			static constexpr float                     MAP_STACK_SPACING  = 8.0F;
 
 			WorldEnvironment &environment;
 
@@ -76,7 +86,9 @@ namespace KApp {
 
 			ComponentsStorage components;
 
-			Panel &panel;
+			Panel      &panel;
+			std::size_t ticks_count_{};
+			std::size_t deaths_count_{};
 
 			void tick_and_collect_events() {
 				environment.throw_if_no_connected("To tick the world, the environment should be connected");
@@ -99,19 +111,32 @@ namespace KApp {
 				const auto events  = environment.pop_n_for(EVENT_BATCH_LIMIT, EVENT_WAIT_TIMEOUT);
 				auto      &console = get_console();
 				for (const auto &event : events) {
+					if (event.kind_is(Karkinolution::World::Events::Kind::DEATH)) {
+						++deaths_count_;
+					}
 					console.append_line(format_event(event, creature_names));
 				}
+				++ticks_count_;
+				update_statistics(current_world->get());
+			}
+
+			void update_statistics(const World &world) {
+				get_component<Label>(9).set_text(std::format("World ticks: {}", ticks_count_));
+				get_component<Label>(10).set_text(std::format("Creatures: {}", world.get_creatures().size()));
+				get_component<Label>(11).set_text(std::format("Bodies: {}", world.get_corpses().size()));
+				get_component<Label>(12).set_text(std::format("Deaths: {}", deaths_count_));
 			}
 
 			void reserve_components() {
 				// Connection status label -> Label
 				components.emplace(
 					0,
-					Component{Label{Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 160, 160},
-									"Disconnected",
-									Theme::surface,
-									Theme::status_disconnected,
-									24}});
+					Component{
+						Label{Math::Geometry::Rectangle{Math::Geometry::Position{0.0f, 0.0f}, 160.0F, STATUS_HEIGHT},
+							  "Disconnected",
+							  Theme::surface,
+							  Theme::status_disconnected,
+							  24}});
 
 				components.emplace(1,
 								   Component{Opsiamethystos::Graphics::Panel::Components::Board{
@@ -128,6 +153,39 @@ namespace KApp {
 									 "Tick world",
 									 Theme::text_primary,
 									 24}});
+
+				components.emplace(
+					9,
+					Component{Label{
+						Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, STATS_WIDTH, STATS_LINE_HEIGHT},
+						"World ticks: 0",
+						Theme::surface,
+						Theme::text_primary,
+						24}});
+				components.emplace(
+					10,
+					Component{Label{
+						Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, STATS_WIDTH, STATS_LINE_HEIGHT},
+						"Creatures: 0",
+						Theme::surface,
+						Theme::text_primary,
+						24}});
+				components.emplace(
+					11,
+					Component{Label{
+						Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, STATS_WIDTH, STATS_LINE_HEIGHT},
+						"Bodies: 0",
+						Theme::surface,
+						Theme::text_primary,
+						24}});
+				components.emplace(
+					12,
+					Component{Label{
+						Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, STATS_WIDTH, STATS_LINE_HEIGHT},
+						"Deaths: 0",
+						Theme::surface,
+						Theme::text_primary,
+						24}});
 
 				// Events console
 				components.emplace(3,
@@ -204,11 +262,11 @@ namespace KApp {
 				: environment(environment)
 				, fonts_manager_(fonts_manager)
 				, font_id_(font_id)
-				, components(9)
+				, components(13)
 				, panel(panel) {
 				reserve_components();
 
-				for (std::size_t i = 0; i < 9; ++i) {
+				for (std::size_t i = 0; i < 13; ++i) {
 					panel.add(components.share(i).value());
 				}
 
@@ -222,7 +280,7 @@ namespace KApp {
 				const auto status_width = Font::measure_text("Disconnected", 24).width;
 
 				const auto status_label =
-					Layout::content(components.share(0).value(), {.width = status_width, .height = 100});
+					Layout::content(components.share(0).value(), {.width = status_width, .height = STATUS_HEIGHT});
 
 				// Right-aligning the status label with right padding keeps it in the top-right corner
 				// without pressing against the window edge.
@@ -242,25 +300,42 @@ namespace KApp {
 					 Layout::content(components.share(5).value(), {.width = CONSOLE_WIDTH, .height = CONSOLE_BORDER}),
 					 Layout::content(console_middle),
 					 Layout::content(components.share(6).value(), {.width = CONSOLE_WIDTH, .height = CONSOLE_BORDER})},
-					{.cross_align = Layout::CrossAlign::CENTER});
+					{.cross_align = Layout::CrossAlign::END});
 
-				// Keep the 480x480 map centered horizontally (left edge at 460 in 1400px) while placing
-				// Tick world on the left and the 400x480 events console box on the right with 30px right margin.
-				const auto map_and_console =
-					Layout::row({Layout::content(components.share(1).value(), {.width = 480, .height = 480}),
-								 Layout::content(events_panel)},
-								{.spacing = 30, .cross_align = Layout::CrossAlign::CENTER});
+				const float target_map_extent    = std::sqrt(1400.0F * 800.0F * MAP_AREA_RATIO);
+				const float available_map_extent = PANEL_HEIGHT - STATUS_HEIGHT - HEADER_SPACING - STATS_LINE_HEIGHT
+					- ACTION_HEIGHT - 2.0F * MAP_STACK_SPACING;
+				const float map_extent     = std::min(target_map_extent, available_map_extent);
+				const auto  statistics_row = Layout::row(
+                    {Layout::content(components.share(9).value(), {.width = STATS_WIDTH, .height = STATS_LINE_HEIGHT}),
+					  Layout::content(components.share(10).value(), {.width = STATS_WIDTH, .height = STATS_LINE_HEIGHT}),
+					  Layout::content(components.share(11).value(), {.width = STATS_WIDTH, .height = STATS_LINE_HEIGHT}),
+					  Layout::content(components.share(12).value(),
+									  {.width = STATS_WIDTH, .height = STATS_LINE_HEIGHT})},
+                    {.spacing = 10.0F, .cross_align = Layout::CrossAlign::CENTER});
+				const auto map_column =
+					Layout::column({Layout::content(statistics_row),
+									Layout::content(Layout::leaf(components.share(1).value(),
+																 {.width = map_extent, .height = map_extent})),
+									Layout::content(Layout::column({Layout::content(components.share(2).value())},
+																   {.cross_align = Layout::CrossAlign::CENTER}),
+													{.width = map_extent, .height = ACTION_HEIGHT})},
+								   {.spacing = MAP_STACK_SPACING, .cross_align = Layout::CrossAlign::START});
 
-				const auto main_area =
-					Layout::row({Layout::content(components.share(2).value()), Layout::content(map_and_console)},
-								{.padding = {.left = 40}, .spacing = 260, .cross_align = Layout::CrossAlign::CENTER});
+				const auto main_area = Layout::row(
+					{Layout::content(map_column), Layout::fill(events_panel)},
+					{.padding = {.left = 40, .right = 30}, .spacing = 30, .cross_align = Layout::CrossAlign::CENTER});
 
-				panel.set_layout(Layout::column({Layout::content(controls), Layout::content(main_area)},
-												{.spacing = 10, .cross_align = Layout::CrossAlign::STRETCH}));
+				panel.set_layout(
+					Layout::column({Layout::content(controls), Layout::content(main_area)},
+								   {.spacing = HEADER_SPACING, .cross_align = Layout::CrossAlign::STRETCH}));
 			}
 
 			void run() {
 				update_components();
+				if (const auto current_world = environment.take_current_world()) {
+					update_statistics(current_world->get());
+				}
 			};
 
 			Opsiamethystos::Graphics::Panel::Components::Board &get_board() {
@@ -424,10 +499,12 @@ namespace KApp {
 					if (const auto it = creature_sprites_.find(creature->specie);
 						it != creature_sprites_.end() && it->second->get_width() > 0 && it->second->get_height() > 0) {
 						constexpr float preview_extent = 130.0F;
-						const float     scale          = Graphics::creature_sprite_scale(creature->specie,
-                                                                            *it->second,
-                                                                            preview_extent,
-                                                                            preview_extent);
+						float scale = Graphics::creature_sprite_scale(*it->second, preview_extent, preview_extent);
+						if (creature->specie
+							== Karkinolution::Organisms::Entities::Creature::CreatureSpecies::CROCODILE) {
+							// The crocodile sprite needs extra size in the details preview only.
+							scale *= 1.49F;
+						}
 						sprite_board.draw_texture(it->second,
 												  board_bounds.position,
 												  GreaterThanZeroValue<float>{scale});

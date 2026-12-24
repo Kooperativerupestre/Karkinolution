@@ -16,7 +16,7 @@
 
 namespace KApp::Graphics {
 	namespace {
-		inline constexpr float CREATURE_VISUAL_SCALE_FACTOR = 75.0F;
+		inline constexpr float CREATURE_VISUAL_SCALE_FACTOR = 70.0F;
 		inline constexpr float MAP_MARGIN_RATIO             = 0.1F;
 		inline constexpr float ARROW_HEAD_LENGTH_RATIO      = 0.25F;
 		inline constexpr float ARROW_HEAD_HALF_WIDTH_RATIO  = 0.125F;
@@ -176,17 +176,11 @@ namespace KApp::Graphics {
 		return sprites;
 	}
 
-	float creature_sprite_scale(const Karkinolution::Organisms::Entities::Creature::CreatureSpecies specie,
-								const Opsiamethystos::Graphics::Texture                            &texture,
-								const float                                                         target_width,
-								const float                                                         target_height) {
-		float scale = std::min(target_width / static_cast<float>(texture.get_width()),
-							   target_height / static_cast<float>(texture.get_height()));
-		if (specie == Karkinolution::Organisms::Entities::Creature::CreatureSpecies::CROCODILE) {
-			// Multiplied by 1.49 because the crocodile sprite appeared too small in the visualization.
-			scale *= 1.49F;
-		}
-		return scale;
+	float creature_sprite_scale(const Opsiamethystos::Graphics::Texture &texture,
+								const float                              target_width,
+								const float                              target_height) {
+		return std::min(target_width / static_cast<float>(texture.get_width()),
+						target_height / static_cast<float>(texture.get_height()));
 	}
 
 	Drawer::Drawer(uint64_t, uint64_t, Opsiamethystos::Graphics::Panel::Components::Board &board)
@@ -358,8 +352,7 @@ namespace KApp::Graphics {
 
 			if (const auto sprite_it = creature_sprites.find(creature.specie); sprite_it != creature_sprites.end()
 				&& sprite_it->second->get_width() > 0 && sprite_it->second->get_height() > 0) {
-				const float sprite_scale =
-					creature_sprite_scale(creature.specie, *sprite_it->second, target_width, target_height);
+				const float sprite_scale = creature_sprite_scale(*sprite_it->second, target_width, target_height);
 				board.draw_texture(sprite_it->second, creature_position, GreaterThanZeroValue<float>{sprite_scale});
 				continue;
 			}
