@@ -17,6 +17,10 @@ namespace Karkinolution::Organisms::Entities::Creature::Actions {
 			std::variant<Karkinolution::Organisms::Entities::EntityId, Karkinolution::Organisms::Nature::NatureId> id;
 	};
 
-	using AllPresets = std::variant<MovePreset, EatPreset>;
+	struct AttackPreset {
+			Karkinolution::Organisms::Entities::EntityId target_id;
+	};
+
+	using AllPresets = std::variant<MovePreset, EatPreset, AttackPreset>;
 
 } // namespace Karkinolution::Organisms::Entities::Creature::Actions

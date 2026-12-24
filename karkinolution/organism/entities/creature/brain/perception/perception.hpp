@@ -36,12 +36,13 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception {
 	};
 
 	struct PerceivedCreature {
-			EntityId id;
-			Energy   energy;
-			Life     life;
-			Gender   gender;
-			Vec2     position;
-			Size     size;
+			EntityId        id;
+			Energy          energy;
+			Life            life;
+			Gender          gender;
+			CreatureSpecies specie;
+			Vec2            position;
+			Size            size;
 	};
 
 	struct PerceivedCorpse {

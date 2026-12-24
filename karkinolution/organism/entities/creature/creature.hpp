@@ -88,6 +88,9 @@ namespace Karkinolution {
 							NormalizedValue<float>       sociability;
 
 							Intents::Intent intent;
+							// Keep this brain-level state temporary; encapsulate intent and target together in a future
+							// redesign.
+							std::optional<EntityId> target_creature_id = std::nullopt;
 					};
 				} // namespace Brain
 

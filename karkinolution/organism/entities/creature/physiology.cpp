@@ -1,6 +1,8 @@
+#include "karkinolution/logger.hpp"
 #include "karkinolution/organism/entities/creature/brain/intents.hpp"
 #include "karkinolution/organism/registry.hpp"
 
+#include <format>
 #include <karkinolution/organism/entities/creature/creature.hpp>
 #include <karkinolution/organism/entities/creature/ontology.hpp>
 #include <karkinolution/organism/entities/creature/physiology.hpp>
@@ -62,9 +64,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 
 		const NormalizedValue<float> remaining =
 			1.0f - body.morphology.size.width.value / morphology_genome.average_width.value;
-		const auto muscle_factor = body.vital.life.ratio().value();
-
-		return remaining.value() * muscle_factor;
+		return remaining.value() * 0.06;
 	}
 
 	float Growing::get_new_height_increment(const Creature &creature) {
@@ -98,6 +98,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 			if (intent.time > 1) {
 				return true;
 			}
+			return false;
+		} else if (intent.type == Brain::Intents::Types::ATTACK) {
 			return false;
 		}
 		std::unreachable();

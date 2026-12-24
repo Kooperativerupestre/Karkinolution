@@ -10,6 +10,7 @@
 #include <karkinolution/organism/entities/creature/creature.hpp>
 #include <karkinolution/organism/entities/creature/ontology.hpp>
 #include <karkinolution/organism/values.hpp>
+#include <karkinolution/organism/world_interface.hpp>
 #include <random>
 #include <variant>
 
@@ -22,6 +23,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	namespace ScorerIntents {
 		float score_find_food(const Creature &creature);
 		float score_nothing(const Creature &creature);
+		float score_current_intent(const Creature &creature);
 	} // namespace ScorerIntents
 
 	struct ScoredIntent {
@@ -47,7 +49,14 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 				: value(value) {}
 	};
 
-	using AllIntentPresets = std::variant<FindFoodPresets, NothingPresets>;
+	struct AttackPresets {
+			std::variant<Actions::MovePreset, Actions::AttackPreset, std::monostate> value;
+
+			AttackPresets(std::variant<Actions::MovePreset, Actions::AttackPreset, std::monostate> value)
+				: value(value) {}
+	};
+
+	using AllIntentPresets = std::variant<FindFoodPresets, NothingPresets, AttackPresets>;
 
 	namespace PlannerFindFood {
 		inline constexpr KShared::Math::Geometry::Radius FIND_FOOD_RADIUS{5};
@@ -78,16 +87,34 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 			 const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
 	} // namespace PlannerNothing
 
-	using AllIntentPresets = std::variant<FindFoodPresets, NothingPresets>;
+	namespace PlannerAttack {
+		inline constexpr KShared::Math::Geometry::Radius ATTACK_SEARCH_RADIUS{1.5};
+		inline constexpr double                          MAX_DISTANCE_TO_ATTACK    = 0.7;
+		inline constexpr double                          APPROACH_DISTANCE         = 0.5;
+		inline constexpr double                          TERRITORIAL_ATTACK_CHANCE = 1.0 / 4.0;
+		inline constexpr float                           LIFE_SCORE_WEIGHT         = 1.0f / 3.0f;
+		inline constexpr float                           ENERGY_SCORE_WEIGHT       = 1.0f / 3.0f;
+		inline constexpr float                           SIZE_SCORE_WEIGHT         = 1.0f / 3.0f;
+		inline constexpr double                          MIN_ATTRIBUTE_SCORE_TOTAL = 0.0;
+		inline constexpr double                          NEUTRAL_ATTRIBUTE_SCORE   = 0.5;
+
+		std::optional<EntityId>
+					  choose_target(std::mt19937_64                                                                   &engine,
+									const Creature                                                                    &creature,
+									const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
+		AttackPresets plan(const Creature &creature, Karkinolution::Organisms::WorldInterface &world);
+	} // namespace PlannerAttack
 
 	namespace Planner {
 		AllIntentPresets
 		resolve_intent(std::mt19937_64                                                                   &engine,
 					   const Creature                                                                    &creature,
+					   Karkinolution::Organisms::WorldInterface                                          &world,
 					   const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
 		std::optional<Actions::AllPresets>
 		plan(std::mt19937_64                                                                   &engine,
 			 const Creature                                                                    &creature,
+			 Karkinolution::Organisms::WorldInterface                                          &world,
 			 const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
 	} // namespace Planner
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts

@@ -18,6 +18,7 @@
 #include <shared/functional/k_random.hpp>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	NormalizedValue<float> BrainFeelingsCalculator::pregnancy_risK(const Creature &creature) {
@@ -82,6 +83,13 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 
 		factor += creature.specie_relative_age() * 0.25f;
 		return factor.value();
+	}
+
+	float ScorerIntents::score_current_intent(const Creature &creature) {
+		if (creature.brain.intent.type == Intents::Types::FIND_FOOD) {
+			return score_find_food(creature);
+		}
+		return score_nothing(creature);
 	}
 
 	Intents::Types Instincts::take(const Creature &creature) {
@@ -193,14 +201,118 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 		return NothingPresets{std::monostate()};
 	}
 
-	std::variant<FindFoodPresets, NothingPresets> Planner::resolve_intent(
+	std::optional<EntityId> PlannerAttack::choose_target(
 		std::mt19937_64                                                                   &engine,
 		const Creature                                                                    &creature,
+		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception) {
+		using namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception;
+
+		std::vector<std::reference_wrapper<const PerceivedCreature>> candidates;
+		for (const auto &entry : perception.entities()) {
+			const auto &entity = entry.second;
+			if (!std::holds_alternative<PerceivedCreature>(entity)) {
+				continue;
+			}
+			const auto &target   = std::get<PerceivedCreature>(entity);
+			const auto  distance = creature.position.distance_to(target.position);
+			if (target.id != creature.build_id() && distance <= ATTACK_SEARCH_RADIUS.value) {
+				candidates.emplace_back(target);
+			}
+		}
+
+		if (candidates.empty()) {
+			return std::nullopt;
+		}
+
+		const auto temperament = creature.genome.core_genome.temperament;
+
+		if (temperament == Temperament::TERRITORIAL) {
+			const auto &target          = KShared::Functional::KRandom::choice(engine, candidates).get();
+			const auto  attack_decision = KShared::Functional::KRandom::choice_bool(engine, TERRITORIAL_ATTACK_CHANCE);
+			if (attack_decision) {
+				return target.id;
+			}
+			return std::nullopt;
+		}
+
+		if (temperament != Temperament::AGGRESSIVE) {
+			return std::nullopt;
+		}
+
+		const PerceivedCreature* nearest_target           = nullptr;
+		double                   nearest_distance_squared = std::numeric_limits<double>::max();
+		for (const auto &candidate_ref : candidates) {
+			const auto &candidate = candidate_ref.get();
+			if (candidate.specie == creature.genome.core_genome.specie) {
+				continue;
+			}
+			const auto distance_squared = creature.position.distance_squared_to(candidate.position);
+			if (distance_squared < nearest_distance_squared) {
+				nearest_distance_squared = distance_squared;
+				nearest_target           = &candidate;
+			}
+		}
+
+		if (nearest_target == nullptr) {
+			return std::nullopt;
+		}
+
+		const auto own_life      = creature.body.vital.life.ratio().value();
+		const auto target_life   = nearest_target->life.ratio().value();
+		const auto own_energy    = creature.body.metabolism.energy.ratio().value();
+		const auto target_energy = nearest_target->energy.ratio().value();
+		const auto own_area      = creature.body.morphology.area().value;
+		const auto target_area   = nearest_target->size.area().value;
+
+		const auto relative_advantage = [](double own, double target) {
+			const auto total = own + target;
+			return total > MIN_ATTRIBUTE_SCORE_TOTAL ? own / total : NEUTRAL_ATTRIBUTE_SCORE;
+		};
+		const auto attack_score = static_cast<float>(relative_advantage(own_life, target_life)) * LIFE_SCORE_WEIGHT
+			+ static_cast<float>(relative_advantage(own_energy, target_energy)) * ENERGY_SCORE_WEIGHT
+			+ static_cast<float>(relative_advantage(own_area, target_area)) * SIZE_SCORE_WEIGHT;
+
+		const auto current_intent_score = ScorerIntents::score_current_intent(creature);
+		if (attack_score > current_intent_score) {
+			return nearest_target->id;
+		}
+		return std::nullopt;
+	}
+
+	AttackPresets PlannerAttack::plan(const Creature &creature, Karkinolution::Organisms::WorldInterface &world) {
+		if (!creature.brain.target_creature_id.has_value()) {
+			return AttackPresets{std::monostate{}};
+		}
+
+		if (!world.exists_entity(*creature.brain.target_creature_id)) {
+			return AttackPresets{std::monostate{}};
+		}
+
+		const auto &target_entity = world.at_entity(*creature.brain.target_creature_id);
+		if (!std::holds_alternative<Creature>(target_entity)) {
+			return AttackPresets{std::monostate{}};
+		}
+		const auto &target   = std::get<Creature>(target_entity);
+		const auto  distance = creature.position.distance_to(target.position);
+		if (distance <= MAX_DISTANCE_TO_ATTACK) {
+			return AttackPresets{Actions::AttackPreset{.target_id = target.build_id()}};
+		}
+
+		const auto direction = (creature.position - target.position).normalized();
+		return AttackPresets{Actions::MovePreset{.new_coord = target.position + direction * APPROACH_DISTANCE}};
+	}
+
+	AllIntentPresets Planner::resolve_intent(
+		std::mt19937_64                                                                   &engine,
+		const Creature                                                                    &creature,
+		Karkinolution::Organisms::WorldInterface                                          &world,
 		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception) {
 		if (creature.brain.intent.type == Intents::Types::NOTHING) {
 			return PlannerNothing::plan(engine, creature, perception);
 		} else if (creature.brain.intent.type == Intents::Types::FIND_FOOD) {
 			return PlannerFindFood::plan(creature, perception);
+		} else if (creature.brain.intent.type == Intents::Types::ATTACK) {
+			return PlannerAttack::plan(creature, world);
 		}
 
 		std::unreachable();
@@ -209,8 +321,9 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	std::optional<Actions::AllPresets>
 	Planner::plan(std::mt19937_64                                                                   &engine,
 				  const Creature                                                                    &creature,
+				  Karkinolution::Organisms::WorldInterface                                          &world,
 				  const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception) {
-		const auto output = resolve_intent(engine, creature, perception);
+		const auto output = resolve_intent(engine, creature, world, perception);
 
 		if (std::holds_alternative<FindFoodPresets>(output)) {
 			const auto &preset = std::get<FindFoodPresets>(output);
@@ -232,6 +345,15 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 				return std::nullopt;
 			}
 			std::unreachable();
+		} else if (std::holds_alternative<AttackPresets>(output)) {
+			const auto &preset = std::get<AttackPresets>(output);
+			if (std::holds_alternative<Actions::MovePreset>(preset.value)) {
+				return std::get<Actions::MovePreset>(preset.value);
+			} else if (std::holds_alternative<Actions::AttackPreset>(preset.value)) {
+				return std::get<Actions::AttackPreset>(preset.value);
+			} else if (std::holds_alternative<std::monostate>(preset.value)) {
+				return std::nullopt;
+			}
 		}
 		std::unreachable();
 	}

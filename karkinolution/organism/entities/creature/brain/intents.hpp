@@ -6,6 +6,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Intents {
 
 	enum class Types {
 		FIND_FOOD,
+		ATTACK,
 		NOTHING
 	};
 

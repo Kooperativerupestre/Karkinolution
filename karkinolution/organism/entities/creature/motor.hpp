@@ -11,7 +11,11 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor {
 	namespace BrainMotor {
 		// idempotent, returns if switched
 		bool switch_intent(Brain &brain, Intents::Types intent_type);
-		void run(Creature &creature);
+		void switch_attack_intent(Brain &brain, EntityId target_id);
+		void run(Creature                                                                          &creature,
+				 const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception,
+				 WorldInterface                                                                    &world,
+				 std::mt19937_64                                                                   &engine);
 	} // namespace BrainMotor
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor
 

@@ -20,6 +20,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Perception {
 									   .energy   = target.body.metabolism.energy,
 									   .life     = target.body.vital.life,
 									   .gender   = target.ontology.gender,
+									   .specie   = target.genome.core_genome.specie,
 									   .position = target.position,
 									   .size     = target.body.morphology.size};
 		return perceived;

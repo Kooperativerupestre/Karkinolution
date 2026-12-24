@@ -1,6 +1,7 @@
 #include "karkinolution/organism/reproduction/state/motor.hpp"
 
 #include "karkinolution/organism/entities/creature/actions/presets.hpp"
+#include "karkinolution/organism/entities/creature/attack/motor.hpp"
 #include "karkinolution/organism/entities/creature/metabolism/resolver.hpp"
 #include "karkinolution/organism/entities/physic/analyzer.hpp"
 #include "karkinolution/organism/entities/physic/motor.hpp"
@@ -25,14 +26,42 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor {
 
 		brain.intent.type = intent_type;
 		brain.intent.time = 0;
+		if (intent_type != Intents::Types::ATTACK) {
+			brain.target_creature_id.reset();
+		}
 		return true;
 	}
 
-	void BrainMotor::run(Creature &creature) {
+	void BrainMotor::switch_attack_intent(Entities::Creature::Brain::Brain &brain, EntityId target_id) {
+		brain.intent.type        = Intents::Types::ATTACK;
+		brain.intent.time        = 0;
+		brain.target_creature_id = target_id;
+	}
+
+	void BrainMotor::run(Creature                                                                          &creature,
+						 const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception,
+						 WorldInterface                                                                    &world,
+						 std::mt19937_64                                                                   &engine) {
+		if (creature.brain.intent.type == Intents::Types::ATTACK) {
+			if (creature.brain.target_creature_id.has_value()
+				&& world.exists_entity(*creature.brain.target_creature_id)) {
+				const auto &target = world.at_entity(*creature.brain.target_creature_id);
+				if (std::holds_alternative<Creature>(target)) {
+					return;
+				}
+			}
+			switch_intent(creature.brain, Instincts::Instincts::take(creature));
+		}
+
 		creature.brain.intent.time++;
 		const auto stop = Physiology::BrainPhysiology::should_stop_intent(creature.brain);
 		if (stop) {
 			switch_intent(creature.brain, Instincts::Instincts::take(creature));
+		}
+
+		const auto attack_target = Instincts::PlannerAttack::choose_target(engine, creature, perception);
+		if (attack_target.has_value()) {
+			switch_attack_intent(creature.brain, *attack_target);
 		}
 	}
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor
@@ -66,7 +95,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 		Physics::Analyzer analyzer{world};
 		Physics::Motor    motor = Physics::Motor{world};
 
-		const auto preset_ = Brain::Instincts::Planner::plan(world.random_engine_ref(), creature, perception);
+		const auto preset_ = Brain::Instincts::Planner::plan(world.random_engine_ref(), creature, world, perception);
 
 		if (!preset_.has_value()) {
 			return std::nullopt;
@@ -86,6 +115,12 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 				Metabolism::Motor::eat(creature,
 									   std::get<std::reference_wrapper<Nature::Grass::GrassMatter>>(target).get());
 			}
+		} else if (std::holds_alternative<Actions::AttackPreset>(preset)) {
+			const auto target_id     = std::get<Actions::AttackPreset>(preset).target_id;
+			auto      &target_entity = world.at_entity(target_id);
+			if (std::holds_alternative<Creature>(target_entity)) {
+				Attack::Motor::AttackMotor::attack(creature, std::get<Creature>(target_entity), world);
+			}
 		}
 		return preset_;
 	}
@@ -100,7 +135,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 		}
 
 		grow(creature);
-
+		creature.body.vital.life += 1.5;
 		creature.body.metabolism.energy -= 0.5;
 
 		if (creature.body.reproduction.state.is_pregnant()) {
@@ -108,7 +143,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 		}
 
 		const Brain::Perception::Perception perception = Brain::Perception::Perceiver::perceive(creature, world);
-		Brain::Motor::BrainMotor::run(creature);
+		Brain::Motor::BrainMotor::run(creature, perception, world, world.random_engine_ref());
 
 		const auto preset = resolve_presets(creature, perception, world);
 	}

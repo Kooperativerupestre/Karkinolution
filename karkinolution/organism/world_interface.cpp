@@ -83,6 +83,10 @@ namespace Karkinolution::Organisms {
 		return world.entities_registry().at(id);
 	}
 
+	bool WorldInterface::exists_entity(Entities::EntityId id) const {
+		return world.entities_registry().exists(id);
+	}
+
 	const Terrain::Soil::SoilPiece &WorldInterface::at_soil(Terrain::Soil::SoilPieceId id) const {
 		return world.territory().registry().at(id);
 	}

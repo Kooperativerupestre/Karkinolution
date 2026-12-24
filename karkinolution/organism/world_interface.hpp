@@ -54,6 +54,7 @@ namespace Karkinolution {
 
 				Entities::Entity       &at_entity(Entities::EntityId id);
 				const Entities::Entity &at_entity(Entities::EntityId id) const;
+				bool                    exists_entity(Entities::EntityId id) const;
 
 				const Terrain::Soil::SoilPiece &at_soil(Terrain::Soil::SoilPieceId id) const;
 				const Nature::NatureEntity     &at_nature(Nature::NatureId id) const;
