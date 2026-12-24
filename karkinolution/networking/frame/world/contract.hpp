@@ -92,7 +92,8 @@ namespace Karkinolution {
 
 			namespace Event {
 				enum class SubType : uint8_t {
-					DeathEvent = 0,
+					DeathEvent  = 0,
+					AttackEvent = 1,
 				};
 			} // namespace Event
 

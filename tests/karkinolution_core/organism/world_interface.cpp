@@ -24,6 +24,7 @@ using KShared::Math::Vec::Vec2;
 namespace CreatureConstructor = Karkinolution::Organisms::Entities::Creature::Constructor::CreatureConstructor;
 namespace WorldBroker         = Karkinolution::Testing::Brokers::World;
 namespace DeathEvent          = Karkinolution::World::Events::DeathEvent;
+namespace AttackEvent         = Karkinolution::World::Events::AttackEvent;
 
 TEST(OrganismWorldInterface, on_creature_death_throws_when_id_type_is_not_creature) {
 	World          world = Karkinolution::Testing::World::make_small_world();
@@ -65,6 +66,50 @@ TEST(OrganismWorldInterface, on_creature_death_removes_creature_and_pushes_death
 	ASSERT_TRUE(entry.has_value());
 	ASSERT_TRUE(std::holds_alternative<DeathEvent::Death>(entry->event.value()));
 	EXPECT_EQ(std::get<DeathEvent::Death>(entry->event.value()).creature_id, creature_id);
+}
+
+TEST(OrganismWorldInterface, on_creature_attack_pushes_ids_effective_damage_and_current_tick) {
+	World world = Karkinolution::Testing::World::make_small_world();
+	world.pass_time();
+	world.pass_time();
+	WorldInterface interface{world};
+	const auto     attacker_id = Karkinolution::Organisms::Entities::create_creature_id(101);
+	const auto     attacked_id = Karkinolution::Organisms::Entities::create_creature_id(202);
+
+	interface.on_creature_attack(attacker_id, attacked_id, 0.75F);
+
+	auto entry = world.pop_event();
+	ASSERT_TRUE(entry.has_value());
+	ASSERT_TRUE(std::holds_alternative<AttackEvent::Attack>(entry->event.value()));
+	const auto &attack = std::get<AttackEvent::Attack>(entry->event.value());
+	EXPECT_EQ(attack.attacker_id, attacker_id);
+	EXPECT_EQ(attack.attacked_id, attacked_id);
+	EXPECT_FLOAT_EQ(attack.effective_damage, 0.75F);
+	EXPECT_EQ(attack.tick_that_happened(), 2);
+}
+
+TEST(OrganismWorldInterface, on_creature_attack_rejects_non_creature_attacker_ids) {
+	World          world = Karkinolution::Testing::World::make_small_world();
+	WorldInterface interface{world};
+	const auto     attacked_id = Karkinolution::Organisms::Entities::create_creature_id(202);
+
+	for (const auto type : {EntityTypes::CORPSE, EntityTypes::EMBRYO, EntityTypes::EGG}) {
+		EXPECT_THROW(interface.on_creature_attack(EntityId{.value = 101, .type = type}, attacked_id, 1.0F),
+					 InvariantError);
+	}
+	EXPECT_TRUE(WorldBroker::Access::get_events_queue(world).empty());
+}
+
+TEST(OrganismWorldInterface, on_creature_attack_rejects_non_creature_attacked_ids) {
+	World          world = Karkinolution::Testing::World::make_small_world();
+	WorldInterface interface{world};
+	const auto     attacker_id = Karkinolution::Organisms::Entities::create_creature_id(101);
+
+	for (const auto type : {EntityTypes::CORPSE, EntityTypes::EMBRYO, EntityTypes::EGG}) {
+		EXPECT_THROW(interface.on_creature_attack(attacker_id, EntityId{.value = 202, .type = type}, 1.0F),
+					 InvariantError);
+	}
+	EXPECT_TRUE(WorldBroker::Access::get_events_queue(world).empty());
 }
 
 TEST(OrganismWorldInterface, on_corpse_expiration_throws_when_id_type_is_not_corpse) {

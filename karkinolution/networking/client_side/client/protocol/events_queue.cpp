@@ -17,6 +17,11 @@ namespace Karkinolution::Networking::ClientSide::Protocol {
 				Frames::World::Interpreters::Models::Events::Kind::DEATH,
 				parsed_event.get_payload());
 		}
+		if (sub_type == Frames::World::EventSubTypes::AttackEvent) {
+			return Frames::World::Interpreters::DSI::Event::deserialize(
+				Frames::World::Interpreters::Models::Events::Kind::ATTACK,
+				parsed_event.get_payload());
+		}
 
 		std::unreachable();
 	}

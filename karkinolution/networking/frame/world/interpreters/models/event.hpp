@@ -26,9 +26,18 @@ namespace Karkinolution {
 						};
 					} // namespace DeathEvent
 
+					namespace AttackEvent {
+						struct Attack {
+								KShared::Core::Id::BaseIdType attacker_id;
+								KShared::Core::Id::BaseIdType attacked_id;
+								float                         effective_damage;
+								int                           tick_that_happened;
+						};
+					} // namespace AttackEvent
+
 					// GenericEvent represents any event (should mirror the intent of the world's event whenever
 					// possible).
-					using GenericEvent = std::variant<DeathEvent::Death>;
+					using GenericEvent = std::variant<DeathEvent::Death, AttackEvent::Attack>;
 
 					// Wrapper over the generic event type that standardizes/simplifies getters (should mirror the
 					// intent of the world's Event whenever possible).
@@ -41,8 +50,10 @@ namespace Karkinolution {
 						public:
 
 							Event(DeathEvent::Death &&event, std::size_t creation_number);
+							Event(AttackEvent::Attack &&event, std::size_t creation_number);
 							Event(GenericEvent &&event, std::size_t creation_number);
 							Event(const DeathEvent::Death &event, std::size_t creation_number);
+							Event(const AttackEvent::Attack &event, std::size_t creation_number);
 							Event(const GenericEvent &event, std::size_t creation_number);
 
 							const GenericEvent &value() const;

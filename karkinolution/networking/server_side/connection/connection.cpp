@@ -162,6 +162,10 @@ namespace Karkinolution::Networking::ServerSide::Connection {
 				sending_state.bytes = Scope::Motor::make_world_frame(
 					Frames::World::Motor::make_raw_event(Frames::World::EventSubTypes::DeathEvent,
 														 EventSRI::serialize(entry)));
+			} else if (entry.event.kind_is(Karkinolution::World::Events::Kind::ATTACK)) {
+				sending_state.bytes = Scope::Motor::make_world_frame(
+					Frames::World::Motor::make_raw_event(Frames::World::EventSubTypes::AttackEvent,
+														 EventSRI::serialize(entry)));
 			} else {
 				KShared::Functional::unreachable_or_throw();
 			}

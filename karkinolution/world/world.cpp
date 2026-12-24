@@ -145,6 +145,15 @@ namespace Karkinolution::World {
 		}
 	}
 
+	void World::push_attack_event(Organisms::Entities::EntityId attacker_id,
+								  Organisms::Entities::EntityId attacked_id,
+								  float                         effective_damage) {
+		events_queue_.push_back(Events::AttackEvent::Attack{attacker_id, attacked_id, effective_damage, time_});
+		if (on_event_push_callback_) {
+			std::invoke(on_event_push_callback_.value());
+		}
+	}
+
 	World::World(const WorldPreset &preset)
 		: random_engine_(preset.seed
 							 ? std::optional<KShared::Functional::KRandom::RandomEngineGenerator::Seed>{static_cast<

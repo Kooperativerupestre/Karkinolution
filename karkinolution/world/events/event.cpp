@@ -18,6 +18,21 @@ namespace Karkinolution::World::Events {
 		}
 	} // namespace DeathEvent
 
+	namespace AttackEvent {
+		Attack::Attack(Organisms::Entities::EntityId attacker_id_,
+					   Organisms::Entities::EntityId attacked_id_,
+					   float                         effective_damage_,
+					   int                           tick_that_happened)
+			: attacker_id(attacker_id_)
+			, attacked_id(attacked_id_)
+			, effective_damage(effective_damage_)
+			, BaseEvent(tick_that_happened) {
+			assert(attacker_id.type == Organisms::Entities::EntityTypes::CREATURE);
+			assert(attacked_id.type == Organisms::Entities::EntityTypes::CREATURE);
+			assert(effective_damage >= 0.0f);
+		}
+	} // namespace AttackEvent
+
 	Event::Event(GenericEvent &&event)
 		: value_(std::move(event)) {}
 
@@ -27,7 +42,13 @@ namespace Karkinolution::World::Events {
 	Event::Event(DeathEvent::Death &&event)
 		: value_(std::move(event)) {}
 
+	Event::Event(AttackEvent::Attack &&event)
+		: value_(std::move(event)) {}
+
 	Event::Event(const DeathEvent::Death &event)
+		: value_(event) {}
+
+	Event::Event(const AttackEvent::Attack &event)
 		: value_(event) {}
 
 	const GenericEvent &Event::value() const {
@@ -37,6 +58,9 @@ namespace Karkinolution::World::Events {
 	Kind Event::kind() const {
 		if (std::holds_alternative<DeathEvent::Death>(value_)) {
 			return Kind::DEATH;
+		}
+		if (std::holds_alternative<AttackEvent::Attack>(value_)) {
+			return Kind::ATTACK;
 		}
 		std::unreachable();
 	}
@@ -48,6 +72,9 @@ namespace Karkinolution::World::Events {
 	int Event::tick_that_happened() const {
 		if (std::holds_alternative<DeathEvent::Death>(value_)) {
 			return std::get<DeathEvent::Death>(value_).tick_that_happened();
+		}
+		if (std::holds_alternative<AttackEvent::Attack>(value_)) {
+			return std::get<AttackEvent::Attack>(value_).tick_that_happened();
 		}
 		std::unreachable();
 	}

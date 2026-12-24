@@ -29,6 +29,16 @@ namespace Karkinolution::Organisms {
 		world.push_death_event(id);
 	}
 
+	void WorldInterface::on_creature_attack(Entities::EntityId attacker_id,
+											Entities::EntityId attacked_id,
+											float              effective_damage) {
+		if (attacker_id.type != Entities::EntityTypes::CREATURE
+			|| attacked_id.type != Entities::EntityTypes::CREATURE) {
+			throw KShared::Errors::InvariantError{"World organism interface on_creature_attack requires creature IDs"};
+		}
+		world.push_attack_event(attacker_id, attacked_id, effective_damage);
+	}
+
 	void WorldInterface::on_corpse_expiration(Entities::EntityId id) {
 		if (id.type != Entities::EntityTypes::CORPSE) {
 			throw KShared::Errors::InvariantError{

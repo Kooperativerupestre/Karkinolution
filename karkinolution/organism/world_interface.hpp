@@ -36,6 +36,12 @@ namespace Karkinolution {
 				// TODO: Add more detailed causes of death (or at least consider this idea)
 				void on_creature_death(Entities::EntityId id);
 
+				// attacker_id and attacked_id must identify creatures; effective_damage is the target's actual life
+				// loss. The interface supplies the current world tick when it adds the event.
+				void on_creature_attack(Entities::EntityId attacker_id,
+										Entities::EntityId attacked_id,
+										float              effective_damage);
+
 				// Removes the corpse when it expires/is ready to disappear; throws if it cannot be removed.
 				// TODO: Add a specific event for corpse expiration
 				void on_corpse_expiration(Entities::EntityId id);

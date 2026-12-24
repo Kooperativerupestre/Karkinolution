@@ -23,6 +23,10 @@ namespace Karkinolution {
 					[0 - Tick that happened - sizeof() = 4 - int]
 					[4 - Creation number - sizeof() = 8 - uint64_t]
 					From here [12], it can be any serialized event, depending on Kind.
+					Attack payload after the common fields: attacker ID (int64), attacked ID (int64), effective life
+					lost (float). The event records the target's actual life decrease so consumers do not mistake
+					requested damage for damage that was applied. The event frame subtype selects this layout:
+					DeathEvent = 0 and AttackEvent = 1.
 
 					*/
 
@@ -42,6 +46,13 @@ namespace Karkinolution {
 
 							inline constexpr std::size_t TOTAL_SIZE = Id::END;
 						} // namespace Death
+
+						namespace Attack {
+							using AttackerId      = KShared::Binary::Next<CreationNumber, sizeof(std::int64_t)>;
+							using AttackedId      = KShared::Binary::Next<AttackerId, sizeof(std::int64_t)>;
+							using EffectiveDamage = KShared::Binary::Next<AttackedId, sizeof(float)>;
+							inline constexpr std::size_t TOTAL_SIZE = EffectiveDamage::END;
+						} // namespace Attack
 					} // namespace Layout
 
 					// Every serialization of a specific event must have the tick_that_happened and creation_number
@@ -49,6 +60,10 @@ namespace Karkinolution {
 					std::array<std::byte, Layout::Death::TOTAL_SIZE>
 					serialize(const Karkinolution::World::Events::DeathEvent::Death &death_event,
 							  std::size_t                                            creation_number);
+
+					std::array<std::byte, Layout::Attack::TOTAL_SIZE>
+					serialize(const Karkinolution::World::Events::AttackEvent::Attack &attack_event,
+							  std::size_t                                              creation_number);
 
 					std::vector<std::byte> serialize(const Karkinolution::World::Events::Event &event,
 													 std::size_t                                creation_number);
@@ -67,6 +82,9 @@ namespace Karkinolution {
 					// the client-side to the internal world model. Reuses offsets from SRI::Event::Layout.
 					Models::Events::DeathEvent::Death deserialize_death_event(const std::vector<std::byte> &bytes,
 																			  std::size_t                   offset = 0);
+
+					Models::Events::AttackEvent::Attack deserialize_attack_event(const std::vector<std::byte> &bytes,
+																				 std::size_t offset = 0);
 
 					// Kind is passed externally because it is not serialized in the event payload (it already comes in
 					// the frame sub_type), allowing selection of the specific deserializer and returning

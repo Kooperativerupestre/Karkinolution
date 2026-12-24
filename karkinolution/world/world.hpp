@@ -109,6 +109,9 @@ namespace Karkinolution {
 				at_creature(Karkinolution::Organisms::Entities::EntityId id) const;
 
 				void push_death_event(Organisms::Entities::EntityId creature_id);
+				void push_attack_event(Organisms::Entities::EntityId attacker_id,
+									   Organisms::Entities::EntityId attacked_id,
+									   float                         effective_damage);
 
 				std::optional<Events::Entry> pop_event() {
 					return events_queue_.pop_front();

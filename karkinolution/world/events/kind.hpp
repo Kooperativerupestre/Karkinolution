@@ -7,7 +7,8 @@ namespace Karkinolution {
 		namespace Events {
 			// The event type.
 			enum class Kind : uint8_t {
-				DEATH = 0,
+				DEATH  = 0,
+				ATTACK = 1,
 			};
 		} // namespace Events
 	} // namespace World

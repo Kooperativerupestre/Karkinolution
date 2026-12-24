@@ -9,11 +9,19 @@ namespace Karkinolution::Networking::Frames::World::Interpreters::Models::Events
 		: value_(std::move(event))
 		, creation_number_(creation_number) {}
 
+	Event::Event(AttackEvent::Attack &&event, std::size_t creation_number)
+		: value_(std::move(event))
+		, creation_number_(creation_number) {}
+
 	Event::Event(GenericEvent &&event, std::size_t creation_number)
 		: value_(std::move(event))
 		, creation_number_(creation_number) {}
 
 	Event::Event(const DeathEvent::Death &event, std::size_t creation_number)
+		: value_(event)
+		, creation_number_(creation_number) {}
+
+	Event::Event(const AttackEvent::Attack &event, std::size_t creation_number)
 		: value_(event)
 		, creation_number_(creation_number) {}
 
@@ -29,6 +37,9 @@ namespace Karkinolution::Networking::Frames::World::Interpreters::Models::Events
 		if (std::holds_alternative<DeathEvent::Death>(value_)) {
 			return Kind::DEATH;
 		}
+		if (std::holds_alternative<AttackEvent::Attack>(value_)) {
+			return Kind::ATTACK;
+		}
 		std::unreachable();
 	}
 
@@ -39,6 +50,9 @@ namespace Karkinolution::Networking::Frames::World::Interpreters::Models::Events
 	int Event::tick_that_happened() const {
 		if (kind_is(Kind::DEATH)) {
 			return std::get<DeathEvent::Death>(value_).tick_that_happened;
+		}
+		if (kind_is(Kind::ATTACK)) {
+			return std::get<AttackEvent::Attack>(value_).tick_that_happened;
 		}
 		std::unreachable();
 	}
