@@ -49,6 +49,13 @@ Architectural boundaries:
 
 Four species are currently implemented: Hippopotamus, Crab, Fish, and Crocodile. Their behaviors and state flows are still under development.
 
+| Species | Sprite |
+|---|---|
+| Hippopotamus | <img src="assets/sprites/hippopotamus_large.png" width="96" alt="Hippopotamus sprite"> |
+| Crab | <img src="assets/sprites/crab-large.png" width="96" alt="Crab sprite"> |
+| Fish | <img src="assets/sprites/fish_large.png" width="96" alt="Fish sprite"> |
+| Crocodile | <img src="assets/sprites/crocodile_large.png" width="96" alt="Crocodile sprite"> |
+
 ## Networking Overview
 
 A typical request follows this path:
@@ -108,8 +115,6 @@ development commands.
 
 Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and the relevant architecture and testing guides before changing the project. Tests should protect meaningful invariants or exercise real integration flows; see [`tests/HOW_TO_CREATE_TESTS.md`](tests/HOW_TO_CREATE_TESTS.md) for the conventions.]]
 
-## What you see
-
 ## What You See
 
 ![Karkinolution application](docs/showcase.png)
@@ -123,11 +128,9 @@ The application connects to a running server and renders the authoritative world
   - Brown: dirt
   - Beige: sand
   - Gray: stone
-- **Rectangles** are creatures:
-  - Red: Crab
-  - Green: Crocodile
-  - Orange: Hippopotamus
-  - Blue: Fish
+
+
+The image has Crab, Crocodile and Hippopotamus.
 
 **Controls (left).** Set a name, sex, species, and X/Y position, then press **Make creature** to spawn it. **Tick world** advances the simulation by one step.
 
