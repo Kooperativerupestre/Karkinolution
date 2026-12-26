@@ -13,10 +13,6 @@ namespace Karkinolution {
 		namespace Entities {
 			namespace Creature {
 
-				struct AttackedEvent {
-						EntityId attacker_id;
-						float    damage;
-				};
 
 				enum class Gender : uint8_t {
 					MALE,

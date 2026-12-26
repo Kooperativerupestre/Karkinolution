@@ -42,9 +42,6 @@ namespace Karkinolution {
 					// position directly onto the newborn. Gender is randomly assigned here.
 					[[nodiscard]] Creature hatch_embryo(const Embryo::Embryo &embryo);
 
-					namespace BrainPhysiology {
-						bool should_stop_intent(const Brain::Brain &brain);
-					} // namespace BrainPhysiology
 
 				} // namespace Physiology
 			} // namespace Creature

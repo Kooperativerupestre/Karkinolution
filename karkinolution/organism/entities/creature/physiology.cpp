@@ -86,25 +86,6 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 		return creature.body.vital.life.is_zero() || creature.body.metabolism.energy.is_zero();
 	}
 
-	bool BrainPhysiology::should_stop_intent(const Brain::Brain &brain) {
-		const auto intent = brain.intent;
-
-		if (intent.type == Brain::Intents::Types::FIND_FOOD) {
-			if (intent.time > 7) {
-				return true;
-			}
-			return false;
-		} else if (intent.type == Brain::Intents::Types::NOTHING) {
-			if (intent.time > 1) {
-				return true;
-			}
-			return false;
-		} else if (intent.type == Brain::Intents::Types::ATTACK) {
-			return false;
-		}
-		std::unreachable();
-	}
-
 	Creature hatch_embryo(const Karkinolution::Organisms::Entities::Embryo::Embryo &embryo) {
 		const Genetic::Genome &genome = embryo.genome;
 		const auto            &cg     = genome.creature_genome;

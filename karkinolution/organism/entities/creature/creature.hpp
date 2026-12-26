@@ -5,7 +5,7 @@
 #include "shared/math/physic/vec/model.hpp"
 
 #include <cstdint>
-#include <karkinolution/organism/entities/creature/brain/intents.hpp>
+#include <karkinolution/organism/entities/creature/brain/brain.hpp>
 #include <karkinolution/organism/entities/creature/ontology.hpp>
 #include <karkinolution/organism/entities/genetics/genetic.hpp>
 #include <karkinolution/organism/entities/identity.hpp>
@@ -77,22 +77,6 @@ namespace Karkinolution {
 						std::string name;
 						BaseIdType  id;
 				};
-
-				namespace Brain {
-					class Brain {
-						public:
-
-							Brain();
-
-							std::optional<AttackedEvent> last_attack = std::nullopt;
-							NormalizedValue<float>       sociability;
-
-							Intents::Intent intent;
-							// Keep this brain-level state temporary; encapsulate intent and target together in a future
-							// redesign.
-							std::optional<EntityId> target_creature_id = std::nullopt;
-					};
-				} // namespace Brain
 
 				struct Creature {
 						Genetic::Genome genome;

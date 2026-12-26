@@ -27,12 +27,12 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	} // namespace ScorerIntents
 
 	struct ScoredIntent {
-			Intents::Types type;
-			float          score;
+			Intents::Extras::Generic extra;
+			float                    score;
 	};
 
 	namespace Instincts {
-		Intents::Types take(const Creature &creature);
+		std::variant<Intents::Extras::Nothing, Intents::Extras::FindFood> take(const Creature &creature);
 	} // namespace Instincts
 
 	struct FindFoodPresets {
@@ -72,12 +72,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 				// hint == RAW_MEAT -> id = Id
 		};
 
-		std::optional<Goal>
-		choose_goal(const Creature                                                                    &creature,
-					const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
-		FindFoodPresets
-		plan(const Creature                                                                    &creature,
-			 const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
+		std::optional<Goal> choose_goal(const Creature &creature, const Perception::Perception &perception);
+		FindFoodPresets     plan(const Creature &creature, const Perception::Perception &perception);
 	} // namespace PlannerFindFood
 
 	namespace PlannerNothing {
@@ -102,19 +98,13 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 					  choose_target(std::mt19937_64                                                                   &engine,
 									const Creature                                                                    &creature,
 									const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
-		AttackPresets plan(const Creature &creature, Karkinolution::Organisms::WorldInterface &world);
+		AttackPresets plan(const Creature &creature, const Perception::Perception &perception);
 	} // namespace PlannerAttack
 
 	namespace Planner {
 		AllIntentPresets
-		resolve_intent(std::mt19937_64                                                                   &engine,
-					   const Creature                                                                    &creature,
-					   Karkinolution::Organisms::WorldInterface                                          &world,
-					   const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
+		resolve_intent(std::mt19937_64 &engine, const Creature &creature, const Perception::Perception &perception);
 		std::optional<Actions::AllPresets>
-		plan(std::mt19937_64                                                                   &engine,
-			 const Creature                                                                    &creature,
-			 Karkinolution::Organisms::WorldInterface                                          &world,
-			 const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
+		plan(std::mt19937_64 &engine, const Creature &creature, const Perception::Perception &perception);
 	} // namespace Planner
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts

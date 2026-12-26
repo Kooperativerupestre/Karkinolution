@@ -1,5 +1,6 @@
 #include "karkinolution/logger.hpp"
 #include "karkinolution/organism/entities/creature/actions/presets.hpp"
+#include "karkinolution/organism/entities/creature/brain/brain.hpp"
 #include "karkinolution/organism/entities/creature/brain/instincts/metabolism.hpp"
 #include "karkinolution/organism/foods/foods.hpp"
 #include "karkinolution/organism/reproduction/state/validator.hpp"
@@ -92,24 +93,29 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 		return score_nothing(creature);
 	}
 
-	Intents::Types Instincts::take(const Creature &creature) {
+	std::variant<Intents::Extras::Nothing, Intents::Extras::FindFood> Instincts::take(const Creature &creature) {
 		std::array<ScoredIntent, 2> scored_intents;
 
 		// 0 -> Nothing
 		// 1 -> Find Food
 
 		scored_intents[0] =
-			ScoredIntent{.type = Intents::Types::NOTHING, .score = ScorerIntents::score_nothing(creature)};
+			ScoredIntent{.extra = Intents::Extras::Nothing{}, .score = ScorerIntents::score_nothing(creature)};
 		scored_intents[1] =
-			ScoredIntent{.type = Intents::Types::FIND_FOOD, .score = ScorerIntents::score_find_food(creature)};
+			ScoredIntent{.extra = Intents::Extras::FindFood{}, .score = ScorerIntents::score_find_food(creature)};
 
-		ScoredIntent best_s_i{.type = Intents::Types::NOTHING, .score = std::numeric_limits<float>().lowest()};
+		ScoredIntent best_s_i{.extra = Intents::Extras::Nothing{}, .score = std::numeric_limits<float>().lowest()};
 		for (auto s_i : scored_intents) {
 			if (s_i.score > best_s_i.score) {
 				best_s_i = s_i;
 			}
 		}
-		return best_s_i.type;
+		if (Intents::Extras::get_type(best_s_i.extra) == Intents::Types::FIND_FOOD) {
+			return Intents::Extras::FindFood{};
+		} else if (Intents::Extras::get_type(best_s_i.extra) == Intents::Types::NOTHING) {
+			return Intents::Extras::Nothing{};
+		}
+		std::unreachable();
 	}
 
 	std::optional<PlannerFindFood::Goal> PlannerFindFood::choose_goal(
@@ -198,6 +204,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 			const Vec2 new_coord = creature.position + Vec2{1.0, 0.0};
 			return NothingPresets{Actions::MovePreset{.new_coord = new_coord}};
 		}
+
 		return NothingPresets{std::monostate()};
 	}
 
@@ -279,23 +286,16 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 		return std::nullopt;
 	}
 
-	AttackPresets PlannerAttack::plan(const Creature &creature, Karkinolution::Organisms::WorldInterface &world) {
-		if (!creature.brain.target_creature_id.has_value()) {
+	AttackPresets PlannerAttack::plan(const Creature &creature, const Perception::Perception &perception) {
+		const auto target_id = std::get<Intents::Extras::Attack>(creature.brain.extra).target_creature_id;
+		if (!perception.exists(target_id)) {
 			return AttackPresets{std::monostate{}};
 		}
+		const auto &target = std::get<Perception::PerceivedCreature>(perception.entities().at(target_id));
 
-		if (!world.exists_entity(*creature.brain.target_creature_id)) {
-			return AttackPresets{std::monostate{}};
-		}
-
-		const auto &target_entity = world.at_entity(*creature.brain.target_creature_id);
-		if (!std::holds_alternative<Creature>(target_entity)) {
-			return AttackPresets{std::monostate{}};
-		}
-		const auto &target   = std::get<Creature>(target_entity);
-		const auto  distance = creature.position.distance_to(target.position);
+		const auto distance = creature.position.distance_to(target.position);
 		if (distance <= MAX_DISTANCE_TO_ATTACK) {
-			return AttackPresets{Actions::AttackPreset{.target_id = target.build_id()}};
+			return AttackPresets{Actions::AttackPreset{.target_id = target_id}};
 		}
 
 		const auto direction = (creature.position - target.position).normalized();
@@ -305,14 +305,13 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	AllIntentPresets Planner::resolve_intent(
 		std::mt19937_64                                                                   &engine,
 		const Creature                                                                    &creature,
-		Karkinolution::Organisms::WorldInterface                                          &world,
 		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception) {
 		if (creature.brain.intent.type == Intents::Types::NOTHING) {
 			return PlannerNothing::plan(engine, creature, perception);
 		} else if (creature.brain.intent.type == Intents::Types::FIND_FOOD) {
 			return PlannerFindFood::plan(creature, perception);
 		} else if (creature.brain.intent.type == Intents::Types::ATTACK) {
-			return PlannerAttack::plan(creature, world);
+			return PlannerAttack::plan(creature, perception);
 		}
 
 		std::unreachable();
@@ -321,9 +320,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	std::optional<Actions::AllPresets>
 	Planner::plan(std::mt19937_64                                                                   &engine,
 				  const Creature                                                                    &creature,
-				  Karkinolution::Organisms::WorldInterface                                          &world,
 				  const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception) {
-		const auto output = resolve_intent(engine, creature, world, perception);
+		const auto output = resolve_intent(engine, creature, perception);
 
 		if (std::holds_alternative<FindFoodPresets>(output)) {
 			const auto &preset = std::get<FindFoodPresets>(output);

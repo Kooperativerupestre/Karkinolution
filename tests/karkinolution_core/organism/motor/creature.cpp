@@ -2,10 +2,10 @@
 #include "karkinolution/organism/world_interface.hpp"
 
 #include <gtest/gtest.h>
+#include <karkinolution/organism/entities/creature/brain/motor.hpp>
 #include <karkinolution/organism/entities/creature/motor.hpp>
 #include <karkinolution/testing/helpers/world.hpp>
 #include <utility>
-
 
 namespace CreatureMotor = Karkinolution::Organisms::Entities::Creature::Motor;
 using Karkinolution::Organisms::WorldInterface;
@@ -49,8 +49,8 @@ TEST(BrainMotor, switch_intent_is_idempotent) {
 	stored_creature.brain.intent.time += 3;
 
 	stored_creature.brain.intent.type = Karkinolution::Organisms::Entities::Creature::Brain::Intents::Types::NOTHING;
-	EXPECT_FALSE(Karkinolution::Organisms::Entities::Creature::Brain::Motor::BrainMotor::switch_intent(
+	EXPECT_FALSE(Karkinolution::Organisms::Entities::Creature::Brain::Motor::switch_intent(
 		stored_creature.brain,
-		Karkinolution::Organisms::Entities::Creature::Brain::Intents::Types::NOTHING));
+		Karkinolution::Organisms::Entities::Creature::Brain::Intents::Extras::Nothing{}));
 	EXPECT_EQ(stored_creature.brain.intent.time, 3);
 }
