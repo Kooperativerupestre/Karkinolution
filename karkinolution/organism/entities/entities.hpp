@@ -11,7 +11,7 @@
 namespace Karkinolution {
 	namespace Organisms {
 		namespace Entities {
-			using Entity = std::variant<Creature::Creature, Corpse::Corpse, Embryo::Embryo, Egg::Egg>;
+			using Entity = std::variant<Creature::Creature, Corpse::Corpse, Egg::Egg>;
 
 			class EntitiesRegistry {
 				private:
@@ -30,8 +30,6 @@ namespace Karkinolution {
 					Corpse::Corpse       &at_corpse(EntityId id);
 					const Corpse::Corpse &at_corpse(EntityId id) const;
 
-					Embryo::Embryo       &at_embryo(EntityId id);
-					const Embryo::Embryo &at_embryo(EntityId id) const;
 
 					Egg::Egg       &at_egg(EntityId id);
 					const Egg::Egg &at_egg(EntityId id) const;
@@ -43,7 +41,7 @@ namespace Karkinolution {
 						return registry.contains(id);
 					}
 
-					std::vector<EntityId> keys() const {
+					std::vector<EntityId> ids() const {
 						std::vector<EntityId> ks;
 
 						ks.reserve(registry.size());
@@ -62,7 +60,6 @@ namespace Karkinolution {
 				EntityId get_id(const Entity &entity);
 				EntityId get_id(const Corpse::Corpse &corpse);
 				EntityId get_id(const Creature::Creature &creature);
-				EntityId get_id(const Embryo::Embryo &embryo);
 				EntityId get_id(const Egg::Egg &egg);
 
 				Vec2       &get_position(Entity &entity);

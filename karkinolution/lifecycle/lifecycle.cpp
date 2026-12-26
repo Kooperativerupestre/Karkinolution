@@ -10,11 +10,7 @@ namespace Karkinolution::Lifecycle {
 	namespace {
 		void run_entity(Karkinolution::Organisms::Entities::Entity &entity,
 						Karkinolution::Organisms::WorldInterface   &world_interface) {
-			if (std::holds_alternative<Karkinolution::Organisms::Entities::Embryo::Embryo>(entity)) {
-				Karkinolution::Organisms::Entities::Embryo::Motor::EmbryoMotor::run(
-					std::get<Karkinolution::Organisms::Entities::Embryo::Embryo>(entity),
-					world_interface);
-			} else if (std::holds_alternative<Karkinolution::Organisms::Entities::Creature::Creature>(entity)) {
+			if (std::holds_alternative<Karkinolution::Organisms::Entities::Creature::Creature>(entity)) {
 				Karkinolution::Organisms::Entities::Creature::Motor::CreatureMotor::run(
 					std::get<Karkinolution::Organisms::Entities::Creature::Creature>(entity),
 					world_interface);
@@ -41,7 +37,7 @@ namespace Karkinolution::Lifecycle {
 		}
 
 		std::vector<Karkinolution::Organisms::Entities::EntityId> entity_ids;
-		for (const auto id : world.entities_registry().keys()) {
+		for (const auto id : world.entities_registry().ids()) {
 			entity_ids.push_back(id);
 		}
 

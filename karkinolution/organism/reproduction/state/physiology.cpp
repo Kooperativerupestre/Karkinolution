@@ -23,21 +23,6 @@ namespace Karkinolution::Organisms::Entities::Reproduction::State {
 		// mean.
 	}
 
-	float Physiology::needed_energy_of_all_embryos(const ReproductiveState                          &organ,
-												   const Karkinolution::Organisms::OrganismRegistry &organisms) {
-		Validator::is_pregnant(organ);
-
-		float       total_energy = 0.0f;
-		const auto &uterus       = std::get<Uterus::Uterus>(organ.state);
-
-		for (auto id : uterus.get_pregnant_uterus().embryos) {
-			const auto &embryo =
-				organisms.entities_registry.at_embryo(Karkinolution::Organisms::Entities::create_embryo_id(id));
-			total_energy += (embryo.energy.max() - embryo.energy.value());
-		}
-		return total_energy;
-	}
-
 	Entities::Embryo::Embryo Physiology::generate_embryo(std::mt19937_64                    &engine,
 														 const Entities::Creature::Creature &female,
 														 const Entities::Creature::Creature &male) {

@@ -38,7 +38,6 @@ namespace Karkinolution {
 						Area            area;
 						Genetic::Genome genome;
 						int             age;
-						Vec2            position;
 
 						[[nodiscard]] Size size() const noexcept {
 							const double width = std::sqrt(area.value * 1.6);

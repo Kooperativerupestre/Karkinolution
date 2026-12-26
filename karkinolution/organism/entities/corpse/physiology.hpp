@@ -9,7 +9,6 @@ namespace Karkinolution {
 			namespace Corpse {
 				namespace Physiology {
 					Corpse generate_corpse(const Creature::Creature &creature);
-					Corpse generate_corpse(const Embryo::Embryo &embryo);
 				} // namespace Physiology
 			} // namespace Corpse
 		} // namespace Entities

@@ -17,7 +17,7 @@ Karkinolution::API::Corpse::see_corpse(const Karkinolution::World::World &world,
 std::vector<KShared::Core::Id::BaseIdType>
 Karkinolution::API::Corpse::see_all_corpse_ids(const Karkinolution::World::World &world) {
 	std::vector<KShared::Core::Id::BaseIdType> ids;
-	for (const auto &id : world.entities_registry().keys()) {
+	for (const auto &id : world.entities_registry().ids()) {
 		if (id.type == Karkinolution::Organisms::Entities::EntityTypes::CORPSE) {
 			ids.push_back(id.value);
 		}

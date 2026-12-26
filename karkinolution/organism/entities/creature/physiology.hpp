@@ -1,5 +1,6 @@
 #pragma once
 #include "karkinolution/organism/entities/entities.hpp"
+#include "shared/math/physic/vec/model.hpp"
 
 #include <functional>
 #include <karkinolution/organism/entities/creature/creature.hpp>
@@ -40,7 +41,7 @@ namespace Karkinolution {
 					// Hatches a mature embryo into a fully-initialised Creature.
 					// Maps the embryo's current energy, life, health, area, genome and
 					// position directly onto the newborn. Gender is randomly assigned here.
-					[[nodiscard]] Creature hatch_embryo(const Embryo::Embryo &embryo);
+					[[nodiscard]] Creature hatch_embryo(const Embryo::Embryo &embryo, Vec2 position);
 
 
 				} // namespace Physiology

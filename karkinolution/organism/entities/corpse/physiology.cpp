@@ -21,12 +21,5 @@ namespace Karkinolution::Organisms::Entities::Corpse::Physiology {
 		return Corpse{creature.body.morphology.size, creature.position, raw_meat, KShared::Core::Id::gen_id()};
 	}
 
-	Corpse generate_corpse(const Karkinolution::Organisms::Entities::Embryo::Embryo &embryo) {
-		RawMeat raw_meat{0};
-
-		raw_meat.value += embryo.energy.value() * 0.4f;
-		raw_meat.value += embryo.area.value * 0.15f * embryo.energy.value();
-		return Corpse{embryo.size(), embryo.position, raw_meat, KShared::Core::Id::gen_id()};
-	}
 
 } // namespace Karkinolution::Organisms::Entities::Corpse::Physiology

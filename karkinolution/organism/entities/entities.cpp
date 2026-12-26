@@ -41,14 +41,6 @@ namespace Karkinolution::Organisms::Entities {
 		return std::get<Corpse::Corpse>(this->at(id));
 	}
 
-	Embryo::Embryo &EntitiesRegistry::at_embryo(Karkinolution::Organisms::Entities::EntityId id) {
-		return std::get<Embryo::Embryo>(this->at(id));
-	}
-
-	const Embryo::Embryo &EntitiesRegistry::at_embryo(Karkinolution::Organisms::Entities::EntityId id) const {
-		return std::get<Embryo::Embryo>(this->at(id));
-	}
-
 	Egg::Egg &EntitiesRegistry::at_egg(Karkinolution::Organisms::Entities::EntityId id) {
 		return std::get<Egg::Egg>(this->at(id));
 	}
@@ -77,10 +69,6 @@ namespace Karkinolution::Organisms::Entities {
 		return Karkinolution::Organisms::Entities::create_creature_id(creature.ontology.id);
 	}
 
-	Karkinolution::Organisms::Entities::EntityId EntityGetters::get_id(const Embryo::Embryo &embryo) {
-		return Karkinolution::Organisms::Entities::create_embryo_id(embryo.id);
-	}
-
 	Karkinolution::Organisms::Entities::EntityId EntityGetters::get_id(const Egg::Egg &egg) {
 		return egg.build_id();
 	}
@@ -106,8 +94,6 @@ namespace Karkinolution::Organisms::Entities {
 			return std::get<Creature::Creature>(entity).body.morphology.size;
 		} else if (std::holds_alternative<Corpse::Corpse>(entity)) {
 			return std::get<Corpse::Corpse>(entity).size;
-		} else if (std::holds_alternative<Embryo::Embryo>(entity)) {
-			return std::get<Embryo::Embryo>(entity).size();
 		} else if (std::holds_alternative<Egg::Egg>(entity)) {
 			return std::get<Egg::Egg>(entity).size;
 		}

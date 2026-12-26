@@ -20,7 +20,7 @@ namespace Karkinolution::API::Creature {
 
 	std::vector<KShared::Core::Id::BaseIdType> see_all_creature_ids(const Karkinolution::World::World &world) {
 		std::vector<KShared::Core::Id::BaseIdType> ids;
-		for (const auto &id : world.entities_registry().keys()) {
+		for (const auto &id : world.entities_registry().ids()) {
 			if (id.type == Karkinolution::Organisms::Entities::EntityTypes::CREATURE) {
 				ids.push_back(id.value);
 			}

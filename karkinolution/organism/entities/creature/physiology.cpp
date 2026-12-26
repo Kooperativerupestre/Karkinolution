@@ -1,6 +1,7 @@
 #include "karkinolution/logger.hpp"
 #include "karkinolution/organism/entities/creature/brain/intents.hpp"
 #include "karkinolution/organism/registry.hpp"
+#include "shared/math/physic/vec/model.hpp"
 
 #include <format>
 #include <karkinolution/organism/entities/creature/creature.hpp>
@@ -86,7 +87,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 		return creature.body.vital.life.is_zero() || creature.body.metabolism.energy.is_zero();
 	}
 
-	Creature hatch_embryo(const Karkinolution::Organisms::Entities::Embryo::Embryo &embryo) {
+	Creature hatch_embryo(const Karkinolution::Organisms::Entities::Embryo::Embryo &embryo, Vec2 position) {
 		const Genetic::Genome &genome = embryo.genome;
 		const auto            &cg     = genome.creature_genome;
 		const auto            &bg     = genome.brain_genome;
@@ -146,7 +147,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Physiology {
 			.id     = embryo.id,
 		};
 
-		return Creature{genome, std::move(brain), std::move(ontology), std::move(body), embryo.position};
+		return Creature{genome, std::move(brain), std::move(ontology), std::move(body), position};
 	}
 
 } // namespace Karkinolution::Organisms::Entities::Creature::Physiology

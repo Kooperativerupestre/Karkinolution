@@ -74,22 +74,24 @@ TEST(CreaturePhysiology, HatchEmbryoIdempotency) {
 																			 .gender   = Gender::FEMALE,
 																			 .position = Vec2{0.0, 0.0}});
 
-	const Embryo embryo{.id       = 42,
-						.energy   = Energy{50.0f, 100.0f},
-						.life     = Life{80.0f, 100.0f},
-						.health   = Health{0.9f},
-						.area     = Area{0.5f},
-						.genome   = creat.genome,
-						.age      = 5,
-						.position = Vec2{1.0f, 2.0f}};
+	const Embryo embryo{
+		.id     = 42,
+		.energy = Energy{50.0f, 100.0f},
+		.life   = Life{80.0f, 100.0f},
+		.health = Health{0.9f},
+		.area   = Area{0.5f},
+		.genome = creat.genome,
+		.age    = 5,
+	};
 
 	const float initial_energy = embryo.energy.value();
 	const float initial_life   = embryo.life.value();
 	const float initial_health = embryo.health.value();
 	const float initial_volume = embryo.area.value;
 
-	CreatureEntity neonate_1 = CreaturePhysiology::hatch_embryo(embryo);
-	CreatureEntity neonate_2 = CreaturePhysiology::hatch_embryo(embryo);
+	Vec2           position{2.0, 2.0};
+	CreatureEntity neonate_1 = CreaturePhysiology::hatch_embryo(embryo, position);
+	CreatureEntity neonate_2 = CreaturePhysiology::hatch_embryo(embryo, position);
 
 	ASSERT_FLOAT_EQ(embryo.energy.value(), initial_energy);
 	ASSERT_FLOAT_EQ(embryo.life.value(), initial_life);
@@ -167,39 +169,6 @@ TEST(CorpsePhysiology, GenerateCorpseFromCreatureIdempotency) {
 	ASSERT_FLOAT_EQ(corpse_1.size.height.value, corpse_2.size.height.value);
 }
 
-TEST(CorpsePhysiology, GenerateCorpseFromEmbryoIdempotency) {
-	const auto id    = gen_id();
-	auto       creat = CreatureConstructor::from_blueprint(CreatureBlueprint{.specie   = CreatureSpecies::CRAB,
-																			 .id       = id,
-																			 .name     = "A3",
-																			 .gender   = Gender::FEMALE,
-																			 .position = Vec2{0.0, 0.0}});
-
-	const Embryo embryo{.id       = 42,
-						.energy   = Energy{50.0f, 100.0f},
-						.life     = Life{80.0f, 100.0f},
-						.health   = Health{0.9f},
-						.area     = Area{0.5f},
-						.genome   = creat.genome,
-						.age      = 5,
-						.position = Vec2{4.0f, 5.0f}};
-
-	const float initial_energy = embryo.energy.value();
-	const float initial_life   = embryo.life.value();
-
-	Corpse corpse_1 = CorpsePhysiology::generate_corpse(embryo);
-	Corpse corpse_2 = CorpsePhysiology::generate_corpse(embryo);
-
-	ASSERT_FLOAT_EQ(embryo.energy.value(), initial_energy);
-	ASSERT_FLOAT_EQ(embryo.life.value(), initial_life);
-
-	ASSERT_FLOAT_EQ(corpse_1.raw_meat.value, corpse_2.raw_meat.value);
-	ASSERT_FLOAT_EQ(corpse_1.position.x, corpse_2.position.x);
-	ASSERT_FLOAT_EQ(corpse_1.position.y, corpse_2.position.y);
-	ASSERT_FLOAT_EQ(corpse_1.size.width.value, corpse_2.size.width.value);
-	ASSERT_FLOAT_EQ(corpse_1.size.height.value, corpse_2.size.height.value);
-}
-
 // --- EmbryoPhysiology ---
 
 TEST(EmbryoPhysiology, IsDeadIdempotency) {
@@ -210,14 +179,13 @@ TEST(EmbryoPhysiology, IsDeadIdempotency) {
 																			 .gender   = Gender::FEMALE,
 																			 .position = Vec2{0.0, 0.0}});
 
-	Embryo embryo{.id       = 42,
-				  .energy   = Energy{50.0f, 100.0f},
-				  .life     = Life{80.0f, 100.0f},
-				  .health   = Health{0.9f},
-				  .area     = Area{0.5f},
-				  .genome   = creat.genome,
-				  .age      = 5,
-				  .position = Vec2{1.0f, 2.0f}};
+	Embryo embryo{.id     = 42,
+				  .energy = Energy{50.0f, 100.0f},
+				  .life   = Life{80.0f, 100.0f},
+				  .health = Health{0.9f},
+				  .area   = Area{0.5f},
+				  .genome = creat.genome,
+				  .age    = 5};
 
 	const bool dead_1 = EmbryoPhysiology::is_dead(embryo);
 	const bool dead_2 = EmbryoPhysiology::is_dead(embryo);
@@ -246,14 +214,13 @@ TEST(EmbryoPhysiology, BasalMetabolismIdempotency) {
 																			 .gender   = Gender::FEMALE,
 																			 .position = Vec2{0.0, 0.0}});
 
-	const Embryo embryo{.id       = 42,
-						.energy   = Energy{50.0f, 100.0f},
-						.life     = Life{80.0f, 100.0f},
-						.health   = Health{0.9f},
-						.area     = Area{0.5f},
-						.genome   = creat.genome,
-						.age      = 5,
-						.position = Vec2{1.0f, 2.0f}};
+	const Embryo embryo{.id     = 42,
+						.energy = Energy{50.0f, 100.0f},
+						.life   = Life{80.0f, 100.0f},
+						.health = Health{0.9f},
+						.area   = Area{0.5f},
+						.genome = creat.genome,
+						.age    = 5};
 
 	const float meta_1 = EmbryoPhysiology::basal_metabolism(embryo);
 	const float meta_2 = EmbryoPhysiology::basal_metabolism(embryo);
@@ -270,14 +237,13 @@ TEST(EmbryoGrowingPhysiology, Idempotency) {
 																			 .gender   = Gender::FEMALE,
 																			 .position = Vec2{0.0, 0.0}});
 
-	const Embryo embryo{.id       = 42,
-						.energy   = Energy{50.0f, 100.0f},
-						.life     = Life{80.0f, 100.0f},
-						.health   = Health{0.9f},
-						.area     = Area{0.5f},
-						.genome   = creat.genome,
-						.age      = 5,
-						.position = Vec2{1.0f, 2.0f}};
+	const Embryo embryo{.id     = 42,
+						.energy = Energy{50.0f, 100.0f},
+						.life   = Life{80.0f, 100.0f},
+						.health = Health{0.9f},
+						.area   = Area{0.5f},
+						.genome = creat.genome,
+						.age    = 5};
 
 	const auto inc_1 = EmbryoGrowingPhysiology::get_increment(NormalizedValue<float>{0.4f}, BASE_VALUE_LIFE_INCREMENT);
 	const auto inc_2 = EmbryoGrowingPhysiology::get_increment(NormalizedValue<float>{0.4f}, BASE_VALUE_LIFE_INCREMENT);
