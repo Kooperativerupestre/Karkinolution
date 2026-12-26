@@ -180,3 +180,5 @@ namespace KShared {
 		} // namespace Vec
 	} // namespace Math
 } // namespace KShared
+
+using KShared::Math::Vec::Vec2;
