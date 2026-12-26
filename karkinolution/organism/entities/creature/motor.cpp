@@ -11,8 +11,8 @@
 #include "karkinolution/organism/values.hpp"
 
 #include <functional>
-#include <karkinolution/organism/entities/creature/brain/instincts/instincts.hpp>
 #include <karkinolution/organism/entities/creature/brain/perception/perceiver.hpp>
+#include <karkinolution/organism/entities/creature/brain/planners/planner.hpp>
 #include <karkinolution/organism/entities/creature/creature.hpp>
 #include <karkinolution/organism/entities/creature/metabolism/motor.hpp>
 #include <karkinolution/organism/entities/creature/motor.hpp>
@@ -49,7 +49,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Motor {
 		Physics::Analyzer analyzer{world};
 		Physics::Motor    motor = Physics::Motor{world};
 
-		const auto preset_ = Brain::Instincts::Planner::plan(world.random_engine_ref(), creature, perception);
+		const auto preset_ = Brain::Planners::plan(world.random_engine_ref(), creature, perception);
 
 		if (!preset_.has_value()) {
 			return std::nullopt;

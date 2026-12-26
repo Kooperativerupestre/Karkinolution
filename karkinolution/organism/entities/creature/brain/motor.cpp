@@ -4,6 +4,7 @@
 #include <karkinolution/organism/entities/creature/brain/instincts/instincts.hpp>
 #include <karkinolution/organism/entities/creature/brain/motor.hpp>
 #include <karkinolution/organism/entities/creature/brain/physiology.hpp>
+#include <karkinolution/organism/entities/creature/brain/planners/attack.hpp>
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain {
 	bool Motor::switch_intent(Entities::Creature::Brain::Brain &brain, const Intents::Extras::Generic &extra) {
@@ -30,7 +31,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain {
 		}
 
 
-		const auto attack_target = Instincts::PlannerAttack::choose_target(engine, creature, perception);
+		const auto attack_target = Planners::Attack::choose_target(engine, creature, perception);
 		if (attack_target.has_value()) {
 			switch_intent(creature.brain, Intents::Extras::Attack{.target_creature_id = attack_target.value()});
 		}
