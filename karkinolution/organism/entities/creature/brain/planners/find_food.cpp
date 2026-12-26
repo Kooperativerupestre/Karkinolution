@@ -4,6 +4,7 @@
 #include "karkinolution/organism/entities/creature/brain/instincts/metabolism.hpp"
 #include "shared/math/stats/compile_values.hpp"
 
+#include <karkinolution/organism/entities/creature/brain/instincts/movement.hpp>
 #include <karkinolution/organism/entities/creature/brain/perception/perception.hpp>
 #include <karkinolution/organism/entities/creature/creature.hpp>
 #include <optional>
@@ -69,7 +70,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Planners::FindFoo
 		const auto &goal = goal_.value();
 
 		if (goal.position.distance_squared_to(creature.position) > MIN_SQUARED_DISTANCE_TO_EAT) {
-			return FindFoodPresets{Actions::MovePreset{.new_coord = goal.position}};
+			return FindFoodPresets{Actions::MovePreset{
+				.new_coord = Instincts::Movement::get_best_next_move_to_reach(creature, goal.position, perception)}};
 		}
 		return FindFoodPresets{Actions::EatPreset{.hint = goal.hint, .id = goal.id}};
 	}
