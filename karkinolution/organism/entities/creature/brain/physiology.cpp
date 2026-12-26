@@ -1,4 +1,5 @@
 #include "karkinolution/organism/entities/creature/brain/brain.hpp"
+#include "shared/functional/k_random.hpp"
 
 #include <cassert>
 #include <karkinolution/organism/entities/creature/brain/perception/perception.hpp>
@@ -17,9 +18,7 @@ namespace Karkinolution {
 								return true;
 							}
 						} else if (intent.type == Intents::Types::NOTHING) {
-							if (intent.time > 1) {
-								return true;
-							}
+							return KShared::Functional::KRandom::choice_bool(0.1f + intent.time * 0.05);
 						} else if (intent.type == Intents::Types::ATTACK) {
 							if (!perception.exists(std::get<Intents::Extras::Attack>(brain.extra).target_creature_id)) {
 								return true;
