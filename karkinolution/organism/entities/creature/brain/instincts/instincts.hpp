@@ -5,6 +5,7 @@
 #include <karkinolution/organism/entities/creature/brain/intents.hpp>
 #include <karkinolution/organism/entities/creature/brain/perception/perception.hpp>
 #include <karkinolution/organism/entities/creature/creature.hpp>
+#include <random>
 #include <variant>
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
@@ -34,7 +35,10 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 		// called if the intent is FindFood or Nothing. This function selects the initial objectives/targets
 		// of the intent.
 		std::variant<Intents::Extras::FindFood, Intents::Extras::Nothing>
-		select(Intents::Types intent_type, const Creature &creature, const Perception::Perception &perception);
+		select(std::mt19937_64              &engine,
+			   Intents::Types                intent_type,
+			   const Creature               &creature,
+			   const Perception::Perception &perception);
 
 	} // namespace Instincts
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts

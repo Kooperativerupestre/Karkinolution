@@ -1,5 +1,6 @@
 #include "shared/math/physic/vec/model.hpp"
 
+#include <algorithm>
 #include <karkinolution/organism/entities/creature/brain/instincts/movement.hpp>
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
@@ -13,6 +14,10 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 
 
 		const auto distance = own_position.distance_to(target);
+
+		if (distance <= std::min(STEP_X, STEP_Y)) {
+			return target;
+		}
 
 		const auto x_piece = STEP_X / distance;
 		const auto y_piece = STEP_Y / distance;

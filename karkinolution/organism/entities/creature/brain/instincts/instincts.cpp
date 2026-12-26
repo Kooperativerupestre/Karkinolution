@@ -5,11 +5,14 @@
 #include "shared/math/stats/compile_values.hpp"
 
 #include <array>
+#include <cmath>
 #include <karkinolution/organism/entities/creature/brain/instincts/instincts.hpp>
 #include <karkinolution/organism/entities/creature/brain/intents.hpp>
 #include <karkinolution/organism/entities/creature/brain/perception/perception.hpp>
 #include <karkinolution/organism/entities/creature/creature.hpp>
 #include <limits>
+#include <numbers>
+#include <shared/functional/k_random.hpp>
 #include <utility>
 #include <variant>
 
@@ -111,9 +114,18 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	}
 
 	std::variant<Intents::Extras::FindFood, Intents::Extras::Nothing>
-	Instincts::select(Intents::Types intent_type, const Creature &creature, const Perception::Perception &perception) {
+	Instincts::select(std::mt19937_64              &engine,
+					  Intents::Types                intent_type,
+					  const Creature               &creature,
+					  const Perception::Perception &perception) {
 		if (intent_type == Intents::Types::NOTHING) {
-			return Intents::Extras::Nothing{};
+			constexpr double MAX_NOTHING_DISTANCE = 6.0;
+			const double     angle =
+				KShared::Functional::KRandom::RandomGenerators::generate(engine, 0.0, 2.0 * std::numbers::pi);
+			const double distance =
+				KShared::Functional::KRandom::RandomGenerators::generate(engine, 0.0, MAX_NOTHING_DISTANCE);
+			const Vec2 target = creature.position + Vec2{distance * std::cos(angle), distance * std::sin(angle)};
+			return Intents::Extras::Nothing{.target = target};
 		} else if (intent_type == Intents::Types::FIND_FOOD) {
 			return Intents::Extras::FindFood{};
 		}

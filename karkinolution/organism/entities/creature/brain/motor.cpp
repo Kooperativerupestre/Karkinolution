@@ -26,7 +26,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain {
 		const auto stop = Physiology::should_stop_intent(creature.brain, perception);
 		if (stop) {
 			const auto new_intent = Instincts::Instincts::take(creature);
-			const auto new_extra  = Instincts::Instincts::select(new_intent, creature, perception);
+			const auto new_extra  = Instincts::Instincts::select(engine, new_intent, creature, perception);
 			switch_intent(creature.brain, Intents::Extras::decay_to_generic(new_extra));
 		}
 

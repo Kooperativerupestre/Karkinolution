@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <karkinolution/organism/entities/identity.hpp>
 #include <shared/core/error.hpp>
+#include <shared/math/physic/vec/model.hpp>
 #include <utility>
 #include <variant>
 
@@ -25,7 +26,9 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Intents {
 				EntityId target_creature_id;
 		};
 
-		struct Nothing {};
+		struct Nothing {
+				Vec2 target{};
+		};
 
 		struct FindFood {};
 
