@@ -5,6 +5,7 @@
 #include "karkinolution/organism/foods/foods.hpp"
 #include "karkinolution/organism/reproduction/state/validator.hpp"
 #include "shared/core/error.hpp"
+#include "shared/functional/unreachable_or_throw.hpp"
 #include "shared/math/physic/vec/model.hpp"
 #include "shared/math/stats/compile_values.hpp"
 
@@ -93,37 +94,44 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 		return score_nothing(creature);
 	}
 
-	std::variant<Intents::Extras::Nothing, Intents::Extras::FindFood> Instincts::take(const Creature &creature) {
+	Intents::Types Instincts::take(const Creature &creature) {
 		std::array<ScoredIntent, 2> scored_intents;
 
 		// 0 -> Nothing
 		// 1 -> Find Food
 
 		scored_intents[0] =
-			ScoredIntent{.extra = Intents::Extras::Nothing{}, .score = ScorerIntents::score_nothing(creature)};
+			ScoredIntent{.type = Intents::Types::NOTHING, .score = ScorerIntents::score_nothing(creature)};
 		scored_intents[1] =
-			ScoredIntent{.extra = Intents::Extras::FindFood{}, .score = ScorerIntents::score_find_food(creature)};
+			ScoredIntent{.type = Intents::Types::FIND_FOOD, .score = ScorerIntents::score_find_food(creature)};
 
-		ScoredIntent best_s_i{.extra = Intents::Extras::Nothing{}, .score = std::numeric_limits<float>().lowest()};
+		ScoredIntent best_s_i{.type = Intents::Types::NOTHING, .score = std::numeric_limits<float>().lowest()};
 		for (auto s_i : scored_intents) {
 			if (s_i.score > best_s_i.score) {
 				best_s_i = s_i;
 			}
 		}
-		if (Intents::Extras::get_type(best_s_i.extra) == Intents::Types::FIND_FOOD) {
-			return Intents::Extras::FindFood{};
-		} else if (Intents::Extras::get_type(best_s_i.extra) == Intents::Types::NOTHING) {
-			return Intents::Extras::Nothing{};
+		if (best_s_i.type == Intents::Types::FIND_FOOD) {
+			return Intents::Types::FIND_FOOD;
+		} else if (best_s_i.type == Intents::Types::NOTHING) {
+			return Intents::Types::NOTHING;
 		}
 		std::unreachable();
 	}
 
-	std::optional<PlannerFindFood::Goal> PlannerFindFood::choose_goal(
-		const Creature                                                                    &creature,
-		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception) {
-		const auto output = Karkinolution::Organisms::Entities::Creature::Brain::Perception::PerceptionAnalyzer::reduce(
-			perception,
-			FIND_FOOD_RADIUS);
+	std::variant<Intents::Extras::FindFood, Intents::Extras::Nothing>
+	Instincts::select(Intents::Types intent_type, const Creature &creature, const Perception::Perception &perception) {
+		if (intent_type == Intents::Types::NOTHING) {
+			return Intents::Extras::Nothing{};
+		} else if (intent_type == Intents::Types::FIND_FOOD) {
+			return Intents::Extras::FindFood{};
+		}
+		KShared::Functional::unreachable_or_throw();
+	}
+
+	std::optional<PlannerFindFood::Goal> PlannerFindFood::choose_goal(const Creature               &creature,
+																	  const Perception::Perception &perception) {
+		const auto output = Perception::PerceptionAnalyzer::reduce(perception, FIND_FOOD_RADIUS);
 
 		std::optional<FoodCandidate>                                                      food_canditate = std::nullopt;
 		NormalizedValue<float>                                                            best_score{0.0};
@@ -133,11 +141,10 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 			const auto &entity = _entity.get();
 			if (std::holds_alternative<
 					Karkinolution::Organisms::Entities::Creature::Brain::Perception::PerceivedCorpse>(entity)) {
-				const auto &corpse =
-					std::get<Karkinolution::Organisms::Entities::Creature::Brain::Perception::PerceivedCorpse>(entity);
-				FoodCandidate current_f_c = MetabolismInstincts::make_corpse_canditate(corpse);
+				const auto   &corpse      = std::get<Perception::PerceivedCorpse>(entity);
+				FoodCandidate current_f_c = Metabolism::make_corpse_canditate(corpse);
 
-				const auto current_score = MetabolismInstincts::preference(current_f_c, creature, perception);
+				const auto current_score = Metabolism::preference(current_f_c, creature, perception);
 
 
 				if (!food_canditate || best_score < current_score) {
@@ -154,9 +161,9 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 					nature)) {
 				const auto &grass =
 					std::get<Karkinolution::Organisms::Entities::Creature::Brain::Perception::PerceivedGrass>(nature);
-				FoodCandidate current_f_c = MetabolismInstincts::make_grass_candidate(grass);
+				FoodCandidate current_f_c = Metabolism::make_grass_candidate(grass);
 
-				const auto current_score = MetabolismInstincts::preference(current_f_c, creature, perception);
+				const auto current_score = Metabolism::preference(current_f_c, creature, perception);
 
 
 				if (!food_canditate || best_score < current_score) {

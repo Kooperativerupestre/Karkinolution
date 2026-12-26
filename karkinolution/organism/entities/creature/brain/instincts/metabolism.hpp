@@ -14,7 +14,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 			float    energy;
 	};
 
-	namespace MetabolismInstincts {
+	namespace Metabolism {
 
 
 		FoodCandidate make_corpse_canditate(
@@ -30,5 +30,5 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 		preference(const FoodCandidate                                                               &food_candidate,
 				   const Creature                                                                    &creature,
 				   const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception);
-	} // namespace MetabolismInstincts
+	} // namespace Metabolism
 } // namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts

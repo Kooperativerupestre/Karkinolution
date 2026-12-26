@@ -27,12 +27,22 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 	} // namespace ScorerIntents
 
 	struct ScoredIntent {
-			Intents::Extras::Generic extra;
-			float                    score;
+			Intents::Types type;
+			float          score;
 	};
 
 	namespace Instincts {
-		std::variant<Intents::Extras::Nothing, Intents::Extras::FindFood> take(const Creature &creature);
+
+		// Currently, due to the simplicity of the Attack intent, it is not takeable here; it is scored
+		// separately. This function picks the long-term intent the creature wants.
+		Intents::Types take(const Creature &creature);
+
+		// Currently, due to the simplicity of the Attack intent, it is not selected here. This function may only be
+		// called if the intent is FindFood or Nothing. This function selects the initial objectives/targets
+		// of the intent.
+		std::variant<Intents::Extras::FindFood, Intents::Extras::Nothing>
+		select(Intents::Types intent_type, const Creature &creature, const Perception::Perception &perception);
+
 	} // namespace Instincts
 
 	struct FindFoodPresets {

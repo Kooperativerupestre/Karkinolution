@@ -7,7 +7,7 @@
 #include <karkinolution/organism/foods/foods.hpp>
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
-	NormalizedValue<float> MetabolismInstincts::get_diet_preference(const Diet &diet, FoodHint hint) {
+	NormalizedValue<float> Metabolism::get_diet_preference(const Diet &diet, FoodHint hint) {
 		if (hint == FoodHint::GRASS_MATTER) {
 			return diet.grass_matter_score();
 		} else if (hint == FoodHint::RAW_MEAT) {
@@ -16,15 +16,15 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 		std::unreachable();
 	}
 
-	NormalizedValue<float> MetabolismInstincts::get_diet_weight(const Creature &creature) {
+	NormalizedValue<float> Metabolism::get_diet_weight(const Creature &creature) {
 		return 1.0f - creature.body.hungry().value();
 	}
 
-	NormalizedValue<float> MetabolismInstincts::get_normalized_energy(float energy, const Creature &creature) {
+	NormalizedValue<float> Metabolism::get_normalized_energy(float energy, const Creature &creature) {
 		return energy / (creature.body.metabolism.energy.max() * 0.8 + creature.body.metabolism.reserved.max() * 1.3);
 	}
 
-	NormalizedValue<float> MetabolismInstincts::preference(
+	NormalizedValue<float> Metabolism::preference(
 		const FoodCandidate                                                               &food_candidate,
 		const Creature                                                                    &creature,
 		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception) {
@@ -48,12 +48,12 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 		return (distance_normalized + diet_force + energy_normalized) / 2.0f;
 	}
 
-	FoodCandidate MetabolismInstincts::make_corpse_canditate(
+	FoodCandidate Metabolism::make_corpse_canditate(
 		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::PerceivedCorpse &corpse) {
 		return FoodCandidate{.hint = FoodHint::RAW_MEAT, .position = corpse.position, .energy = corpse.meat.value};
 	}
 
-	FoodCandidate MetabolismInstincts::make_grass_candidate(
+	FoodCandidate Metabolism::make_grass_candidate(
 		const Karkinolution::Organisms::Entities::Creature::Brain::Perception::PerceivedGrass &grass) {
 		return FoodCandidate{.hint     = FoodHint::GRASS_MATTER,
 							 .position = grass.position,
