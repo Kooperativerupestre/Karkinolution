@@ -119,7 +119,8 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 					  const Creature               &creature,
 					  const Perception::Perception &perception) {
 		if (intent_type == Intents::Types::NOTHING) {
-			constexpr double MAX_NOTHING_DISTANCE = 6.0;
+			constexpr double MAX_NOTHING_DISTANCE = 12.0;
+			constexpr double MIN_NOTHING_DISTANCE = 6.0;
 			const double     angle =
 				KShared::Functional::KRandom::RandomGenerators::generate(engine, 0.0, 2.0 * std::numbers::pi);
 			const double distance =

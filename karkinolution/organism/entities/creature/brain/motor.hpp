@@ -6,8 +6,7 @@
 #include <karkinolution/organism/world_interface.hpp>
 
 namespace Karkinolution::Organisms::Entities::Creature::Brain::Motor {
-	// idempotent, returns if switched
-	bool switch_intent(Brain &brain, const Intents::Extras::Generic &extra);
+	void switch_extra(Brain &brain, const Intents::Extras::Generic &extra);
 	void run(Creature                                                                          &creature,
 			 const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception,
 			 std::mt19937_64                                                                   &engine);
