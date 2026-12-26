@@ -23,7 +23,7 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain {
 					const Karkinolution::Organisms::Entities::Creature::Brain::Perception::Perception &perception,
 					std::mt19937_64                                                                   &engine) {
 
-		const auto stop = Physiology::should_stop_intent(creature.brain, perception);
+		const auto stop = Physiology::should_stop_intent(creature.brain, perception, engine);
 
 		if (stop) {
 			const auto previous_intent = creature.brain.intent.type;

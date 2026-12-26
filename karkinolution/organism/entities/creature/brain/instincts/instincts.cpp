@@ -123,9 +123,10 @@ namespace Karkinolution::Organisms::Entities::Creature::Brain::Instincts {
 			constexpr double MIN_NOTHING_DISTANCE = 6.0;
 			const double     angle =
 				KShared::Functional::KRandom::RandomGenerators::generate(engine, 0.0, 2.0 * std::numbers::pi);
-			const double distance =
-				KShared::Functional::KRandom::RandomGenerators::generate(engine, 0.0, MAX_NOTHING_DISTANCE);
-			const Vec2 target = creature.position + Vec2{distance * std::cos(angle), distance * std::sin(angle)};
+			const double distance = KShared::Functional::KRandom::RandomGenerators::generate(engine,
+																							 MIN_NOTHING_DISTANCE,
+																							 MAX_NOTHING_DISTANCE);
+			const Vec2   target   = creature.position + Vec2{distance * std::cos(angle), distance * std::sin(angle)};
 			return Intents::Extras::Nothing{.target = target};
 		} else if (intent_type == Intents::Types::FIND_FOOD) {
 			return Intents::Extras::FindFood{};
