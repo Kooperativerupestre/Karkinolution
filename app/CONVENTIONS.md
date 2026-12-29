@@ -47,6 +47,13 @@ so its detail labels can pair compact icons with readable text.
 - **Background I/O**: Network transport runs on a background worker thread managed by `RuntimeClient` via `asio::io_context`.
 - **Synchronizer Boundary**: `KarkinolutionView::Synchronizer` coordinates connection state and thread boundaries, ensuring that UI draws query local state without stalling the window loop.
 
+### World tick scheduling
+
+The app starts ticking its selected world every 700 milliseconds on the UI thread and exposes a pause/play control in the
+Main tab. Keeping tick execution in the existing UI loop preserves the client's single-threaded world access. The
+schedule continues while another tab is selected, and resuming starts a fresh interval instead of replaying ticks missed
+while paused.
+
 ### Tab execution ownership
 
 `Synchronizer` owns the `TabsManager` and coordinates tab selection, panel updates, and drawing. App features that update

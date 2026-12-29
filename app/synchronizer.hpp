@@ -66,6 +66,7 @@ namespace KApp {
 
 			static constexpr std::size_t               EVENT_BATCH_LIMIT  = 200;
 			static constexpr std::chrono::milliseconds EVENT_WAIT_TIMEOUT = std::chrono::milliseconds{75};
+			static constexpr std::chrono::milliseconds TICK_INTERVAL      = std::chrono::milliseconds{700};
 			static constexpr float                     CONSOLE_WIDTH      = 400.0F;
 			static constexpr float                     CONSOLE_BORDER     = 2.0F;
 			static constexpr float                     CONSOLE_TITLE_H    = 36.0F;
@@ -86,9 +87,33 @@ namespace KApp {
 
 			ComponentsStorage components;
 
-			Panel      &panel;
-			std::size_t ticks_count_{};
-			std::size_t deaths_count_{};
+			Panel                                &panel;
+			std::size_t                           ticks_count_{};
+			std::size_t                           deaths_count_{};
+			bool                                  paused_{};
+			std::chrono::steady_clock::time_point next_tick_at_ = std::chrono::steady_clock::now() + TICK_INTERVAL;
+
+			void toggle_ticks() {
+				paused_ = !paused_;
+				get_component<Button>(2).set_text(paused_ ? ">" : "||");
+				if (!paused_) {
+					next_tick_at_ = std::chrono::steady_clock::now() + TICK_INTERVAL;
+				}
+			}
+
+			void tick_if_due() {
+				if (paused_) {
+					return;
+				}
+
+				const auto now = std::chrono::steady_clock::now();
+				if (now < next_tick_at_) {
+					return;
+				}
+
+				tick_and_collect_events();
+				next_tick_at_ = std::chrono::steady_clock::now() + TICK_INTERVAL;
+			}
 
 			void tick_and_collect_events() {
 				environment.throw_if_no_connected("To tick the world, the environment should be connected");
@@ -142,15 +167,15 @@ namespace KApp {
 								   Component{Opsiamethystos::Graphics::Panel::Components::Board{
 									   Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 480, 480}}});
 
-				// Tick world button
+				// The pause/play glyph reflects whether automatic world ticks are enabled.
 				components.emplace(
 					2,
 					Component{Button{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F}, 160, 100},
 									 [this]() {
-										 tick_and_collect_events();
+										 toggle_ticks();
 									 },
 									 Theme::button_styles(),
-									 "Tick world",
+									 "||",
 									 Theme::text_primary,
 									 24}});
 
@@ -337,6 +362,10 @@ namespace KApp {
 					update_statistics(current_world->get());
 				}
 			};
+
+			void run_scheduled_tick() {
+				tick_if_due();
+			}
 
 			Opsiamethystos::Graphics::Panel::Components::Board &get_board() {
 				return get_component<Opsiamethystos::Graphics::Panel::Components::Board>(1);
@@ -666,6 +695,7 @@ namespace KApp {
 			}
 
 			void run() {
+				main_tab_viewer.run_scheduled_tick();
 				const auto active_tab_index = tabs_manager.get_current_panel_index();
 				if (active_tab_index == MAIN_TAB_INDEX) {
 					main_tab_viewer.run();
