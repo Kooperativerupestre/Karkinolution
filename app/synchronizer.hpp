@@ -26,7 +26,7 @@
 #include <app/commanders/creature.hpp>
 #include <app/commanders/world.hpp>
 #include <app/creature_details.hpp>
-#include <app/event_formatter.hpp>
+#include <app/pre_processing/event_formatter.hpp>
 #include <app/world_environment.hpp>
 #include <cassert>
 #include <chrono>
@@ -123,15 +123,9 @@ namespace KApp {
 					throw std::runtime_error("No current world is selected");
 				}
 
-				// Snapshot names before ticking because sync() removes creatures that die on this tick.
-				std::unordered_map<OrganismId, std::string> creature_names;
-				for (const auto &creature : current_world->get().get_creatures()) {
-					if (!creature.name.empty()) {
-						creature_names.emplace(creature.id, creature.name);
-					}
-				}
 
-				Commanders::World::tick_world(environment, current_world->get());
+				auto &world = current_world->get();
+				Commanders::World::tick_world(environment, world);
 
 				const auto events  = environment.pop_n_for(EVENT_BATCH_LIMIT, EVENT_WAIT_TIMEOUT);
 				auto      &console = get_console();
@@ -139,7 +133,7 @@ namespace KApp {
 					if (event.kind_is(Karkinolution::World::Events::Kind::DEATH)) {
 						++deaths_count_;
 					}
-					console.append_line(format_event(event, creature_names));
+					console.append_line(PreProcessing::format_event(event, world));
 				}
 				++ticks_count_;
 				update_statistics(current_world->get());
