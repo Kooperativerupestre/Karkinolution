@@ -1,10 +1,11 @@
-#include <app/pre_processing/event_formatter.hpp>
+#include "app/tabs/main/event_formatter.hpp"
+
 #include <format>
 #include <string>
 #include <variant>
 
-namespace KApp {
-	std::string PreProcessing::format_event(const Event &event, const World &world) {
+namespace KApp::Tabs::Main {
+	std::string format_event(const Event &event, const World &world) {
 		return std::visit(
 			[&world](const auto &payload) -> std::string {
 				using Payload = std::decay_t<decltype(payload)>;
@@ -24,7 +25,6 @@ namespace KApp {
 				} else if constexpr (std::is_same_v<Payload,
 													Karkinolution::Networking::Frames::World::Interpreters::Models::
 														Events::AttackEvent::Attack>) {
-
 					const auto &attacker = world.get_a_creature(payload.attacker_id);
 					const auto &attacked = world.get_a_creature(payload.attacked_id);
 
@@ -52,4 +52,4 @@ namespace KApp {
 			},
 			event.value());
 	}
-} // namespace KApp
+} // namespace KApp::Tabs::Main
