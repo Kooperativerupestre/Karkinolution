@@ -2,6 +2,7 @@
 
 #include "app/aliases.hpp"
 #include "app/graphics/drawer.hpp"
+#include "app/tabs/creatures/creatures_tab_viewer.hpp"
 #include "app/world_environment.hpp"
 #include "opsiamethystos/drivers/font.hpp"
 #include "opsiamethystos/drivers/font_manager.hpp"
@@ -103,30 +104,6 @@ namespace KApp {
 			[[nodiscard]] Panel create_panel() const;
 	};
 
-	class CreaturesTabViewer {
-		private:
-
-			std::shared_ptr<Component>  sprite_board_component_;
-			std::shared_ptr<Component>  table_component_;
-			std::shared_ptr<Component>  details_table_component_;
-			std::shared_ptr<Component>  id_input_component_;
-			Graphics::CreatureSpriteMap creature_sprites_;
-			std::vector<Creature>       current_world_creatures_;
-
-			void                              update_details(const std::string &entered_id);
-			static std::shared_ptr<Component> make_table(float                              width,
-														 float                              height,
-														 std::vector<std::string>           headers,
-														 std::vector<Math::Geometry::Width> column_widths);
-
-		public:
-
-			CreaturesTabViewer();
-
-			[[nodiscard]] Panel create_panel() const;
-			void                run(const std::vector<Creature> &creatures);
-	};
-
 	class Synchronizer {
 		private:
 
@@ -136,7 +113,7 @@ namespace KApp {
 			Opsiamethystos::Graphics::Panel::TabsManager tabs_manager;
 			WorldEnvironment                             environment;
 			MainTabViewer                                main_tab_viewer;
-			CreaturesTabViewer                           creatures_tab_viewer;
+			Tabs::Creatures::CreaturesTabViewer          creatures_tab_viewer;
 			CreatingTabViewer                            creating_tab_viewer;
 			Graphics::Drawer                             drawer;
 

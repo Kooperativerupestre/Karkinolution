@@ -1,20 +1,13 @@
-#pragma once
-
-#include "app/world_types.hpp"
+#include "app/tabs/creatures/creature_details.hpp"
 
 #include <algorithm>
 #include <charconv>
 #include <format>
 #include <magic_enum/magic_enum.hpp>
-#include <string>
-#include <string_view>
 #include <system_error>
-#include <vector>
 
-namespace KApp {
-	// The view searches only the selected CurrentWorld snapshot; it never requests creature data from the server.
-	inline const Creature* find_creature_by_id(const std::vector<Creature> &creatures,
-											   const std::string_view       entered_id) {
+namespace KApp::Tabs::Creatures {
+	const Creature* find_creature_by_id(const std::vector<Creature> &creatures, const std::string_view entered_id) {
 		if (entered_id.empty()) {
 			return nullptr;
 		}
@@ -32,9 +25,8 @@ namespace KApp {
 		return found != creatures.end() ? &*found : nullptr;
 	}
 
-	// The view searches only the selected CurrentWorld snapshot; it never requests creature data from the server.
-	inline std::vector<std::vector<std::string>> make_creature_details_rows(const std::vector<Creature> &creatures,
-																			const std::string_view       entered_id) {
+	std::vector<std::vector<std::string>> make_creature_details_rows(const std::vector<Creature> &creatures,
+																	 const std::string_view       entered_id) {
 		if (entered_id.empty()) {
 			return {};
 		}
@@ -70,4 +62,4 @@ namespace KApp {
 				{"☯ Intent", std::string{magic_enum::enum_name(found->brain.intent.type)}},
 				{"◉ Age", std::format("{}", found->age)}};
 	}
-} // namespace KApp
+} // namespace KApp::Tabs::Creatures

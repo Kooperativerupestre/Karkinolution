@@ -1,4 +1,4 @@
-#include "app/creature_details.hpp"
+#include "app/tabs/creatures/creature_details.hpp"
 
 #include "app/aliases.hpp"
 #include "karkinolution/organism/entities/creature/brain/intents.hpp"
@@ -30,7 +30,7 @@ namespace {
 		KApp::World world{23};
 		ASSERT_TRUE(world.add(make_creature()));
 
-		const auto rows = KApp::make_creature_details_rows(world.get_creatures(), "42");
+		const auto rows = KApp::Tabs::Creatures::make_creature_details_rows(world.get_creatures(), "42");
 
 		ASSERT_EQ(rows.size(), 15);
 		EXPECT_EQ(rows[0], (std::vector<std::string>{"🆔 ID", "42"}));
@@ -53,16 +53,16 @@ namespace {
 	TEST(CreatureDetails, DoesNotReturnModelsThatAreAbsentFromTheCurrentWorld) {
 		const std::vector<KApp::Creature> creatures{make_creature()};
 
-		EXPECT_EQ(KApp::make_creature_details_rows(creatures, "99"),
+		EXPECT_EQ(KApp::Tabs::Creatures::make_creature_details_rows(creatures, "99"),
 				  (std::vector<std::vector<std::string>>{{"ID", "Not found in the current world."}}));
 	}
 
 	TEST(CreatureDetails, RejectsInvalidIdsWithoutSearching) {
 		const std::vector<KApp::Creature> creatures{make_creature()};
 
-		EXPECT_EQ(KApp::make_creature_details_rows(creatures, "42x"),
+		EXPECT_EQ(KApp::Tabs::Creatures::make_creature_details_rows(creatures, "42x"),
 				  (std::vector<std::vector<std::string>>{{"⚠ ID", "Enter a valid creature ID."}}));
-		EXPECT_EQ(KApp::make_creature_details_rows(creatures, "1"),
+		EXPECT_EQ(KApp::Tabs::Creatures::make_creature_details_rows(creatures, "1"),
 				  (std::vector<std::vector<std::string>>{{"⚠ ID", "Enter a valid creature ID."}}));
 	}
 } // namespace
