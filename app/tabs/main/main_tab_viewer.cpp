@@ -73,7 +73,8 @@ namespace KApp::Tabs::Main {
 		get_component<Label>(12).set_text(std::format("Deaths: {}", deaths_count_));
 	}
 
-	void MainTabViewer::reserve_components() {
+	void MainTabViewer::reserve_components(const Opsiamethystos::Drivers::Font::FontsManager &fonts_manager,
+										   Opsiamethystos::Drivers::Font::FontId              font_id) {
 		using Rectangle = Opsiamethystos::Graphics::Panel::Components::LowLevel::Rectangle;
 
 		// Connection status label -> Label
@@ -138,8 +139,8 @@ namespace KApp::Tabs::Main {
 						   Component{Console{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
 																	   CONSOLE_WIDTH - 2.0F * CONSOLE_BORDER,
 																	   CONSOLE_BODY_H},
-											 fonts_manager_,
-											 Console::Style{.font           = font_id_,
+											 fonts_manager,
+											 Console::Style{.font           = font_id,
 															.font_size      = 24,
 															.letter_spacing = std::nullopt,
 															.line_spacing   = 4.0F,
@@ -198,12 +199,10 @@ namespace KApp::Tabs::Main {
 								 const Opsiamethystos::Drivers::Font::FontsManager &fonts_manager,
 								 Opsiamethystos::Drivers::Font::FontId              font_id)
 		: environment(environment)
-		, fonts_manager_(fonts_manager)
-		, font_id_(font_id)
 		, components(13)
 		, panel(panel)
 		, next_tick_at_(std::chrono::steady_clock::now() + TICK_INTERVAL) {
-		reserve_components();
+		reserve_components(fonts_manager, font_id);
 
 		for (std::size_t i = 0; i < 13; ++i) {
 			panel.add(components.share(i).value());

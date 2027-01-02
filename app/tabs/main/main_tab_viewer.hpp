@@ -35,9 +35,6 @@ namespace KApp::Tabs::Main {
 
 			WorldEnvironment &environment;
 
-			const Opsiamethystos::Drivers::Font::FontsManager &fonts_manager_;
-			Opsiamethystos::Drivers::Font::FontId              font_id_;
-
 			ComponentsStorage components;
 
 			Panel                                &panel;
@@ -50,7 +47,8 @@ namespace KApp::Tabs::Main {
 			void     tick_if_due();
 			void     tick_and_collect_events();
 			void     update_statistics(const World &world);
-			void     reserve_components();
+			void     reserve_components(const Opsiamethystos::Drivers::Font::FontsManager &fonts_manager,
+										Opsiamethystos::Drivers::Font::FontId              font_id);
 			Console &get_console();
 			void     update_components();
 
