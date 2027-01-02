@@ -1,7 +1,7 @@
 #include "app/tabs/creatures/creatures_tab_viewer.hpp"
 
-#include "app/synchronizer.hpp"
 #include "app/tabs/creatures/creature_details.hpp"
+#include "app/tabs/utility.hpp"
 #include "app/theme.hpp"
 #include "opsiamethystos/drivers/font.hpp"
 #include "opsiamethystos/drivers/keyboard.hpp"

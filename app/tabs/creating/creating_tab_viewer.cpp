@@ -1,8 +1,8 @@
 #include "app/tabs/creating/creating_tab_viewer.hpp"
 
 #include "app/logger.hpp"
-#include "app/synchronizer.hpp"
 #include "app/tabs/creating/input_dispatcher.hpp"
+#include "app/tabs/utility.hpp"
 #include "app/theme.hpp"
 #include "opsiamethystos/drivers/keyboard.hpp"
 #include "opsiamethystos/drivers/mouse.hpp"

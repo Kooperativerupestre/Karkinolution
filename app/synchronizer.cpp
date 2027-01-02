@@ -1,23 +1,14 @@
 #include "app/synchronizer.hpp"
 
+#include "app/aliases.hpp"
 #include "app/theme.hpp"
 #include "opsiamethystos/math/geometry/geometry.hpp"
 
 #include <cassert>
-#include <format>
 #include <stdexcept>
 #include <string>
 
 namespace KApp {
-
-	void add_to_panel(Panel                            &panel,
-					  const std::shared_ptr<Component> &component,
-					  const char*                       component_name,
-					  const char*                       panel_name) {
-		if (!panel.add(component)) {
-			throw std::runtime_error(std::format("Failed to add {} to {} panel", component_name, panel_name));
-		}
-	}
 
 	Synchronizer::Synchronizer(const Opsiamethystos::Drivers::Font::FontsManager &fonts_manager,
 							   Opsiamethystos::Drivers::Font::FontId              font_id)

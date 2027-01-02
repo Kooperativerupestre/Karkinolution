@@ -1,6 +1,5 @@
 #pragma once
 
-#include "app/aliases.hpp"
 #include "app/graphics/drawer.hpp"
 #include "app/tabs/creating/creating_tab_viewer.hpp"
 #include "app/tabs/creatures/creatures_tab_viewer.hpp"
@@ -8,18 +7,11 @@
 #include "app/world_environment.hpp"
 #include "opsiamethystos/drivers/font.hpp"
 #include "opsiamethystos/drivers/font_manager.hpp"
-#include "opsiamethystos/graphics/panel/components/component.hpp"
 #include "opsiamethystos/graphics/panel/tabs_manager.hpp"
 
 #include <cstddef>
-#include <memory>
 
 namespace KApp {
-
-	void add_to_panel(Panel                            &panel,
-					  const std::shared_ptr<Component> &component,
-					  const char*                       component_name,
-					  const char*                       panel_name);
 
 	class Synchronizer {
 		private:
