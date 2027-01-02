@@ -15,7 +15,7 @@ from karkinolution.setup.checks import (
     run_checks,
     submodule_problems,
 )
-from karkinolution.setup.commands import configure
+from karkinolution.setup.commands import configure, configure_git_hooks
 from support import write_minimal_repo
 
 RESOLVED = {
@@ -160,23 +160,32 @@ class TestConfigure(unittest.TestCase):
         self.assertEqual(raised.exception.exit_code, 1)
         mock_run.assert_not_called()
 
+    @mock.patch("karkinolution.setup.commands.configure_git_hooks")
     @mock.patch("karkinolution.setup.commands.subprocess.run")
     @mock.patch("karkinolution.setup.commands.run_checks", return_value=[])
     def test_configures_with_the_requested_preset(
-        self, mock_checks: mock.MagicMock, mock_run: mock.MagicMock
+        self,
+        mock_checks: mock.MagicMock,
+        mock_run: mock.MagicMock,
+        mock_hooks: mock.MagicMock,
     ) -> None:
         mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=0)
 
         configure("clang-debug")
 
+        mock_hooks.assert_called_once_with(self.root)
         mock_run.assert_called_once()
         self.assertEqual(mock_run.call_args[0][0], ["cmake", "--preset", "clang-debug"])
         self.assertEqual(mock_run.call_args[1]["cwd"], self.root)
 
+    @mock.patch("karkinolution.setup.commands.configure_git_hooks")
     @mock.patch("karkinolution.setup.commands.subprocess.run")
     @mock.patch("karkinolution.setup.commands.run_checks", return_value=[])
     def test_propagates_cmake_failure(
-        self, mock_checks: mock.MagicMock, mock_run: mock.MagicMock
+        self,
+        mock_checks: mock.MagicMock,
+        mock_run: mock.MagicMock,
+        mock_hooks: mock.MagicMock,
     ) -> None:
         mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=3)
 
@@ -184,6 +193,46 @@ class TestConfigure(unittest.TestCase):
             configure("clang-debug")
 
         self.assertEqual(raised.exception.exit_code, 3)
+
+
+class TestConfigureGitHooks(unittest.TestCase):
+    def setUp(self) -> None:
+        self.root = Path("/tmp/fake-repo")
+
+    @mock.patch("karkinolution.setup.commands.subprocess.run")
+    def test_sets_hooks_path_when_unset(self, mock_run: mock.MagicMock) -> None:
+        mock_run.side_effect = [
+            subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr=""),
+            subprocess.CompletedProcess(args=[], returncode=0),
+        ]
+
+        configure_git_hooks(self.root)
+
+        self.assertEqual(mock_run.call_count, 2)
+        self.assertEqual(
+            mock_run.call_args_list[1][0][0],
+            ["git", "config", "--local", "core.hooksPath", ".githooks"],
+        )
+
+    @mock.patch("karkinolution.setup.commands.subprocess.run")
+    def test_keeps_hooks_path_when_already_configured(self, mock_run: mock.MagicMock) -> None:
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=[], returncode=0, stdout=".githooks\n", stderr=""
+        )
+
+        configure_git_hooks(self.root)
+
+        mock_run.assert_called_once()
+
+    @mock.patch("karkinolution.setup.commands.subprocess.run")
+    def test_leaves_custom_hooks_path_unchanged(self, mock_run: mock.MagicMock) -> None:
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=[], returncode=0, stdout=".custom-hooks\n", stderr=""
+        )
+
+        configure_git_hooks(self.root)
+
+        mock_run.assert_called_once()
 
 
 if __name__ == "__main__":
