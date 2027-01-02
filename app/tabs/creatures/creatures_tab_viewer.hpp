@@ -19,9 +19,8 @@ namespace KApp::Tabs::Creatures {
 			std::shared_ptr<Component>  details_table_component_;
 			std::shared_ptr<Component>  id_input_component_;
 			Graphics::CreatureSpriteMap creature_sprites_;
-			std::vector<Creature>       current_world_creatures_;
 
-			void                              update_details(const std::string &entered_id);
+			void update_details(const std::string &entered_id, const std::vector<Creature> &creatures);
 			static std::shared_ptr<Component> make_table(float                              width,
 														 float                              height,
 														 std::vector<std::string>           headers,

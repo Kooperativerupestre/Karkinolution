@@ -19,11 +19,11 @@
 
 namespace KApp::Tabs::Creatures {
 
-	void CreaturesTabViewer::update_details(const std::string &entered_id) {
+	void CreaturesTabViewer::update_details(const std::string &entered_id, const std::vector<Creature> &creatures) {
 		using Board = Opsiamethystos::Graphics::Panel::Components::Board;
 		using Table = Opsiamethystos::Graphics::Panel::Components::MediumLevel::Table;
 
-		auto  rows  = make_creature_details_rows(current_world_creatures_, entered_id);
+		auto  rows  = make_creature_details_rows(creatures, entered_id);
 		auto &table = std::get<Table>(details_table_component_->get_data());
 		if (table.rows() != rows) {
 			table.set_rows(std::move(rows));
@@ -33,7 +33,7 @@ namespace KApp::Tabs::Creatures {
 		sprite_board.clear();
 		const auto board_bounds = sprite_board.get_bounds();
 		sprite_board.draw_rectangle(board_bounds, Theme::surface_recessed);
-		if (const auto* creature = find_creature_by_id(current_world_creatures_, entered_id)) {
+		if (const auto* creature = find_creature_by_id(creatures, entered_id)) {
 			if (const auto it = creature_sprites_.find(creature->specie);
 				it != creature_sprites_.end() && it->second->get_width() > 0 && it->second->get_height() > 0) {
 				constexpr float preview_extent = 130.0F;
@@ -86,22 +86,18 @@ namespace KApp::Tabs::Creatures {
 									   Math::Geometry::Width{250}}))
 		, details_table_component_(
 			  make_table(530.0F, 480.0F, {"Field", "Value"}, {Math::Geometry::Width{190}, Math::Geometry::Width{340}}))
-		, id_input_component_(std::make_shared<Component>(
-			  TextInput{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
-												  Math::Geometry::Width{400},
-												  Math::Geometry::Height{40}},
-						Theme::surface_recessed,
-						Theme::text_primary,
-						GreaterThanZeroValue<int>{24},
-						Opsiamethystos::Drivers::Keyboard::raylib_source(),
-						Opsiamethystos::Drivers::Mouse::raylib_source(),
-						Opsiamethystos::Drivers::Font::measure_text,
-						std::nullopt,
-						"Creature's id",
-						[this] {
-							const auto &input = std::get<TextInput>(id_input_component_->get_data());
-							update_details(input.get_text());
-						}}))
+		, id_input_component_(
+			  std::make_shared<Component>(TextInput{Math::Geometry::Rectangle{Math::Geometry::Position{0.0F, 0.0F},
+																			  Math::Geometry::Width{400},
+																			  Math::Geometry::Height{40}},
+													Theme::surface_recessed,
+													Theme::text_primary,
+													GreaterThanZeroValue<int>{24},
+													Opsiamethystos::Drivers::Keyboard::raylib_source(),
+													Opsiamethystos::Drivers::Mouse::raylib_source(),
+													Opsiamethystos::Drivers::Font::measure_text,
+													std::nullopt,
+													"Creature's id"}))
 		, creature_sprites_(Graphics::load_creature_sprites()) {}
 
 	Panel CreaturesTabViewer::create_panel() const {
@@ -129,12 +125,11 @@ namespace KApp::Tabs::Creatures {
 	void CreaturesTabViewer::run(const std::vector<Creature> &creatures) {
 		using Table = Opsiamethystos::Graphics::Panel::Components::MediumLevel::Table;
 
-		current_world_creatures_ = creatures;
-		const auto &input        = std::get<TextInput>(id_input_component_->get_data());
-		update_details(input.get_text());
+		const auto &input = std::get<TextInput>(id_input_component_->get_data());
+		update_details(input.get_text(), creatures);
 		std::vector<std::vector<std::string>> rows;
-		rows.reserve(current_world_creatures_.size());
-		for (const auto &creature : current_world_creatures_) {
+		rows.reserve(creatures.size());
+		for (const auto &creature : creatures) {
 			rows.push_back({std::to_string(creature.id),
 							std::string{magic_enum::enum_name(creature.gender)},
 							std::string{magic_enum::enum_name(creature.specie)},
