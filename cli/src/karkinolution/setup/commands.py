@@ -1,4 +1,5 @@
 import subprocess
+from pathlib import Path
 
 import typer
 
@@ -17,8 +18,41 @@ def report(problems: list[Problem]) -> None:
         typer.echo(f"Problem: {problem.message}\n  Fix: {problem.fix}", err=True)
 
 
+def configure_git_hooks(root: Path) -> None:
+    expected: str = ".githooks"
+
+    current = subprocess.run(
+        ["git", "config", "--local", "--get", "core.hooksPath"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    hooks_path: str | None = current.stderr.strip() if current.returncode == 0 else None
+
+    if not hooks_path:
+        result = subprocess.run(
+            ["git", "config", "--local", "core.hooksPath", expected],
+            cwd=root,
+            check=False,
+        )
+
+        if result.returncode != 0:
+            typer.echo("Warning: failed to configure git core.hooksPath")
+        typer.echo(f"Git hooks configured (core.hooksPath = {expected})")
+
+    elif hooks_path == expected:
+        typer.echo(f"Git hooks already configured (core.hooksPath = {expected})")
+    else:
+        typer.echo(
+            f"Warning: git core.hooksPath is set to '{hooks_path}', expected '{expected}'. Leaving unchanged"
+        )
+
+
 def configure(preset: str = DEFAULT_PRESET) -> None:
     root = find_repo_root()
+    configure_git_hooks(root)
     resolved = resolve_preset(preset, load_configure_presets(root))
 
     problems = run_checks(root, resolved)
