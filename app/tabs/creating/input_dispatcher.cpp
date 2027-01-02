@@ -1,18 +1,19 @@
+#include "app/tabs/creating/input_dispatcher.hpp"
+
 #include "app/aliases.hpp"
+#include "app/commanders/creature.hpp"
 #include "app/errors.hpp"
+#include "app/logger.hpp"
 #include "app/world_environment.hpp"
 #include "app/world_types.hpp"
 #include "karkinolution/networking/client_side/world/aliases.hpp"
 #include "shared/math/physic/vec/model.hpp"
 
-#include <app/commanders/creature.hpp>
-#include <app/input_dispatcher.hpp>
-#include <app/logger.hpp>
 #include <format>
 #include <optional>
 #include <string>
 
-namespace KApp {
+namespace KApp::Tabs::Creating {
 	std::optional<Vec2> InputDispatcher::to_vec(const std::string &x_text, const std::string &y_text) {
 		Vec2 position{};
 		try {
@@ -73,7 +74,6 @@ namespace KApp {
 
 		std::optional<Vec2> position;
 
-
 		if (i_position_x.empty() && i_position_y.empty()) {
 			position = std::nullopt;
 		} else if (!i_position_x.empty() && !i_position_y.empty()) {
@@ -88,11 +88,10 @@ namespace KApp {
 			return std::nullopt;
 		}
 
-
 		if (i_name.empty()) {
 			return Commanders::Creature::make_creature(environment, world, gender, species, position, std::nullopt);
 		} else {
 			return Commanders::Creature::make_creature(environment, world, gender, species, position, i_name);
 		}
 	}
-} // namespace KApp
+} // namespace KApp::Tabs::Creating

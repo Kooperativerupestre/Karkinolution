@@ -2,6 +2,7 @@
 
 #include "app/aliases.hpp"
 #include "app/graphics/drawer.hpp"
+#include "app/tabs/creating/creating_tab_viewer.hpp"
 #include "app/tabs/creatures/creatures_tab_viewer.hpp"
 #include "app/world_environment.hpp"
 #include "opsiamethystos/drivers/font.hpp"
@@ -82,28 +83,6 @@ namespace KApp {
 			Opsiamethystos::Graphics::Panel::Components::Board &get_board();
 	};
 
-	class CreatingTabViewer {
-		private:
-
-			WorldEnvironment          &environment_;
-			std::shared_ptr<Component> name_input_component_;
-			std::shared_ptr<Component> gender_box_component_;
-			std::shared_ptr<Component> species_box_component_;
-			std::shared_ptr<Component> x_input_component_;
-			std::shared_ptr<Component> y_input_component_;
-			std::shared_ptr<Component> make_creature_button_component_;
-
-			static std::shared_ptr<Component> make_text_input(std::string placeholder);
-			static std::shared_ptr<Component> make_drop_box(float height, std::vector<std::string> options);
-			void                              create_creature_from_inputs();
-
-		public:
-
-			explicit CreatingTabViewer(WorldEnvironment &environment);
-
-			[[nodiscard]] Panel create_panel() const;
-	};
-
 	class Synchronizer {
 		private:
 
@@ -114,7 +93,7 @@ namespace KApp {
 			WorldEnvironment                             environment;
 			MainTabViewer                                main_tab_viewer;
 			Tabs::Creatures::CreaturesTabViewer          creatures_tab_viewer;
-			CreatingTabViewer                            creating_tab_viewer;
+			Tabs::Creating::CreatingTabViewer            creating_tab_viewer;
 			Graphics::Drawer                             drawer;
 
 		public:

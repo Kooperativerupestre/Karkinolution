@@ -8,7 +8,7 @@
 #include <optional>
 #include <string>
 
-namespace KApp {
+namespace KApp::Tabs::Creating {
 	// InputDispatcher exists to separate a layer that was previously too heavily
 	// concentrated in the MainTabViewer: defining how inputs received from the user should
 	// be translated into calls to the Commander.
@@ -21,7 +21,6 @@ namespace KApp {
 	// If the error is impossible by design:
 	// Example: the user provides an invalid gender -> Exception
 	// (because this should not even be possible).
-
 
 	class InputDispatcher {
 		private:
@@ -75,4 +74,4 @@ namespace KApp {
 														 const std::string &position_x,
 														 const std::string &position_y);
 	};
-} // namespace KApp
+} // namespace KApp::Tabs::Creating
