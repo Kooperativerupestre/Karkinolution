@@ -3,6 +3,7 @@
 #include "shared/core/color.hpp"
 #include "shared/math/stats/compile_values.hpp"
 
+#include <functional>
 #include <opsiamethystos/graphics/models/models.hpp>
 #include <opsiamethystos/math/geometry/geometry.hpp>
 #include <string>
@@ -106,4 +107,12 @@ namespace Opsiamethystos::Graphics {
 									 GreaterThanZeroValue<float>     scale);
 	};
 
+	using Scissor = Renderer::Scissor;
+
+	template <std::invocable... DrawThese>
+	void with_scissor(const Math::Geometry::Rectangle &bounds, DrawThese &&... draw_functions) {
+		Scissor{bounds};
+
+		(std::invoke(std::forward<DrawThese>(draw_functions)), ...);
+	}
 } // namespace Opsiamethystos::Graphics
